@@ -13,6 +13,7 @@
   const appState = {
     lang: localStorage.getItem("sh_lang") || "ar",
     theme: localStorage.getItem("sh_theme") || "light",
+    isAuthenticated: true,
     roleView: "student", // "student" | "verification" | "admin"
     studentTab: "feed", // "feed" | "groups" | "profile" | "chat"
     feedScope: "all", // "all" | "saved" | "mine"
@@ -149,7 +150,74 @@
   // =========================================================
   // ROLE & SUB-VIEW SWITCHING
   // =========================================================
+  function syncAuthUI() {
+    const loggedIn = appState.isAuthenticated;
+    document.querySelectorAll(".sh-auth-only").forEach((el) => {
+      el.classList.toggle("d-none", !loggedIn);
+    });
+    const navLoginBtn = document.getElementById("nav-login-btn");
+    if (navLoginBtn) navLoginBtn.classList.toggle("d-none", loggedIn);
+  }
+
+  function performLogin(email, password) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const alertEl = document.getElementById("login-error-alert");
+    const account = appState.data.authAccounts.find(
+      (a) => a.email.toLowerCase() === cleanEmail && a.password === password
+    );
+
+    if (!account) {
+      if (alertEl) {
+        alertEl.textContent = t("loginErrorInvalid");
+        alertEl.classList.remove("d-none");
+      }
+      return false;
+    }
+
+    const managed = appState.data.managedUsers.find((u) => u.user_id === account.user_id);
+    if (managed && managed.status === "suspended") {
+      if (alertEl) {
+        alertEl.textContent = t("loginErrorSuspended");
+        alertEl.classList.remove("d-none");
+      }
+      return false;
+    }
+
+    if (alertEl) alertEl.classList.add("d-none");
+    appState.isAuthenticated = true;
+
+    if (account.role === "student") {
+      const u = appState.data.currentUser;
+      u.user_id = account.user_id;
+      u.email = account.email;
+      u.full_name = account.full_name;
+      u.initials = account.initials;
+      u.faculty = account.faculty;
+      u.avatarColor = account.avatarColor;
+    }
+
+    syncAuthUI();
+    switchRoleView(account.role === "admin" ? "admin" : "student");
+    if (account.role !== "admin") switchStudentTab("feed");
+    showToast(t("toastLoginSuccess"), "success");
+    return true;
+  }
+
+  function performLogout() {
+    appState.isAuthenticated = false;
+    syncAuthUI();
+    switchRoleView("verification");
+    const loginTabBtn = document.getElementById("tab-auth-login-btn");
+    if (loginTabBtn) bootstrap.Tab.getOrCreateInstance(loginTabBtn).show();
+    document.getElementById("login-error-alert")?.classList.add("d-none");
+    showToast(t("toastLogoutSuccess"), "info");
+  }
+
   function switchRoleView(viewName) {
+    if ((viewName === "student" || viewName === "admin") && !appState.isAuthenticated) {
+      appState.isAuthenticated = true;
+      syncAuthUI();
+    }
     appState.roleView = viewName;
     document.querySelectorAll(".role-view").forEach((sec) => sec.classList.add("d-none"));
     const activeSec = document.getElementById(`view-${viewName}`);
@@ -2038,6 +2106,45 @@
       }
     });
 
+    // Login Form, Quick Demo Login, Password Visibility & Logout
+    document.getElementById("student-login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value;
+      const password = document.getElementById("login-password").value;
+      if (performLogin(email, password)) {
+        e.target.reset();
+      }
+    });
+
+    document.getElementById("toggle-login-password").addEventListener("click", () => {
+      const input = document.getElementById("login-password");
+      const icon = document.querySelector("#toggle-login-password i");
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      if (icon) icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
+    });
+
+    document.getElementById("switch-to-register-link").addEventListener("click", () => {
+      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-auth-register-btn")).show();
+    });
+
+    document.querySelectorAll("[data-quick-login]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetRole = btn.dataset.quickLogin;
+        const email = targetRole === "admin" ? "admin@cu.edu.eg" : "ahmed.alaa@eng.cu.edu.eg";
+        performLogin(email, "123456");
+      });
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      performLogout();
+    });
+
+    document.getElementById("nav-login-btn").addEventListener("click", () => {
+      switchRoleView("verification");
+      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-auth-login-btn")).show();
+    });
+
     // Registration ID Image Preview
     document.getElementById("reg-id-upload").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2056,13 +2163,16 @@
       e.preventDefault();
       const name = document.getElementById("reg-fullname").value.trim();
       const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
       const faculty = document.getElementById("reg-faculty").value.trim();
       const previewImg = document.getElementById("reg-id-preview-img").getAttribute("src") || "";
 
       const u = appState.data.currentUser;
       const parts = name.split(/\s+/);
       const initials = (parts[0]?.[0] || "S") + (parts[1]?.[0] || "");
+      const newUserId = Date.now();
 
+      u.user_id = newUserId;
       u.full_name = { ar: name, en: name };
       u.email = email;
       u.faculty = { ar: faculty, en: faculty };
@@ -2070,6 +2180,17 @@
       u.verification_status = "pending";
       u.rejection_reason = "";
       u.uploadedIdPreviewUrl = previewImg;
+
+      appState.data.authAccounts.unshift({
+        user_id: newUserId,
+        email,
+        password,
+        role: "student",
+        full_name: u.full_name,
+        initials: u.initials,
+        faculty: u.faculty,
+        avatarColor: u.avatarColor
+      });
 
       appState.data.verificationsQueue.unshift({
         verification_id: Date.now(),
@@ -2781,6 +2902,7 @@
     bindEvents();
     applyTheme(appState.theme);
     applyLanguage(appState.lang);
+    syncAuthUI();
     switchRoleView("student");
     switchStudentTab("feed");
   });

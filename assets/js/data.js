@@ -30,6 +30,48 @@ window.StudentHubInitialData = function createInitialData() {
       avatarColor: "#1d4ed8"
     },
 
+    authAccounts: [
+      {
+        user_id: 101,
+        email: "ahmed.alaa@eng.cu.edu.eg",
+        password: "123456",
+        role: "student",
+        full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        initials: { ar: "أع", en: "AA" },
+        faculty: {
+          ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
+          en: "Faculty of Engineering - Cairo University • Junior Year"
+        },
+        avatarColor: "#1d4ed8"
+      },
+      {
+        user_id: 102,
+        email: "mariam.tarek@cis.asu.edu.eg",
+        password: "123456",
+        role: "student",
+        full_name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+        initials: { ar: "مط", en: "MT" },
+        faculty: {
+          ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة",
+          en: "FCIS - Ain Shams University • Senior"
+        },
+        avatarColor: "#0f766e"
+      },
+      {
+        user_id: 1,
+        email: "admin@cu.edu.eg",
+        password: "123456",
+        role: "admin",
+        full_name: { ar: "إدارة شؤون الطلاب", en: "Student Affairs Admin" },
+        initials: { ar: "إد", en: "AD" },
+        faculty: {
+          ar: "الإدارة المركزية • StudentHub",
+          en: "Central Administration • StudentHub"
+        },
+        avatarColor: "#b91c1c"
+      }
+    ],
+
     groups: [
       {
         group_id: 1,
