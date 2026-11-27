@@ -1,0 +1,615 @@
+/* =========================================================
+   StudentHub Realistic Egyptian University Dataset
+   Aligned with ERD: users, profiles, posts, comments,
+   groups, group_members, friendships, verifications,
+   reports, conversations, messages
+   ========================================================= */
+
+window.StudentHubInitialData = function createInitialData() {
+  return {
+    currentUser: {
+      user_id: 101,
+      initials: { ar: "أع", en: "AA" },
+      full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+      faculty: {
+        ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
+        en: "Faculty of Engineering - Cairo University • Junior Year"
+      },
+      email: "ahmed.alaa@eng.cu.edu.eg",
+      bio: {
+        ar: "طالب هندسة حاسبات، مهتم بتطوير الويب والذكاء الاصطناعي وتبادل الملخصات.",
+        en: "Computer Engineering student passionate about web engineering, AI, and open study notes."
+      },
+      birth_date: "2004-05-14",
+      academic_id: "202304189",
+      verification_status: "pending", // pending | rejected | approved
+      rejection_reason: "",
+      uploadedIdPreviewUrl: "",
+      profile_picture: "",
+      cover_picture: "",
+      avatarColor: "#1d4ed8"
+    },
+
+    groups: [
+      {
+        group_id: 1,
+        category: "department", // faculty | year | department
+        name: { ar: "قسم هندسة الحاسبات - جامعة القاهرة", en: "Computer Engineering Dept - Cairo Univ" },
+        description: {
+          ar: "الجروب الرسمي لطلاب قسم الحاسبات لمناقشة المواد ومشاريع التخرج والمعامل.",
+          en: "Official Computer Engineering department hub for courses, labs, and graduation projects."
+        },
+        type: { ar: "القسم", en: "Department" },
+        membersCount: 412,
+        joined: true,
+        isModerator: true,
+        icon: "bi-cpu-fill",
+        pdfs: [
+          {
+            id: 1,
+            title: "Lec05_FreeRTOS_Tasks_Sync.pdf",
+            size: "1.8 MB",
+            uploader: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            date: "2026-11-24"
+          },
+          {
+            id: 2,
+            title: "OS_Deadlocks_Summary_2026.pdf",
+            size: "3.1 MB",
+            uploader: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            date: "2026-11-20"
+          }
+        ],
+        members: [
+          {
+            user_id: 101,
+            name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            initials: { ar: "أع", en: "AA" },
+            avatarColor: "#1d4ed8",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            role: "moderator"
+          },
+          {
+            user_id: 103,
+            name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            initials: { ar: "عه", en: "OH" },
+            avatarColor: "#7c3aed",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            role: "member"
+          },
+          {
+            user_id: 105,
+            name: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+            initials: { ar: "نم", en: "NM" },
+            avatarColor: "#0369a1",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            role: "member"
+          }
+        ]
+      },
+      {
+        group_id: 2,
+        category: "year",
+        name: { ar: "الفرقة الثالثة - تجميع ملخصات الخوارزميات", en: "Junior Year - Algorithms & DSA Notes" },
+        description: {
+          ar: "تجميع محاضرات وشيتات مادة هياكل البيانات والخوارزميات لطلاب الفرقة الثالثة.",
+          en: "Shared lecture notes and problem-set solutions for Data Structures & Algorithms."
+        },
+        type: { ar: "الفرقة الدراسية", en: "Academic Year" },
+        membersCount: 865,
+        joined: true,
+        isModerator: false,
+        icon: "bi-diagram-3-fill",
+        pdfs: [
+          {
+            id: 3,
+            title: "DSA_Trees_Midterm_Summary_2026.pdf",
+            size: "2.4 MB",
+            uploader: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+            date: "2026-11-27"
+          },
+          {
+            id: 4,
+            title: "Sheet4_Dynamic_Programming_Solved.pdf",
+            size: "1.5 MB",
+            uploader: { ar: "يوسف خالد", en: "Youssef Khaled" },
+            date: "2026-11-22"
+          }
+        ],
+        members: [
+          {
+            user_id: 102,
+            name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+            initials: { ar: "مط", en: "MT" },
+            avatarColor: "#0f766e",
+            faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
+            role: "moderator"
+          },
+          {
+            user_id: 101,
+            name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            initials: { ar: "أع", en: "AA" },
+            avatarColor: "#1d4ed8",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            role: "member"
+          }
+        ]
+      },
+      {
+        group_id: 3,
+        category: "faculty",
+        name: { ar: "كلية الهندسة - نادي الذكاء الاصطناعي ومشاريع التخرج", en: "Faculty of Engineering - AI & Grad Projects" },
+        description: {
+          ar: "مجتمع طلاب الكلية لتكوين فرق مشاريع التخرج وورش الذكاء الاصطناعي.",
+          en: "Faculty-wide community for forming graduation project teams and AI workshops."
+        },
+        type: { ar: "الكلية", en: "Faculty" },
+        membersCount: 590,
+        joined: true,
+        isModerator: false,
+        icon: "bi-robot",
+        pdfs: [
+          {
+            id: 5,
+            title: "GradProject_Proposal_Template_CUFE.pdf",
+            size: "890 KB",
+            uploader: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            date: "2026-11-18"
+          }
+        ],
+        members: [
+          {
+            user_id: 101,
+            name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            initials: { ar: "أع", en: "AA" },
+            avatarColor: "#1d4ed8",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            role: "member"
+          },
+          {
+            user_id: 104,
+            name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+            initials: { ar: "سم", en: "SM" },
+            avatarColor: "#db2777",
+            faculty: { ar: "تجارة الإسكندرية", en: "Alexandria Commerce" },
+            role: "member"
+          }
+        ]
+      },
+      {
+        group_id: 4,
+        category: "faculty",
+        name: { ar: "كلية الهندسة - تبادل الكتب والمراجع الدراسية", en: "Faculty of Engineering - Textbook Exchange" },
+        description: {
+          ar: "مبادرة طلابية لتبادل الكتب والمذكرات والأدوات الهندسية مجاناً داخل الكلية.",
+          en: "Student initiative for exchanging engineering textbooks, notes, and drafting tools."
+        },
+        type: { ar: "الكلية", en: "Faculty" },
+        membersCount: 530,
+        joined: false,
+        isModerator: false,
+        icon: "bi-book-half",
+        pdfs: [],
+        members: [
+          {
+            user_id: 103,
+            name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            initials: { ar: "عه", en: "OH" },
+            avatarColor: "#7c3aed",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            role: "moderator"
+          }
+        ]
+      }
+    ],
+
+    posts: [
+      {
+        post_id: 1001,
+        user_id: 102,
+        author: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+        initials: { ar: "مط", en: "MT" },
+        avatarColor: "#0f766e",
+        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة", en: "FCIS - Ain Shams University • Senior" },
+        verified: true,
+        post_type: "summary",
+        visibility: "group",
+        group_id: 2,
+        createdAt: { ar: "منذ 25 دقيقة", en: "25 mins ago" },
+        content: {
+          ar: "رفعت لكم ملخص شامل لمحاضرات الأشجار المتوازنة (AVL & Red-Black Trees) مع حل مسائل شيت 4 خطوة بخطوة قبل امتحان الميدتيرم. بالتوفيق للجميع! 📚✨",
+          en: "Uploaded a comprehensive summary for Balanced Trees (AVL & Red-Black Trees) along with step-by-step solutions for Sheet 4 ahead of midterms. Good luck everyone! 📚✨"
+        },
+        attachment: {
+          name: "DSA_Trees_Midterm_Summary_2026.pdf",
+          size: "2.4 MB"
+        },
+        likesCount: 48,
+        likedByMe: true,
+        savedByMe: true,
+        comments: [
+          {
+            comment_id: 501,
+            author: { ar: "يوسف خالد", en: "Youssef Khaled" },
+            initials: { ar: "يخ", en: "YK" },
+            avatarColor: "#4338ca",
+            createdAt: { ar: "منذ 15 دقيقة", en: "15m ago" },
+            content: {
+              ar: "تسلم إيدك يا مريم، شرح حالات الـ Double Rotation واضح جداً وفرق معايا!",
+              en: "Thanks a lot Mariam! The Double Rotation cases explanation is super clear!"
+            }
+          },
+          {
+            comment_id: 502,
+            author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            initials: { ar: "أع", en: "AA" },
+            avatarColor: "#1d4ed8",
+            createdAt: { ar: "منذ 8 دقائق", en: "8m ago" },
+            content: {
+              ar: "مجهود ممتاز، هل الشيت الخامس داخل معانا في الميدتيرم ولا لحد الرابع بس؟",
+              en: "Awesome work! Is Sheet 5 included in the midterm or only up to Sheet 4?"
+            }
+          }
+        ]
+      },
+      {
+        post_id: 1002,
+        user_id: 1,
+        author: { ar: "عمادة شؤون الطلاب - جامعة القاهرة", en: "Student Affairs - Cairo University" },
+        initials: { ar: "إد", en: "AD" },
+        avatarColor: "#b91c1c",
+        faculty: { ar: "إعلان إداري رسمي موثق", en: "Verified Official Administration" },
+        verified: true,
+        isOfficial: true,
+        post_type: "announcement",
+        visibility: "public",
+        group_id: null,
+        createdAt: { ar: "منذ ساعتين", en: "2 hours ago" },
+        content: {
+          ar: "تنويه هام: تم اعتماد جداول امتحانات منتصف الفصل الدراسي (Midterm) لجميع الفرق. يرجى التأكد من إحضار الكارنيه الجامعي الساري قبل دخول اللجان، ولن يُسمح بالدخول بدونه.",
+          en: "Important Notice: Midterm exam schedules for all academic years are now finalized. Please make sure to bring your valid University ID card before entering exam halls."
+        },
+        attachment: null,
+        likesCount: 134,
+        likedByMe: false,
+        savedByMe: false,
+        comments: []
+      },
+      {
+        post_id: 1003,
+        user_id: 103,
+        author: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+        initials: { ar: "عه", en: "OH" },
+        avatarColor: "#7c3aed",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Engineering • Junior" },
+        verified: true,
+        post_type: "question",
+        visibility: "public",
+        group_id: 1,
+        createdAt: { ar: "منذ 4 ساعات", en: "4 hours ago" },
+        content: {
+          ar: "يا شباب حد جرب يشتغل على ESP32 في مشروع مادة الـ Embedded Systems باستخدام FreeRTOS؟ عندي مشكلة في تزامن الـ Tasks مع قراءة الحساسات، لو حد عنده مثال كويس يا ريت يشاركنا.",
+          en: "Hey everyone, has anyone worked with ESP32 using FreeRTOS for the Embedded Systems project? I'm running into task synchronization issues with sensor polling—would appreciate any clean example!"
+        },
+        attachment: null,
+        likesCount: 19,
+        likedByMe: false,
+        savedByMe: false,
+        comments: [
+          {
+            comment_id: 503,
+            author: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+            initials: { ar: "نم", en: "NM" },
+            avatarColor: "#0369a1",
+            createdAt: { ar: "منذ 3 ساعات", en: "3h ago" },
+            content: {
+              ar: "استخدم xQueueSend بدل الـ global variables عشان تتجنب الـ race condition، هبعتلك الريبو على الشات.",
+              en: "Use xQueueSend instead of global variables to avoid race conditions—I'll send you our repo in chat."
+            }
+          }
+        ]
+      },
+      {
+        post_id: 1004,
+        user_id: 101,
+        author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        initials: { ar: "أع", en: "AA" },
+        avatarColor: "#1d4ed8",
+        faculty: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة", en: "Faculty of Engineering - Cairo University • Junior Year" },
+        verified: true,
+        post_type: "academic",
+        visibility: "public",
+        group_id: 3,
+        createdAt: { ar: "أمس", en: "Yesterday" },
+        content: {
+          ar: "نبحث عن زميل رابع مهتم بالـ Machine Learning أو Backend (Node.js / FastAPI) للانضمام لفريق مشروع التخرج حول منصة ذكية لإدارة الجداول الجامعية. المهتم يكتب تعليقاً أو يراسلني!",
+          en: "Looking for a 4th teammate interested in Machine Learning or Backend (Node.js / FastAPI) to join our graduation project team building a smart university timetable assistant. Drop a comment or DM me!"
+        },
+        attachment: null,
+        likesCount: 31,
+        likedByMe: true,
+        savedByMe: false,
+        comments: []
+      },
+      {
+        post_id: 1005,
+        user_id: 104,
+        author: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+        initials: { ar: "سم", en: "SM" },
+        avatarColor: "#db2777",
+        faculty: { ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية", en: "Faculty of Commerce - Alexandria Univ • Sophomore" },
+        verified: true,
+        post_type: "social",
+        visibility: "public",
+        group_id: null,
+        createdAt: { ar: "منذ يومين", en: "2 days ago" },
+        content: {
+          ar: "يوم الخميس القادم الساعة 12 ظهراً في القاعة الكبرى: ورشة عمل مجانية عن كتابة السيرة الذاتية (CV) والتحضير لمقابلات التدريب الصيفي في الشركات التكنولوجية والمالية. التسجيل متاح لجميع الطلاب!",
+          en: "Next Thursday at 12:00 PM in the Main Auditorium: Free workshop on CV writing and preparing for summer internship interviews at tech & finance companies. Open to all students!"
+        },
+        attachment: null,
+        likesCount: 64,
+        likedByMe: false,
+        savedByMe: false,
+        comments: []
+      }
+    ],
+
+    officialAnnouncements: [
+      {
+        id: 1,
+        title: { ar: "فتح باب التقديم لمنح التفوق العلمي", en: "Merit Scholarship Applications Open" },
+        dept: { ar: "رعاية الشباب المركزية", en: "Central Student Welfare" },
+        date: { ar: "27 نوفمبر 2026", en: "Nov 27, 2026" },
+        body: {
+          ar: "يستمر التقديم إلكترونياً حتى يوم 10 ديسمبر للطلاب الحاصلين على تقدير امتياز.",
+          en: "Online applications remain open until Dec 10 for students with Excellent GPA."
+        }
+      },
+      {
+        id: 2,
+        title: { ar: "تحديث مواعيد المكتبة المركزية", en: "Central Library Extended Hours" },
+        dept: { ar: "إدارة المكتبات الجامعية", en: "University Libraries Dept." },
+        date: { ar: "25 نوفمبر 2026", en: "Nov 25, 2026" },
+        body: {
+          ar: "تم مد ساعات العمل بالمكتبة حتى الساعة 8 مساءً طوال فترة الميدتيرم.",
+          en: "Library hours are extended until 8:00 PM throughout the midterm exam period."
+        }
+      }
+    ],
+
+    friendRequests: [
+      {
+        user_id: 201,
+        name: { ar: "كريم أشرف سليمان", en: "Karim Ashraf Soliman" },
+        initials: { ar: "كأ", en: "KA" },
+        avatarColor: "#0284c7",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+        mutual: 6
+      },
+      {
+        user_id: 202,
+        name: { ar: "ندى محمد فؤاد", en: "Nada Mohamed Fouad" },
+        initials: { ar: "نم", en: "NF" },
+        avatarColor: "#9333ea",
+        faculty: { ar: "حاسبات حلوان • الفرقة الثالثة", en: "CS Helwan • Junior" },
+        mutual: 3
+      }
+    ],
+
+    friends: [
+      {
+        user_id: 102,
+        name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+        initials: { ar: "مط", en: "MT" },
+        avatarColor: "#0f766e",
+        faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
+        online: true
+      },
+      {
+        user_id: 103,
+        name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+        initials: { ar: "عه", en: "OH" },
+        avatarColor: "#7c3aed",
+        faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+        online: true
+      },
+      {
+        user_id: 104,
+        name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+        initials: { ar: "سم", en: "SM" },
+        avatarColor: "#db2777",
+        faculty: { ar: "تجارة الإسكندرية", en: "Alexandria Commerce" },
+        online: true
+      },
+      {
+        user_id: 105,
+        name: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+        initials: { ar: "نم", en: "NM" },
+        avatarColor: "#0369a1",
+        faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+        online: false
+      }
+    ],
+
+    conversations: {
+      102: [
+        {
+          sender: "peer",
+          text: {
+            ar: "أهلاً يا أحمد! شفت سؤالك على البوست، الشيت الخامس مش داخل في الميدتيرم.",
+            en: "Hi Ahmed! Saw your comment—Sheet 5 is not included in the midterm."
+          },
+          attachment: null,
+          is_read: true,
+          time: "09:14"
+        },
+        {
+          sender: "me",
+          text: {
+            ar: "ممتاز جداً، شكراً ليكِ يا مريم على الملخص الرائع! ده ملف التعديلات بتاعة شيت 3 كمان.",
+            en: "Great news, thanks Mariam for the awesome summary! Here is my Sheet 3 revision file too."
+          },
+          attachment: { name: "Sheet3_Notes_Ahmed.pdf", size: "1.1 MB" },
+          is_read: true,
+          time: "09:16"
+        }
+      ],
+      103: [
+        {
+          sender: "peer",
+          text: {
+            ar: "هندسة، هتكون في المعمل إمتى النهارده عشان نجرب بوردة الـ ESP32؟",
+            en: "Hey, when will you be at the lab today so we can test the ESP32 board?"
+          },
+          attachment: null,
+          is_read: true,
+          time: "08:50"
+        },
+        {
+          sender: "me",
+          text: {
+            ar: "هكون هناك الساعة 11 ونص بإذن الله.",
+            en: "I'll be there around 11:30 AM!"
+          },
+          attachment: null,
+          is_read: false,
+          time: "09:05"
+        }
+      ],
+      104: [
+        {
+          sender: "peer",
+          text: {
+            ar: "لو تعرف حد مهتم بورشة الـ CV ابعتله لينك التسجيل.",
+            en: "If you know anyone interested in the CV workshop, share the registration link!"
+          },
+          attachment: null,
+          is_read: true,
+          time: { ar: "أمس", en: "Yesterday" }
+        }
+      ]
+    },
+
+    notifications: [
+      {
+        id: 1,
+        type: "comment",
+        unread: true,
+        time: { ar: "منذ 10 دقائق", en: "10m ago" },
+        text: {
+          ar: "علّقت مريم طارق على سؤالك في مجموعة هياكل البيانات.",
+          en: "Mariam Tarek replied to your question in Data Structures Notes."
+        }
+      },
+      {
+        id: 2,
+        type: "like",
+        unread: true,
+        time: { ar: "منذ 40 دقيقة", en: "40m ago" },
+        text: {
+          ar: "أعجب عمر هشام و 30 طالباً بمنشورك حول مشروع التخرج.",
+          en: "Omar Hesham and 30 others liked your graduation project post."
+        }
+      },
+      {
+        id: 3,
+        type: "official",
+        unread: true,
+        time: { ar: "منذ ساعتين", en: "2h ago" },
+        text: {
+          ar: "إعلان رسمي جديد من عمادة شؤون الطلاب بخصوص جدول الميدتيرم.",
+          en: "New official announcement from Student Affairs regarding midterms."
+        }
+      }
+    ],
+
+    verificationsQueue: [
+      {
+        verification_id: 901,
+        user_id: 301,
+        studentName: { ar: "زياد طارق المنصوري", en: "Ziad Tarek El-Mansoury" },
+        email: "ziad.tarek@cis.asu.edu.eg",
+        university: { ar: "جامعة عين شمس • كلية الحاسبات", en: "Ain Shams Univ • Faculty of CS" },
+        academic_id: "202401192",
+        submittedAt: "2026-11-27 08:45",
+        status: "pending",
+        rejectionReason: ""
+      },
+      {
+        verification_id: 902,
+        user_id: 302,
+        studentName: { ar: "منة الله سامي", en: "Menna Allah Samy" },
+        email: "menna.samy@pharma.cu.edu.eg",
+        university: { ar: "جامعة القاهرة • كلية الصيدلة", en: "Cairo Univ • Faculty of Pharmacy" },
+        academic_id: "202307741",
+        submittedAt: "2026-11-27 07:30",
+        status: "pending",
+        rejectionReason: ""
+      },
+      {
+        verification_id: 903,
+        user_id: 303,
+        studentName: { ar: "مصطفى كامل رجب", en: "Mostafa Kamel Ragab" },
+        email: "mostafa.k@eng.alexu.edu.eg",
+        university: { ar: "جامعة الإسكندرية • كلية الهندسة", en: "Alexandria Univ • Engineering" },
+        academic_id: "202205510",
+        submittedAt: "2026-11-26 21:10",
+        status: "approved",
+        rejectionReason: ""
+      }
+    ],
+
+    reportsQueue: [
+      {
+        report_id: 701,
+        post_id: 1005,
+        postAuthorId: 104,
+        postAuthorName: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+        reporterName: { ar: "يوسف خالد", en: "Youssef Khaled" },
+        postPreview: {
+          ar: "يوم الخميس القادم الساعة 12 ظهراً في القاعة الكبرى: ورشة عمل مجانية...",
+          en: "Next Thursday at 12:00 PM in the Main Auditorium: Free workshop..."
+        },
+        reason: "spam",
+        details: {
+          ar: "الرجاء التأكد من أن الورشة معتمدة من رعاية الشباب.",
+          en: "Please verify this workshop is officially approved by Student Welfare."
+        },
+        status: "pending",
+        createdAt: "2026-11-27 09:05"
+      }
+    ],
+
+    managedUsers: [
+      {
+        user_id: 101,
+        name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        email: "ahmed.alaa@eng.cu.edu.eg",
+        role: "mod",
+        status: "active"
+      },
+      {
+        user_id: 102,
+        name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+        email: "mariam.tarek@cis.asu.edu.eg",
+        role: "student",
+        status: "active"
+      },
+      {
+        user_id: 103,
+        name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+        email: "omar.hesham@eng.cu.edu.eg",
+        role: "student",
+        status: "active"
+      },
+      {
+        user_id: 104,
+        name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+        email: "sara.mahmoud@comm.alexu.edu.eg",
+        role: "student",
+        status: "active"
+      }
+    ]
+  };
+};
