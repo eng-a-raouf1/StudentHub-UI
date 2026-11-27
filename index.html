@@ -121,7 +121,7 @@
               type="search"
               class="form-control bg-body-tertiary border-start-0"
               data-i18n-placeholder="searchPlaceholder"
-              placeholder="ابحث عن منشورات، مواد دراسية، زملاء، أو جروبات..."
+              placeholder="بحث"
               aria-label="Search"
             />
             <button
@@ -137,22 +137,6 @@
 
         <!-- Right Controls: Notifications, Messages, Language, Theme, Profile -->
         <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
-          <!-- Quick Student Tabs in Navbar -->
-          <div id="nav-quick-tabs" class="btn-group btn-group-sm d-none d-xl-inline-flex me-1 sh-auth-only" role="group" aria-label="Student Quick Tabs">
-            <button type="button" class="btn btn-outline-secondary active" data-student-tab="feed" data-i18n="tabFeed">
-              الرئيسية
-            </button>
-            <button type="button" class="btn btn-outline-secondary" data-student-tab="groups" data-i18n="tabGroups">
-              الجروبات
-            </button>
-            <button type="button" class="btn btn-outline-secondary" data-student-tab="profile" data-i18n="tabProfile">
-              الملف الشخصي
-            </button>
-            <button type="button" class="btn btn-outline-secondary" data-student-tab="chat" data-i18n="tabChat">
-              الشات
-            </button>
-          </div>
-
           <!-- Notifications Dropdown -->
           <div id="nav-notif-wrap" class="dropdown sh-auth-only">
             <button
@@ -310,31 +294,31 @@
          VIEW 1: STUDENT VIEW
          ======================================================= -->
     <section id="view-student" class="role-view">
-      <!-- Mobile / Tablet Student Sub-Navigation Bar -->
-      <div class="d-xl-none mb-3">
+      <!-- Unified Student Navigation Bar (All Screens; Icons-only on Mobile) -->
+      <div class="mb-3" id="student-tabs-bar">
         <div class="card sh-card p-2">
           <div class="nav nav-pills nav-fill gap-1" id="mobile-student-tabs">
-            <button type="button" class="nav-link active py-1 px-2 small fw-semibold" data-student-tab="feed">
-              <i class="bi bi-house-door-fill me-1"></i><span data-i18n="tabFeed">الرئيسية</span>
+            <button type="button" class="nav-link active py-2 px-2 small fw-semibold" data-student-tab="feed" data-i18n-title="tabFeed" title="الرئيسية">
+              <i class="bi bi-house-door-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabFeed">الرئيسية</span>
             </button>
-            <button type="button" class="nav-link py-1 px-2 small fw-semibold" data-student-tab="groups">
-              <i class="bi bi-collection-fill me-1"></i><span data-i18n="tabGroups">الجروبات</span>
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="groups" data-i18n-title="tabGroups" title="الجروبات">
+              <i class="bi bi-collection-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabGroups">الجروبات</span>
             </button>
-            <button type="button" class="nav-link py-1 px-2 small fw-semibold" data-student-tab="profile">
-              <i class="bi bi-person-fill me-1"></i><span data-i18n="tabProfile">الملف</span>
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="profile" data-i18n-title="tabProfile" title="الملف الشخصي">
+              <i class="bi bi-person-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabProfile">الملف الشخصي</span>
             </button>
-            <button type="button" class="nav-link py-1 px-2 small fw-semibold" data-student-tab="chat">
-              <i class="bi bi-chat-dots-fill me-1"></i><span data-i18n="tabChat">الشات</span>
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="chat" data-i18n-title="tabChat" title="الشات">
+              <i class="bi bi-chat-dots-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabChat">الشات</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- SUB-VIEW 1A: NEWS FEED (3-Column Grid) -->
+      <!-- SUB-VIEW 1A: NEWS FEED (3-Column Grid; Mobile shows Center only) -->
       <div id="student-subview-feed" class="student-subview">
         <div class="row g-4 align-items-start">
           <!-- LEFT SIDEBAR (col-lg-3): Profile, Navigation & Groups -->
-          <aside class="col-lg-3 sh-sticky-col">
+          <aside class="col-lg-3 sh-sticky-col d-none d-lg-block">
             <!-- Mini Profile Card -->
             <div class="card sh-card mb-3 overflow-hidden">
               <div class="sh-profile-cover"></div>
@@ -408,8 +392,11 @@
             </div>
           </aside>
 
-          <!-- CENTER COLUMN (col-lg-6): Composer, Filters & News Feed -->
+          <!-- CENTER COLUMN (col-lg-6): Stories, Composer, Filters & News Feed -->
           <div class="col-lg-6">
+            <!-- Stories Horizontal Strip -->
+            <div id="stories-strip-card" class="card sh-card mb-3 p-3"></div>
+
             <!-- Active Filter Banner -->
             <div id="feed-context-banner" class="alert alert-primary d-none align-items-center justify-content-between py-2 px-3 mb-3">
               <div class="small fw-semibold" id="feed-context-text"></div>
@@ -480,7 +467,7 @@
           </div>
 
           <!-- RIGHT SIDEBAR (col-lg-3): Official Announcements, Friend Requests & Active Friends -->
-          <aside class="col-lg-3 sh-sticky-col">
+          <aside class="col-lg-3 sh-sticky-col d-none d-lg-block">
             <div class="card sh-card mb-3 border-primary-subtle">
               <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
                 <h6 class="mb-0 fw-bold text-primary">
@@ -600,13 +587,6 @@
                       <p class="small opacity-75 mb-4" data-i18n="loginHeroDesc">
                         سجّل الدخول ببريدك الجامعي لمتابعة محاضراتك، منشورات زملائك، ومجموعاتك الدراسية.
                       </p>
-                    </div>
-                    <div class="p-3 rounded-3 bg-white bg-opacity-10 small">
-                      <div class="fw-bold mb-1" data-i18n="demoCredentialsTitle">بيانات تجريبية للمعاينة السريعة:</div>
-                      <div class="x-small opacity-90">
-                        <div>Student: <code>ahmed.alaa@eng.cu.edu.eg</code> / <code>123456</code></div>
-                        <div>Admin: <code>admin@cu.edu.eg</code> / <code>123456</code></div>
-                      </div>
                     </div>
                   </div>
 
@@ -1177,6 +1157,65 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body" id="id-inspect-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Add Story Modal -->
+  <div class="modal fade" id="addStoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-plus-circle-fill text-primary me-2"></i>
+            <span data-i18n="addStoryTitle">إضافة ستوري جديدة</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="add-story-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" data-i18n="storyMediaLabel">صورة أو فيديو للستوري (اختياري)</label>
+              <input type="file" id="story-media-input" class="form-control form-control-sm" accept="image/*,video/*" />
+              <div id="story-media-preview" class="mt-2 d-none text-center rounded-3 border p-2 bg-body-tertiary"></div>
+            </div>
+            <div class="mb-3">
+              <label for="story-caption-input" class="form-label small fw-semibold" data-i18n="storyCaptionLabel">نص الستوري / تعليق</label>
+              <textarea
+                id="story-caption-input"
+                class="form-control"
+                rows="3"
+                data-i18n-placeholder="storyCaptionPlaceholder"
+                placeholder="شارك لحظة من يومك الجامعي، ملخص سريع، أو تذكير محاضرة..."
+              ></textarea>
+            </div>
+            <div>
+              <label class="form-label small fw-semibold" data-i18n="storyBgLabel">خلفية الستوري النصية</label>
+              <div class="d-flex gap-2" id="story-bg-picker">
+                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#1d4ed8,#0284c7)" style="background:linear-gradient(135deg,#1d4ed8,#0284c7)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#7c3aed,#db2777)" style="background:linear-gradient(135deg,#7c3aed,#db2777)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#0f766e,#10b981)" style="background:linear-gradient(135deg,#0f766e,#10b981)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#b45309,#ef4444)" style="background:linear-gradient(135deg,#b45309,#ef4444)"></button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal" data-i18n="cancelBtn">إلغاء</button>
+            <button type="submit" class="btn btn-primary fw-semibold">
+              <i class="bi bi-send-fill me-1"></i>
+              <span data-i18n="publishStoryBtn">نشر الستوري</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Story Viewer Modal -->
+  <div class="modal fade" id="storyViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content overflow-hidden border-0 bg-dark text-white">
+        <div id="story-viewer-body"></div>
       </div>
     </div>
   </div>

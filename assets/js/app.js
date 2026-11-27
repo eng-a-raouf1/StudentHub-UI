@@ -25,8 +25,10 @@
     groupModPreview: false,
     profileSubTab: "posts", // "posts" | "friends" | "requests"
     activeChatPeerId: 102,
+    mobileShowChat: false,
     chatSearchQuery: "",
     pendingChatAttachment: null,
+    activeStoryIndex: 0,
     profileAvatarDraft: "",
     profileCoverDraft: "",
     searchQuery: "",
@@ -659,6 +661,113 @@
     }
 
     container.innerHTML = filtered.map((post) => renderPostCard(post)).join("");
+    renderStoriesStrip();
+  }
+
+  // =========================================================
+  // STORIES STRIP
+  // =========================================================
+  function renderStoriesStrip() {
+    const card = document.getElementById("stories-strip-card");
+    if (!card) return;
+    const u = appState.data.currentUser;
+    const stories = appState.data.stories || [];
+
+    const addBtn = `
+      <div class="sh-story-item" data-add-story-btn style="cursor:pointer;" data-bs-toggle="modal" data-bs-target="#addStoryModal">
+        <div class="sh-story-ring" style="background:linear-gradient(135deg,#1d4ed8,#06b6d4)">
+          <div class="sh-story-inner ${u.profile_picture ? "" : "d-flex align-items-center justify-content-center fw-bold text-white"}"
+               style="${u.profile_picture ? `background-image:url('${escapeHtml(u.profile_picture)}');background-size:cover;background-position:center` : `background:${u.avatarColor}`}">
+            ${u.profile_picture ? "" : escapeHtml(loc(u.initials))}
+            <span class="sh-story-plus-badge"><i class="bi bi-plus-lg"></i></span>
+          </div>
+        </div>
+        <div class="sh-story-label">${escapeHtml(t("addStoryLabel"))}</div>
+      </div>`;
+
+    const storyItems = stories.map((s, idx) => {
+      const peer = appState.data.friends.find(f => f.user_id === s.user_id);
+      const isMe = s.user_id === u.user_id;
+      const name = isMe ? loc(u.full_name) : (peer ? loc(peer.name) : "Student");
+      const initials = isMe ? loc(u.initials) : (peer ? loc(peer.initials) : "S");
+      const color = isMe ? u.avatarColor : (peer ? peer.avatarColor : "#6366f1");
+      const avatarUrl = isMe ? u.profile_picture : "";
+      const viewed = s.viewed;
+      return `
+        <div class="sh-story-item" data-open-story="${idx}" style="cursor:pointer;">
+          <div class="sh-story-ring" style="background:${viewed ? "#6b7280" : "linear-gradient(135deg,#f97316,#ec4899,#6366f1)"}">
+            <div class="sh-story-inner ${avatarUrl ? "" : "d-flex align-items-center justify-content-center fw-bold text-white"}"
+                 style="${avatarUrl ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center` : `background:${color}`}">
+              ${avatarUrl ? "" : escapeHtml(initials)}
+            </div>
+          </div>
+          <div class="sh-story-label">${escapeHtml(name.length > 8 ? name.slice(0, 8) + "…" : name)}</div>
+        </div>`;
+    }).join("");
+
+    card.innerHTML = `<div class="sh-stories-scroll">${addBtn}${storyItems}</div>`;
+  }
+
+  function openStoryViewer(storyIdx) {
+    const stories = appState.data.stories || [];
+    if (!stories.length) return;
+    const idx = Math.max(0, Math.min(storyIdx, stories.length - 1));
+    appState.activeStoryIndex = idx;
+    const s = stories[idx];
+    const u = appState.data.currentUser;
+    const isMe = s.user_id === u.user_id;
+    const peer = appState.data.friends.find(f => f.user_id === s.user_id);
+    const name = isMe ? loc(u.full_name) : (peer ? loc(peer.name) : "Student");
+    const initials = isMe ? loc(u.initials) : (peer ? loc(peer.initials) : "S");
+    const color = isMe ? u.avatarColor : (peer ? peer.avatarColor : "#6366f1");
+    const avatarUrl = isMe ? u.profile_picture : "";
+
+    const mediaHtml = s.mediaUrl
+      ? (s.mediaType === "video"
+          ? `<video src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage" controls autoplay muted></video>`
+          : `<img src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage" alt="story" />`)
+      : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(s.bg || "linear-gradient(135deg,#1d4ed8,#0284c7)")}">
+           ${escapeHtml(s.caption || "")}
+         </div>`;
+
+    const captionHtml = (s.mediaUrl && s.caption)
+      ? `<div class="p-3 pb-2 small text-white opacity-90">${escapeHtml(s.caption)}</div>` : "";
+
+    const deleteBtn = isMe
+      ? `<button class="btn btn-sm btn-danger ms-auto" data-delete-story="${idx}">
+           <i class="bi bi-trash-fill me-1"></i>${escapeHtml(t("deleteStoryBtn"))}
+         </button>` : "";
+
+    const prevNext = `
+      <div class="d-flex align-items-center justify-content-between px-3 pb-2">
+        <button class="btn btn-sm btn-outline-light" data-story-nav="-1" ${idx === 0 ? "disabled" : ""}>
+          <i class="bi bi-chevron-${appState.lang === "ar" ? "right" : "left"}"></i>
+        </button>
+        <span class="x-small opacity-75">${idx + 1} / ${stories.length}</span>
+        <button class="btn btn-sm btn-outline-light" data-story-nav="1" ${idx === stories.length - 1 ? "disabled" : ""}>
+          <i class="bi bi-chevron-${appState.lang === "ar" ? "left" : "right"}"></i>
+        </button>
+      </div>`;
+
+    document.getElementById("story-viewer-body").innerHTML = `
+      <div class="p-3 d-flex align-items-center gap-2 border-bottom border-white border-opacity-10">
+        <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${avatarUrl ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center` : `background:${color}`}">
+          ${avatarUrl ? "" : escapeHtml(initials)}
+        </div>
+        <div class="flex-grow-1">
+          <div class="fw-bold small">${escapeHtml(name)}</div>
+          <div class="x-small opacity-60">${escapeHtml(s.time || "")}</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      ${mediaHtml}
+      ${captionHtml}
+      ${prevNext}
+      <div class="px-3 pb-3 d-flex gap-2">${deleteBtn}</div>`;
+
+    s.viewed = true;
+    renderStoriesStrip();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("storyViewerModal")).show();
   }
 
   function renderRightSidebar() {
@@ -1276,154 +1385,184 @@
     }
 
     const activeMsgs = activePeer ? appState.data.conversations[activePeer.user_id] || [] : [];
+    const isMobile = window.innerWidth < 768;
+    const showFullscreen = isMobile && appState.mobileShowChat && activePeer;
 
-    container.innerHTML = `
-      <div class="card sh-card sh-split-chat-card">
-        <div class="row g-0 h-100">
-          <!-- Left Pane: Conversations List -->
-          <div class="col-md-4 border-end sh-chat-sidebar p-3">
-            <h6 class="fw-bold mb-2">
-              <i class="bi bi-chat-left-dots-fill text-primary me-1"></i>
-              ${escapeHtml(t("chatListTitle"))}
-            </h6>
-            <input
-              type="search"
-              id="split-chat-search"
-              class="form-control form-control-sm mb-3"
-              value="${escapeHtml(appState.chatSearchQuery)}"
-              placeholder="${escapeHtml(t("chatSearchPlaceholder"))}"
-            />
-            <div class="d-flex flex-column gap-1">
-              ${filteredFriends
-                .map((f) => {
-                  const msgs = appState.data.conversations[f.user_id] || [];
-                  const last = msgs[msgs.length - 1];
-                  const isActive = activePeer && activePeer.user_id === f.user_id;
-                  return `
-                  <button type="button" class="btn btn-link text-decoration-none text-start p-2 sh-chat-thread-item ${
-                    isActive ? "active" : ""
-                  } d-flex align-items-center gap-2" data-select-chat-peer="${f.user_id}">
-                    <span class="position-relative">
-                      <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${f.avatarColor}">
-                        ${escapeHtml(loc(f.initials))}
-                      </span>
-                      <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
-                        f.online ? "bg-success" : "bg-secondary"
-                      }"></span>
-                    </span>
-                    <div class="flex-grow-1 overflow-hidden">
-                      <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-bold small text-body text-truncate">${escapeHtml(loc(f.name))}</span>
-                        <span class="x-small text-body-secondary">${last ? escapeHtml(loc(last.time)) : ""}</span>
-                      </div>
-                      <div class="x-small text-body-secondary text-truncate">
-                        ${
-                          last
-                            ? escapeHtml(loc(last.text) || (last.attachment ? last.attachment.name : ""))
-                            : escapeHtml(loc(f.faculty))
-                        }
-                      </div>
-                    </div>
-                  </button>`;
-                })
-                .join("")}
+    // ---- Helper: message bubble ----
+    const renderMsgBubble = (m) => {
+      let contentHtml = "";
+      if (m.attachment) {
+        const att = m.attachment;
+        if (att.type === "voice") {
+          contentHtml += `<div class="sh-voice-pill">
+            <i class="bi bi-mic-fill text-primary"></i>
+            <div class="sh-voice-pill-wave flex-grow-1"></div>
+            <span class="x-small opacity-75">${escapeHtml(att.size || "0:05")}</span>
+          </div>`;
+        } else if (att.type === "video") {
+          contentHtml += `<div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
+            <i class="bi bi-camera-video-fill fs-6 text-primary"></i>
+            <span class="fw-semibold">${escapeHtml(att.name)}</span>
+            <span class="opacity-75">(${escapeHtml(att.size)})</span>
+          </div>`;
+        } else {
+          contentHtml += `<div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
+            <i class="bi bi-paperclip fs-6"></i>
+            <span class="fw-semibold">${escapeHtml(att.name)}</span>
+            <span class="opacity-75">(${escapeHtml(att.size)})</span>
+          </div>`;
+        }
+      }
+      if (loc(m.text)) contentHtml += `<div>${escapeHtml(loc(m.text))}</div>`;
+      return `<div class="sh-chat-msg ${m.sender === "me" ? "me" : "peer"}">
+        ${contentHtml}
+        <div class="x-small opacity-75 mt-1 d-flex align-items-center justify-content-end gap-1">
+          <span>${escapeHtml(loc(m.time))}</span>
+          ${m.sender === "me"
+            ? `<i class="bi ${m.is_read ? "bi-check2-all text-info" : "bi-check2"} fs-6" title="${escapeHtml(m.is_read ? t("readReceiptRead") : t("readReceiptSent"))}"></i>`
+            : ""}
+        </div>
+      </div>`;
+    };
+
+    // ---- Chat thread pane ----
+    const chatThreadHtml = activePeer ? `
+      <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          ${showFullscreen ? `<button class="btn btn-sm btn-outline-secondary me-1" id="mobile-chat-back-btn" title="${escapeHtml(t("backToChatsTitle"))}">
+            <i class="bi bi-arrow-${appState.lang === "ar" ? "right" : "left"}"></i>
+          </button>` : ""}
+          <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${activePeer.avatarColor}">
+            ${escapeHtml(loc(activePeer.initials))}
+          </span>
+          <div>
+            <div class="fw-bold">${escapeHtml(loc(activePeer.name))}</div>
+            <div class="x-small ${activePeer.online ? "text-success" : "text-body-secondary"}">
+              <i class="bi bi-circle-fill me-1" style="font-size:0.55rem"></i>
+              ${escapeHtml(activePeer.online ? t("onlineNow") : t("offlineNow"))} • ${escapeHtml(loc(activePeer.faculty))}
             </div>
           </div>
-
-          <!-- Right Pane: Active Chat Thread -->
-          <div class="col-md-8 sh-chat-main">
-            ${
-              activePeer
-                ? `
-              <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2">
-                  <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${activePeer.avatarColor}">
-                    ${escapeHtml(loc(activePeer.initials))}
-                  </span>
-                  <div>
-                    <div class="fw-bold">${escapeHtml(loc(activePeer.name))}</div>
-                    <div class="x-small ${activePeer.online ? "text-success" : "text-body-secondary"}">
-                      <i class="bi bi-circle-fill me-1" style="font-size:0.55rem"></i>
-                      ${escapeHtml(activePeer.online ? t("onlineNow") : t("offlineNow"))} • ${escapeHtml(
-                        loc(activePeer.faculty)
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <span class="badge text-bg-primary-soft">${escapeHtml(t("realTimeTag"))}</span>
-              </div>
-
-              <div class="p-3 sh-chat-messages-pane" id="split-chat-messages-pane">
-                ${activeMsgs
-                  .map(
-                    (m) => `
-                  <div class="sh-chat-msg ${m.sender === "me" ? "me" : "peer"}">
-                    ${
-                      m.attachment
-                        ? `<div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
-                            <i class="bi bi-paperclip fs-6"></i>
-                            <span class="fw-semibold">${escapeHtml(m.attachment.name)}</span>
-                            <span class="opacity-75">(${escapeHtml(m.attachment.size)})</span>
-                          </div>`
-                        : ""
-                    }
-                    ${loc(m.text) ? `<div>${escapeHtml(loc(m.text))}</div>` : ""}
-                    <div class="x-small opacity-75 mt-1 d-flex align-items-center justify-content-end gap-1">
-                      <span>${escapeHtml(loc(m.time))}</span>
-                      ${
-                        m.sender === "me"
-                          ? `<i class="bi ${
-                              m.is_read ? "bi-check2-all text-info" : "bi-check2"
-                            } fs-6" title="${escapeHtml(
-                              m.is_read ? t("readReceiptRead") : t("readReceiptSent")
-                            )}"></i>`
-                          : ""
-                      }
-                    </div>
-                  </div>`
-                  )
-                  .join("")}
-              </div>
-
-              <div class="p-3 border-top bg-body-tertiary">
-                ${
-                  appState.pendingChatAttachment
-                    ? `<div class="d-inline-flex align-items-center gap-2 badge text-bg-primary-soft mb-2 px-2 py-1">
-                        <i class="bi bi-paperclip"></i>
-                        <span>${escapeHtml(appState.pendingChatAttachment.name)}</span>
-                        <button type="button" class="btn-close btn-close-sm" id="remove-chat-attachment-btn" title="${escapeHtml(
-                          t("removeAttachmentTitle")
-                        )}"></button>
-                      </div>`
-                    : ""
-                }
-                <form id="split-chat-form" class="d-flex align-items-center gap-2">
-                  <label class="btn btn-outline-secondary btn-sm mb-0" for="split-chat-attach-input" title="${escapeHtml(
-                    t("attachFileTitle")
-                  )}">
-                    <i class="bi bi-paperclip fs-6"></i>
-                  </label>
-                  <input type="file" id="split-chat-attach-input" class="d-none" />
-                  <input
-                    type="text"
-                    id="split-chat-text-input"
-                    class="form-control"
-                    placeholder="${escapeHtml(t("chatPlaceholder"))}"
-                  />
-                  <button type="submit" class="btn btn-primary px-3 fw-semibold">
-                    <i class="bi bi-send-fill"></i>
-                  </button>
-                </form>
-              </div>
-              `
-                : `<div class="h-100 d-flex align-items-center justify-content-center text-body-secondary">
-                    ${escapeHtml(t("selectChatHint"))}
-                  </div>`
-            }
-          </div>
         </div>
+        <span class="badge text-bg-primary-soft">${escapeHtml(t("realTimeTag"))}</span>
       </div>
-    `;
+
+      <div class="p-3 sh-chat-messages-pane" id="split-chat-messages-pane">
+        ${activeMsgs.map(renderMsgBubble).join("")}
+      </div>
+
+      <div class="p-3 border-top bg-body-tertiary">
+        ${appState.pendingChatAttachment
+          ? `<div class="d-inline-flex align-items-center gap-2 badge text-bg-primary-soft mb-2 px-2 py-1">
+              <i class="bi bi-paperclip"></i>
+              <span>${escapeHtml(appState.pendingChatAttachment.name)}</span>
+              <button type="button" class="btn-close btn-close-sm" id="remove-chat-attachment-btn" title="${escapeHtml(t("removeAttachmentTitle"))}"></button>
+             </div>`
+          : ""}
+        <form id="split-chat-form" class="d-flex align-items-center gap-2">
+          <label class="btn btn-outline-secondary btn-sm mb-0" for="split-chat-attach-input" title="${escapeHtml(t("attachFileTitle"))}">
+            <i class="bi bi-paperclip fs-6"></i>
+          </label>
+          <input type="file" id="split-chat-attach-input" class="d-none" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
+          <label class="btn btn-outline-secondary btn-sm mb-0" for="split-chat-video-input" title="${escapeHtml(t("attachVideoTitle"))}">
+            <i class="bi bi-camera-video-fill fs-6"></i>
+          </label>
+          <input type="file" id="split-chat-video-input" class="d-none" accept="video/*" />
+          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm" title="${escapeHtml(t("recordVoiceTitle"))}">
+            <i class="bi bi-mic-fill fs-6"></i>
+          </button>
+          <input
+            type="text"
+            id="split-chat-text-input"
+            class="form-control"
+            placeholder="${escapeHtml(t("chatPlaceholder"))}"
+          />
+          <button type="submit" class="btn btn-primary px-3 fw-semibold">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </form>
+      </div>
+      ` : `<div class="h-100 d-flex align-items-center justify-content-center text-body-secondary">
+              ${escapeHtml(t("selectChatHint"))}
+            </div>`;
+
+    // ---- Conversations list pane ----
+    const listPaneHtml = `
+      <h6 class="fw-bold mb-2">
+        <i class="bi bi-chat-left-dots-fill text-primary me-1"></i>
+        ${escapeHtml(t("chatListTitle"))}
+      </h6>
+      <input
+        type="search"
+        id="split-chat-search"
+        class="form-control form-control-sm mb-3"
+        value="${escapeHtml(appState.chatSearchQuery)}"
+        placeholder="${escapeHtml(t("chatSearchPlaceholder"))}"
+      />
+      <div class="d-flex flex-column gap-1">
+        ${filteredFriends
+          .map((f) => {
+            const msgs = appState.data.conversations[f.user_id] || [];
+            const last = msgs[msgs.length - 1];
+            const isActive = activePeer && activePeer.user_id === f.user_id;
+            return `
+            <button type="button" class="btn btn-link text-decoration-none text-start p-2 sh-chat-thread-item ${
+              isActive ? "active" : ""
+            } d-flex align-items-center gap-2" data-select-chat-peer="${f.user_id}">
+              <span class="position-relative">
+                <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${f.avatarColor}">
+                  ${escapeHtml(loc(f.initials))}
+                </span>
+                <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
+                  f.online ? "bg-success" : "bg-secondary"
+                }"></span>
+              </span>
+              <div class="flex-grow-1 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fw-bold small text-body text-truncate">${escapeHtml(loc(f.name))}</span>
+                  <span class="x-small text-body-secondary">${last ? escapeHtml(loc(last.time)) : ""}</span>
+                </div>
+                <div class="x-small text-body-secondary text-truncate">
+                  ${last
+                    ? escapeHtml(loc(last.text) || (last.attachment ? last.attachment.name : ""))
+                    : escapeHtml(loc(f.faculty))
+                  }
+                </div>
+              </div>
+            </button>`;
+          })
+          .join("")}
+      </div>`;
+
+    if (showFullscreen) {
+      // Mobile full-screen chat
+      container.innerHTML = `
+        <div class="card sh-card sh-split-chat-card sh-mobile-chat-fullscreen">
+          ${chatThreadHtml}
+        </div>`;
+    } else {
+      container.innerHTML = `
+        <div class="card sh-card sh-split-chat-card">
+          <div class="row g-0 h-100">
+            <!-- Left Pane: Conversations List -->
+            <div class="col-md-4 border-end sh-chat-sidebar p-3 ${isMobile && "d-none d-md-block"}">
+              ${listPaneHtml}
+            </div>
+            <!-- Right Pane: Active Chat Thread -->
+            <div class="col-md-8 sh-chat-main">
+              ${chatThreadHtml}
+            </div>
+          </div>
+        </div>`;
+      // On mobile with no fullscreen: hide right pane, show only list
+      if (isMobile) {
+        container.innerHTML = `
+          <div class="card sh-card sh-split-chat-card">
+            <div class="p-3 h-100">
+              ${listPaneHtml}
+            </div>
+          </div>`;
+      }
+    }
 
     const msgPane = document.getElementById("split-chat-messages-pane");
     if (msgPane) msgPane.scrollTop = msgPane.scrollHeight;
@@ -1951,7 +2090,7 @@
     if (appState.roleView === "student") {
       if (appState.studentTab === "feed") {
         renderGroupsSidebar();
-        renderNewsFeed();
+        renderNewsFeed(); // already calls renderStoriesStrip() inside
         renderRightSidebar();
       } else if (appState.studentTab === "groups") {
         renderGroupsView();
@@ -2334,11 +2473,97 @@
       if (selectPeerBtn) {
         const pid = Number(selectPeerBtn.dataset.selectChatPeer);
         appState.activeChatPeerId = pid;
+        appState.mobileShowChat = true;
         const msgs = appState.data.conversations[pid] || [];
         msgs.forEach((m) => {
           if (m.sender === "peer") m.is_read = true;
         });
         renderSplitChatView();
+        return;
+      }
+
+      // Mobile: back to chat list
+      if (e.target.closest("#mobile-chat-back-btn")) {
+        appState.mobileShowChat = false;
+        renderSplitChatView();
+        return;
+      }
+
+      // Open Story Viewer
+      const openStoryBtn = e.target.closest("[data-open-story]");
+      if (openStoryBtn) {
+        openStoryViewer(Number(openStoryBtn.dataset.openStory));
+        return;
+      }
+
+      // Story Navigation in Viewer
+      const storyNavBtn = e.target.closest("[data-story-nav]");
+      if (storyNavBtn) {
+        const delta = Number(storyNavBtn.dataset.storyNav);
+        openStoryViewer(appState.activeStoryIndex + delta);
+        return;
+      }
+
+      // Delete Story
+      const delStoryBtn = e.target.closest("[data-delete-story]");
+      if (delStoryBtn) {
+        const idx = Number(delStoryBtn.dataset.deleteStory);
+        appState.data.stories.splice(idx, 1);
+        bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+        renderStoriesStrip();
+        showToast(t("toastStoryDeleted"), "secondary");
+        return;
+      }
+
+      // Story bg picker
+      const storySwatch = e.target.closest(".sh-story-swatch");
+      if (storySwatch) {
+        document.querySelectorAll(".sh-story-swatch").forEach(s => s.classList.remove("active"));
+        storySwatch.classList.add("active");
+        return;
+      }
+
+      // Voice Note Recording
+      if (e.target.closest("#split-chat-voice-btn")) {
+        const peerId = appState.activeChatPeerId;
+        if (!peerId) return;
+        const sendVoiceDemo = () => {
+          if (!appState.data.conversations[peerId]) appState.data.conversations[peerId] = [];
+          const dur = `0:0${Math.floor(Math.random() * 8) + 2}`;
+          appState.data.conversations[peerId].push({
+            sender: "me",
+            text: null,
+            attachment: { name: t("voiceNoteLabel"), size: dur, type: "voice" },
+            is_read: true,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          });
+          renderSplitChatView();
+          renderMessagesDropdown();
+          const inp = document.getElementById("split-chat-text-input");
+          if (inp) inp.focus();
+        };
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+            const recorder = new MediaRecorder(stream);
+            recorder.start();
+            showToast(t("recordingLabel"), "primary");
+            const btn = document.getElementById("split-chat-voice-btn");
+            if (btn) { btn.classList.add("btn-danger"); btn.classList.remove("btn-outline-secondary"); }
+            setTimeout(() => {
+              recorder.stop();
+              stream.getTracks().forEach(t => t.stop());
+              sendVoiceDemo();
+              if (btn) { btn.classList.remove("btn-danger"); btn.classList.add("btn-outline-secondary"); }
+            }, 3000);
+          }).catch(() => {
+            showToast(t("toastMicDemoNote"), "secondary");
+            sendVoiceDemo();
+          });
+        } else {
+          showToast(t("toastMicDemoNote"), "secondary");
+          sendVoiceDemo();
+        }
         return;
       }
 
@@ -2600,10 +2825,41 @@
           const kb = Math.max(1, Math.round(file.size / 1024));
           appState.pendingChatAttachment = {
             name: file.name,
-            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`
+            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+            type: "file"
           };
           renderSplitChatView();
         }
+        return;
+      }
+
+      if (e.target.id === "split-chat-video-input") {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          const kb = Math.max(1, Math.round(file.size / 1024));
+          appState.pendingChatAttachment = {
+            name: file.name,
+            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+            type: "video"
+          };
+          renderSplitChatView();
+        }
+        return;
+      }
+
+      // Story media preview
+      if (e.target.id === "story-media-input") {
+        const file = e.target.files && e.target.files[0];
+        const preview = document.getElementById("story-media-preview");
+        if (!file || !preview) return;
+        readImageFileAsDataUrl(file, (dataUrl) => {
+          preview.classList.remove("d-none");
+          if (file.type.startsWith("video/")) {
+            preview.innerHTML = `<video src="${dataUrl}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
+          } else {
+            preview.innerHTML = `<img src="${dataUrl}" class="img-fluid rounded" style="max-height:160px" alt="preview" />`;
+          }
+        });
         return;
       }
 
@@ -2719,7 +2975,7 @@
         e.preventDefault();
         const peerId = appState.activeChatPeerId;
         const textInput = document.getElementById("split-chat-text-input");
-        const text = textInput.value.trim();
+        const text = textInput ? textInput.value.trim() : "";
         const attachment = appState.pendingChatAttachment;
 
         if (!peerId || (!text && !attachment)) return;
@@ -2736,6 +2992,9 @@
         appState.pendingChatAttachment = null;
         renderSplitChatView();
         renderMessagesDropdown();
+        // Keep keyboard / focus
+        const inp = document.getElementById("split-chat-text-input");
+        if (inp) { inp.value = ""; inp.focus(); }
         return;
       }
 
@@ -2878,6 +3137,48 @@
       e.target.reset();
       bootstrap.Modal.getInstance(document.getElementById("announcementModal")).hide();
       publishOfficialAnnouncement(title, dept, body);
+    });
+
+    // Add Story Form Submit
+    document.getElementById("add-story-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mediaInput = document.getElementById("story-media-input");
+      const captionInput = document.getElementById("story-caption-input");
+      const caption = captionInput ? captionInput.value.trim() : "";
+      const activeSwatch = document.querySelector(".sh-story-swatch.active");
+      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#1d4ed8,#0284c7)";
+      const file = mediaInput && mediaInput.files && mediaInput.files[0];
+
+      if (!file && !caption) {
+        showToast(t("storyEmptyErr"), "warning");
+        return;
+      }
+
+      const finalize = (mediaUrl, mediaType) => {
+        const u = appState.data.currentUser;
+        appState.data.stories.unshift({
+          story_id: Date.now(),
+          user_id: u.user_id,
+          mediaUrl: mediaUrl || null,
+          mediaType: mediaType || null,
+          caption,
+          bg,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          viewed: false
+        });
+        bootstrap.Modal.getInstance(document.getElementById("addStoryModal"))?.hide();
+        e.target.reset();
+        const preview = document.getElementById("story-media-preview");
+        if (preview) { preview.innerHTML = ""; preview.classList.add("d-none"); }
+        renderStoriesStrip();
+        showToast(t("toastStoryPublished"), "success");
+      };
+
+      if (file) {
+        readImageFileAsDataUrl(file, (dataUrl) => finalize(dataUrl, file.type.startsWith("video/") ? "video" : "image"));
+      } else {
+        finalize(null, null);
+      }
     });
 
     // Reset Demo Data

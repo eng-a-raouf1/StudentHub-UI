@@ -555,13 +555,162 @@ html[data-bs-theme="dark"] .sh-chat-thread-item.active {
 
 @media (max-width: 767.98px) {
   .sh-split-chat-card {
-    height: auto;
+    height: calc(100dvh - 185px);
+    min-height: 460px;
   }
   .sh-chat-sidebar {
-    max-height: 240px;
+    height: 100%;
+    max-height: none;
+  }
+  .sh-chat-main {
+    height: 100%;
   }
   .sh-chat-messages-pane {
-    min-height: 320px;
-    max-height: 380px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  /* Full-screen WhatsApp-style active chat on mobile */
+  .sh-mobile-chat-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1055 !important;
+    height: 100dvh !important;
+    width: 100vw !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Stories Strip & Viewer */
+.sh-stories-scroll {
+  display: flex;
+  gap: 0.85rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.sh-story-item {
+  width: 74px;
+  flex: 0 0 auto;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sh-story-ring {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  padding: 3px;
+  margin: 0 auto 0.35rem;
+  background: linear-gradient(135deg, #1d4ed8, #0ea5e9, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.sh-story-ring.viewed {
+  background: var(--bs-border-color);
+}
+
+.sh-story-ring.add-ring {
+  background: var(--sh-primary-soft);
+  border: 2px dashed var(--sh-primary);
+}
+
+.sh-story-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--bs-body-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+}
+
+.sh-story-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sh-story-plus-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sh-primary);
+  color: #fff;
+  border: 2px solid var(--bs-body-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+}
+
+.sh-story-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.sh-story-swatch.active {
+  border-color: var(--bs-body-color);
+  transform: scale(1.1);
+}
+
+.sh-story-viewer-stage {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.sh-voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sh-chat-msg.peer .sh-voice-pill {
+  background: rgba(29, 78, 216, 0.1);
+}
+
+.sh-story-label {
+  font-size: 0.72rem;
+  color: var(--bs-body-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70px;
+}
+
+.sh-voice-pill-wave {
+  height: 20px;
+  background: repeating-linear-gradient(90deg,
+    var(--sh-primary) 0, var(--sh-primary) 2px,
+    transparent 2px, transparent 5px
+  );
+  border-radius: 2px;
+  opacity: 0.6;
+  min-width: 60px;
+}
+
+/* Mobile chat fullscreen correction outside media query */
+@media (max-width: 767.98px) {
+  .sh-mobile-chat-fullscreen .sh-chat-messages-pane {
+    max-height: calc(100dvh - 200px);
   }
 }

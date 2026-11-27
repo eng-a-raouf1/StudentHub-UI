@@ -566,6 +566,57 @@ window.StudentHubInitialData = function createInitialData() {
       }
     ],
 
+    stories: [
+      {
+        story_id: 1,
+        user_id: 102,
+        author: { ar: "مريم طارق", en: "Mariam Tarek" },
+        initials: { ar: "مط", en: "MT" },
+        avatarColor: "#0f766e",
+        createdAt: { ar: "منذ 20 دقيقة", en: "20m ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#0f766e,#10b981)",
+        caption: {
+          ar: "خلصت ملخص الـ AVL Trees أخيراً! بالتوفيق لكل دفعة تالتة في الميدتيرم 📚✨",
+          en: "Finally finished the AVL Trees summary! Good luck juniors on midterms 📚✨"
+        },
+        viewed: false
+      },
+      {
+        story_id: 2,
+        user_id: 103,
+        author: { ar: "عمر هشام", en: "Omar Hesham" },
+        initials: { ar: "عه", en: "OH" },
+        avatarColor: "#7c3aed",
+        createdAt: { ar: "منذ ساعة", en: "1h ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#7c3aed,#db2777)",
+        caption: {
+          ar: "تجربة معمل الـ Embedded Systems النهارده بالـ ESP32 شغالة 100% ⚡🔧",
+          en: "Today's Embedded Systems lab demo with ESP32 is working 100% ⚡🔧"
+        },
+        viewed: false
+      },
+      {
+        story_id: 3,
+        user_id: 104,
+        author: { ar: "سارة محمود", en: "Sara Mahmoud" },
+        initials: { ar: "سم", en: "SM" },
+        avatarColor: "#db2777",
+        createdAt: { ar: "منذ 3 ساعات", en: "3h ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#1d4ed8,#0284c7)",
+        caption: {
+          ar: "قهوة الصباح في المكتبة المركزية قبل محاضرة الساعة 10 ☕📖",
+          en: "Morning coffee at the Central Library before the 10 AM lecture ☕📖"
+        },
+        viewed: true
+      }
+    ],
+
     verificationsQueue: [
       {
         verification_id: 901,
