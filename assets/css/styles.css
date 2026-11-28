@@ -119,6 +119,11 @@ html[data-bs-theme="dark"] .modal-content {
   -moz-appearance: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.form-select::picker-icon {
+  display: none !important;
 }
 
 .form-select-sm {
@@ -131,6 +136,23 @@ html[data-bs-theme="dark"] .modal-content {
   padding-inline-start: 0.65rem !important;
   padding-inline-end: 2rem !important;
   flex-shrink: 0;
+  overflow: hidden !important;
+}
+
+/* Overflow & long filename protection on small screens */
+.min-w-0 {
+  min-width: 0 !important;
+}
+
+.sh-break-filename {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.sh-attach-card {
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .text-bg-primary-soft {
@@ -1288,7 +1310,8 @@ html[data-bs-theme="dark"] .table-light {
 
 /* Group Cover & Profile Cover */
 .sh-group-cover {
-  height: 130px;
+  min-height: 130px;
+  height: auto;
   background: var(--sh-gradient);
 }
 

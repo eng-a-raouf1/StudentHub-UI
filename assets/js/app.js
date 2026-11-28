@@ -470,15 +470,15 @@
       : "";
 
     const attachHtml = post.attachment
-      ? `<div class="p-2 px-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between mb-3">
-           <div class="d-flex align-items-center gap-2">
-             <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
-             <div>
-               <div class="small fw-semibold">${escapeHtml(post.attachment.name)}</div>
+      ? `<div class="p-2 px-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between gap-2 mb-3 sh-attach-card">
+           <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+             <i class="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+             <div class="min-w-0 flex-grow-1">
+               <div class="small fw-semibold sh-break-filename">${escapeHtml(post.attachment.name)}</div>
                <div class="x-small text-body-secondary">${escapeHtml(post.attachment.size)}</div>
              </div>
            </div>
-           <span class="badge text-bg-primary-soft">PDF</span>
+           <span class="badge text-bg-primary-soft flex-shrink-0">PDF</span>
          </div>`
       : "";
 
@@ -490,11 +490,11 @@
       }">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-            <div class="d-flex align-items-center gap-2">
-              <span class="sh-avatar sh-avatar-md text-white fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" style="background:${post.avatarColor}" ${authorAttr}>
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+              <span class="sh-avatar sh-avatar-md text-white fw-bold flex-shrink-0 ${post.user_id !== 1 ? "sh-clickable-author" : ""}" style="background:${post.avatarColor}" ${authorAttr}>
                 ${getPostAvatarHtml(post.user_id, loc(post.initials))}
               </span>
-              <div>
+              <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" ${authorAttr}>${escapeHtml(loc(post.author))}</span>
                   ${
@@ -1252,9 +1252,9 @@
               <h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>${escapeHtml(
                 t("groupFilesTab")
               )}</h6>
-              <form id="group-pdf-upload-form" class="d-flex align-items-center gap-2">
-                <input type="file" id="group-pdf-input" class="form-control form-control-sm" accept=".pdf" required />
-                <button type="submit" class="btn btn-primary btn-sm text-nowrap fw-semibold">
+              <form id="group-pdf-upload-form" class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto">
+                <input type="file" id="group-pdf-input" class="form-control form-control-sm flex-grow-1 min-w-0" accept=".pdf" required />
+                <button type="submit" class="btn btn-primary btn-sm text-nowrap fw-semibold flex-shrink-0">
                   <i class="bi bi-upload me-1"></i>${escapeHtml(t("uploadPdfBtn"))}
                 </button>
               </form>
@@ -1266,13 +1266,13 @@
                       ${group.pdfs
                         .map(
                           (pdf) => `
-                        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-                          <div class="d-flex align-items-center gap-3">
-                            <span class="sh-avatar sh-avatar-md bg-danger-subtle text-danger rounded-3">
+                        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 sh-attach-card">
+                          <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                            <span class="sh-avatar sh-avatar-md bg-danger-subtle text-danger rounded-3 flex-shrink-0">
                               <i class="bi bi-file-earmark-pdf-fill fs-4"></i>
                             </span>
-                            <div>
-                              <div class="fw-bold small">${escapeHtml(pdf.title)}</div>
+                            <div class="min-w-0 flex-grow-1">
+                              <div class="fw-bold small sh-break-filename">${escapeHtml(pdf.title)}</div>
                               <div class="x-small text-body-secondary">
                                 ${escapeHtml(pdf.size)} • ${escapeHtml(t("pdfUploadedBy"))} ${escapeHtml(
                                   loc(pdf.uploader)
@@ -1280,7 +1280,7 @@
                               </div>
                             </div>
                           </div>
-                          <button type="button" class="btn btn-outline-primary btn-sm" data-download-pdf="${escapeHtml(
+                          <button type="button" class="btn btn-outline-primary btn-sm flex-shrink-0" data-download-pdf="${escapeHtml(
                             pdf.title
                           )}">
                             <i class="bi bi-download me-1"></i>${escapeHtml(t("downloadPdfBtn"))}
@@ -1619,20 +1619,20 @@
               bodyHtml += `<video src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1 bg-black" controls></video>`;
             } else {
               bodyHtml += `
-                <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
-                  <i class="bi bi-camera-video-fill fs-6"></i>
-                  <span class="fw-semibold">${escapeHtml(att.name)}</span>
-                  <span class="opacity-75">(${escapeHtml(att.size)})</span>
+                <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small sh-attach-card">
+                  <i class="bi bi-camera-video-fill fs-6 flex-shrink-0"></i>
+                  <span class="fw-semibold sh-break-filename min-w-0">${escapeHtml(att.name)}</span>
+                  <span class="opacity-75 flex-shrink-0">(${escapeHtml(att.size)})</span>
                 </div>`;
             }
           } else if (att.type === "image" && att.url) {
             bodyHtml += `<img src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1" alt="attachment" />`;
           } else {
             bodyHtml += `
-              <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
-                <i class="bi bi-paperclip fs-6"></i>
-                <span class="fw-semibold">${escapeHtml(att.name)}</span>
-                <span class="opacity-75">(${escapeHtml(att.size)})</span>
+              <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small sh-attach-card">
+                <i class="bi bi-paperclip fs-6 flex-shrink-0"></i>
+                <span class="fw-semibold sh-break-filename min-w-0">${escapeHtml(att.name)}</span>
+                <span class="opacity-75 flex-shrink-0">(${escapeHtml(att.size)})</span>
               </div>`;
           }
         }
@@ -3056,15 +3056,15 @@
         : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>`;
 
     box.innerHTML = `
-      <div class="d-flex align-items-center justify-content-between gap-2">
-        <div class="d-flex align-items-center gap-2 overflow-hidden">
+      <div class="d-flex align-items-center justify-content-between gap-2 sh-attach-card">
+        <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
           ${previewInner}
-          <div class="overflow-hidden">
-            <div class="small fw-semibold text-truncate">${escapeHtml(att.name)}</div>
+          <div class="min-w-0 flex-grow-1">
+            <div class="small fw-semibold sh-break-filename">${escapeHtml(att.name)}</div>
             <div class="x-small text-body-secondary">${escapeHtml(att.size)}</div>
           </div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" id="clear-composer-att-btn" title="${escapeHtml(t("removeAttachmentTitle"))}">
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0" id="clear-composer-att-btn" title="${escapeHtml(t("removeAttachmentTitle"))}">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>`;
