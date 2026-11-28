@@ -26,8 +26,22 @@
     profileSubTab: "posts", // "posts" | "friends" | "requests"
     activeChatPeerId: 102,
     mobileShowChat: false,
+    chatFilter: "all", // "all" | "unread"
+    showChatInfoPanel: true,
     chatSearchQuery: "",
     pendingChatAttachment: null,
+    floatingPendingAttachments: {},
+    openFloatingChats: [], // Desktop Messenger popup peer IDs (max 2)
+    minimizedChatHeads: [], // Minimized desktop chat heads
+    mutedPeerIds: new Set(),
+    typingPeerIds: new Set(),
+    activeEmojiTarget: null, // null | "split" | peerId
+    voiceRecState: null, // { target, peerId, seconds, timerId, mediaRecorder, stream, chunks }
+    playingVoiceKey: null, // "peerId:msgIdx"
+    playingVoiceAudio: null,
+    playingVoiceTimeout: null,
+    activeCallState: null,
+    composerAttachment: null,
     activeStoryIndex: 0,
     profileAvatarDraft: "",
     profileCoverDraft: "",
@@ -35,6 +49,16 @@
     openCommentPostIds: new Set([1001]),
     data: window.StudentHubInitialData()
   };
+
+  const REACTION_MAP = {
+    like: { emoji: "👍", labelKey: "reactLike", cls: "liked" },
+    love: { emoji: "❤️", labelKey: "reactLove", cls: "reaction-love" },
+    insightful: { emoji: "💡", labelKey: "reactInsightful", cls: "reaction-insightful" },
+    clap: { emoji: "👏", labelKey: "reactClap", cls: "liked" },
+    fire: { emoji: "🔥", labelKey: "reactFire", cls: "reaction-fire" }
+  };
+
+  const CHAT_EMOJIS = ["👍", "❤️", "😂", "🔥", "📚", "🎓", "💡", "👏", "😊", "✅"];
 
   // Helpers
   function applyAvatarElement(el, initialsText, avatarUrl) {
@@ -57,6 +81,43 @@
       return `<img src="${escapeHtml(u.profile_picture)}" alt="Avatar" />`;
     }
     return escapeHtml(initialsText);
+  }
+
+  function getUnreadCountForPeer(peerId) {
+    const msgs = appState.data.conversations[peerId] || [];
+    return msgs.filter((m) => m.sender === "peer" && !m.is_read).length;
+  }
+
+  function getTotalUnreadMessages() {
+    return appState.data.friends.reduce((sum, f) => sum + getUnreadCountForPeer(f.user_id), 0);
+  }
+
+  function formatFileAttachmentMeta(file, forcedType = null) {
+    const kb = Math.max(1, Math.round(file.size / 1024));
+    const size = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
+    let type = forcedType;
+    if (!type) {
+      if (file.type.startsWith("video/")) type = "video";
+      else if (file.type.startsWith("image/")) type = "image";
+      else type = "file";
+    }
+    const url = type === "image" || type === "video" ? URL.createObjectURL(file) : null;
+    return { name: file.name, size, type, url };
+  }
+
+  function getLastMsgPreview(last) {
+    if (!last) return "";
+    const txt = loc(last.text);
+    const prefix = last.sender === "me" ? `${t("youPrefix")} ` : "";
+    if (txt) return `${prefix}${txt}`;
+    if (last.sharedPost) return `${prefix}${t("sharedPostTag")}`;
+    if (last.attachment) {
+      if (last.attachment.type === "voice") return `${prefix}🎤 ${t("voiceNoteLabel")} (${last.attachment.size || "0:05"})`;
+      if (last.attachment.type === "video") return `${prefix}🎥 ${last.attachment.name}`;
+      if (last.attachment.type === "image") return `${prefix}🖼️ ${last.attachment.name}`;
+      return `${prefix}📎 ${last.attachment.name}`;
+    }
+    return "";
   }
   const t = (key) => {
     const dict = window.StudentHubI18n[appState.lang] || window.StudentHubI18n.ar;
@@ -207,7 +268,11 @@
 
   function performLogout() {
     appState.isAuthenticated = false;
+    appState.openFloatingChats = [];
+    appState.minimizedChatHeads = [];
+    appState.mobileShowChat = false;
     syncAuthUI();
+    renderFloatingChatDock();
     switchRoleView("verification");
     const loginTabBtn = document.getElementById("tab-auth-login-btn");
     if (loginTabBtn) bootstrap.Tab.getOrCreateInstance(loginTabBtn).show();
@@ -321,26 +386,45 @@
     const list = document.getElementById("messages-dropdown-list");
     const friends = appState.data.friends;
     const badge = document.getElementById("msg-badge");
-    badge.textContent = friends.filter((f) => f.online).length;
+    const totalUnread = getTotalUnreadMessages();
+    const displayCount = totalUnread > 0 ? totalUnread : friends.filter((f) => f.online).length;
+    badge.textContent = displayCount;
+    badge.classList.toggle("d-none", displayCount === 0);
+
+    const tabBadge = document.getElementById("chat-tab-unread-badge");
+    if (tabBadge) {
+      tabBadge.textContent = totalUnread;
+      tabBadge.classList.toggle("d-none", totalUnread === 0);
+    }
 
     list.innerHTML = friends
       .map((f) => {
         const msgs = appState.data.conversations[f.user_id] || [];
         const lastMsg = msgs[msgs.length - 1];
-        const preview = lastMsg ? loc(lastMsg.text) : loc(f.faculty);
+        const preview = lastMsg ? getLastMsgPreview(lastMsg) : loc(f.faculty);
+        const unread = getUnreadCountForPeer(f.user_id);
         return `
-        <button type="button" class="dropdown-item p-3 border-bottom d-flex align-items-center gap-2 text-wrap" data-open-chat="${f.user_id}">
-          <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
-            ${escapeHtml(loc(f.initials))}
+        <button type="button" class="dropdown-item p-3 border-bottom d-flex align-items-center gap-2 text-wrap ${
+          unread ? "bg-primary-subtle bg-opacity-25" : ""
+        }" data-open-chat="${f.user_id}">
+          <span class="position-relative">
+            <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+              ${escapeHtml(loc(f.initials))}
+            </span>
+            <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
+              f.online ? "bg-success" : "bg-secondary"
+            }"></span>
           </span>
           <div class="flex-grow-1 overflow-hidden">
             <div class="d-flex justify-content-between align-items-center">
               <span class="fw-semibold small text-truncate">${escapeHtml(loc(f.name))}</span>
-              <span class="x-small ${f.online ? "text-success" : "text-body-secondary"}">
-                ${f.online ? "●" : ""}
-              </span>
+              ${
+                unread
+                  ? `<span class="badge rounded-pill bg-primary" style="font-size:0.65rem">${unread}</span>`
+                  : `<span class="x-small text-body-secondary">${lastMsg ? escapeHtml(loc(lastMsg.time)) : ""}</span>`
+              }
             </div>
-            <div class="x-small text-body-secondary text-truncate">${escapeHtml(preview)}</div>
+            <div class="x-small ${unread ? "fw-bold text-body" : "text-body-secondary"} text-truncate">${escapeHtml(preview)}</div>
           </div>
         </button>`;
       })
@@ -367,6 +451,38 @@
       ? appState.data.groups.find((g) => g.group_id === post.group_id)
       : null;
     const commentsOpen = appState.openCommentPostIds.has(post.post_id);
+    const myReaction = post.myReaction || (post.likedByMe ? "like" : null);
+    const reactMeta = myReaction ? REACTION_MAP[myReaction] || REACTION_MAP.like : null;
+
+    const mediaHtml = post.media
+      ? post.media.type === "video"
+        ? `<div class="mb-3"><video src="${escapeHtml(post.media.url)}" class="sh-post-media bg-dark" controls></video></div>`
+        : `<div class="mb-3"><img src="${escapeHtml(post.media.url)}" class="sh-post-media" alt="Post Media" /></div>`
+      : "";
+
+    const repostHtml = post.repostedFrom
+      ? `<div class="p-3 rounded-3 border bg-body-tertiary mb-3">
+           <div class="x-small fw-bold text-primary mb-1">
+             <i class="bi bi-repeat me-1"></i>${escapeHtml(t("sharedPostTag"))} • ${escapeHtml(loc(post.repostedFrom.author))}
+           </div>
+           <div class="small text-body-secondary">${escapeHtml(loc(post.repostedFrom.content))}</div>
+         </div>`
+      : "";
+
+    const attachHtml = post.attachment
+      ? `<div class="p-2 px-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between mb-3">
+           <div class="d-flex align-items-center gap-2">
+             <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
+             <div>
+               <div class="small fw-semibold">${escapeHtml(post.attachment.name)}</div>
+               <div class="x-small text-body-secondary">${escapeHtml(post.attachment.size)}</div>
+             </div>
+           </div>
+           <span class="badge text-bg-primary-soft">PDF</span>
+         </div>`
+      : "";
+
+    const authorAttr = post.user_id !== 1 ? `data-view-peer-profile="${post.user_id}"` : "";
 
     return `
       <article class="card sh-card sh-post-card ${post.isOfficial ? "border-danger-subtle" : ""}" data-post-id="${
@@ -375,12 +491,12 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
             <div class="d-flex align-items-center gap-2">
-              <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${post.avatarColor}">
+              <span class="sh-avatar sh-avatar-md text-white fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" style="background:${post.avatarColor}" ${authorAttr}>
                 ${getPostAvatarHtml(post.user_id, loc(post.initials))}
               </span>
               <div>
                 <div class="d-flex align-items-center gap-1 flex-wrap">
-                  <span class="fw-bold">${escapeHtml(loc(post.author))}</span>
+                  <span class="fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" ${authorAttr}>${escapeHtml(loc(post.author))}</span>
                   ${
                     post.verified
                       ? `<i class="bi bi-patch-check-fill text-primary small" title="${escapeHtml(
@@ -396,7 +512,7 @@
                   ${escapeHtml(loc(post.faculty))} • ${escapeHtml(loc(post.createdAt))}
                   ${
                     groupObj
-                      ? ` • <span class="text-primary fw-semibold">${escapeHtml(loc(groupObj.name))}</span>`
+                      ? ` • <span class="text-primary fw-semibold sh-clickable-author" data-open-group-detail="${groupObj.group_id}">${escapeHtml(loc(groupObj.name))}</span>`
                       : ""
                   }
                 </div>
@@ -418,6 +534,12 @@
                   <i class="bi bi-three-dots"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-open-share="${post.post_id}">
+                      <i class="bi bi-share-fill text-primary"></i>
+                      <span>${escapeHtml(t("shareBtn"))}</span>
+                    </button>
+                  </li>
                   <li>
                     <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger" data-open-report="${
                       post.post_id
@@ -442,26 +564,15 @@
           </div>
 
           <p class="mb-3 lh-base">${escapeHtml(loc(post.content))}</p>
-
-          ${
-            post.attachment
-              ? `<div class="p-2 px-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between mb-3">
-                  <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
-                    <div>
-                      <div class="small fw-semibold">${escapeHtml(post.attachment.name)}</div>
-                      <div class="x-small text-body-secondary">${escapeHtml(post.attachment.size)}</div>
-                    </div>
-                  </div>
-                  <span class="badge text-bg-primary-soft">PDF</span>
-                </div>`
-              : ""
-          }
+          ${repostHtml}
+          ${mediaHtml}
+          ${attachHtml}
 
           <div class="d-flex justify-content-between align-items-center x-small text-body-secondary pb-2 mb-2 border-bottom">
-            <span>
-              <i class="bi bi-heart-fill text-danger me-1"></i>
-              <span>${post.likesCount}</span>
+            <span class="sh-reaction-stack-badge">
+              <span>${reactMeta ? reactMeta.emoji : "👍"}</span>
+              ${post.likesCount > 3 && !myReaction ? "<span>❤️💡</span>" : ""}
+              <span class="fw-semibold ms-1">${post.likesCount}</span>
             </span>
             <span>
               <button type="button" class="btn btn-link p-0 x-small text-body-secondary text-decoration-none" data-toggle-comments="${
@@ -474,14 +585,26 @@
 
           <div class="row g-1 text-center">
             <div class="col-3">
-              <button type="button" class="btn sh-post-action-btn w-100 ${
-                post.likedByMe ? "liked" : ""
-              }" data-toggle-like="${post.post_id}">
-                <i class="bi ${post.likedByMe ? "bi-heart-fill" : "bi-heart"} me-1"></i>
-                <span class="d-none d-sm-inline">${escapeHtml(
-                  post.likedByMe ? t("likedBtn") : t("likeBtn")
-                )}</span>
-              </button>
+              <div class="sh-reaction-wrap">
+                <div class="sh-reaction-tray">
+                  ${Object.entries(REACTION_MAP)
+                    .map(
+                      ([key, r]) => `
+                    <button type="button" class="sh-reaction-emoji-btn" data-set-reaction="${post.post_id}:${key}" title="${escapeHtml(t(r.labelKey))}">
+                      ${r.emoji}
+                    </button>`
+                    )
+                    .join("")}
+                </div>
+                <button type="button" class="btn sh-post-action-btn w-100 ${
+                  reactMeta ? reactMeta.cls : ""
+                }" data-toggle-like="${post.post_id}">
+                  <span class="me-1">${reactMeta ? reactMeta.emoji : '<i class="bi bi-hand-thumbs-up"></i>'}</span>
+                  <span class="d-none d-sm-inline">${escapeHtml(
+                    reactMeta ? t(reactMeta.labelKey) : t("likeBtn")
+                  )}</span>
+                </button>
+              </div>
             </div>
             <div class="col-3">
               <button type="button" class="btn sh-post-action-btn w-100" data-toggle-comments="${
@@ -502,11 +625,11 @@
               </button>
             </div>
             <div class="col-3">
-              <button type="button" class="btn sh-post-action-btn w-100" data-open-report="${
+              <button type="button" class="btn sh-post-action-btn w-100" data-open-share="${
                 post.post_id
               }">
-                <i class="bi bi-flag me-1"></i>
-                <span class="d-none d-sm-inline">${escapeHtml(t("reportBtn"))}</span>
+                <i class="bi bi-share me-1"></i>
+                <span class="d-none d-sm-inline">${escapeHtml(t("shareBtn"))}</span>
               </button>
             </div>
           </div>
@@ -522,12 +645,22 @@
                   <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${c.avatarColor}">
                     ${escapeHtml(loc(c.initials))}
                   </span>
-                  <div class="sh-comment-bubble flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-bold x-small">${escapeHtml(loc(c.author))}</span>
-                      <span class="x-small text-body-secondary">${escapeHtml(loc(c.createdAt))}</span>
+                  <div class="flex-grow-1">
+                    <div class="sh-comment-bubble">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold x-small">${escapeHtml(loc(c.author))}</span>
+                        <span class="x-small text-body-secondary">${escapeHtml(loc(c.createdAt))}</span>
+                      </div>
+                      <div class="small mt-1">${escapeHtml(loc(c.content))}</div>
                     </div>
-                    <div class="small mt-1">${escapeHtml(loc(c.content))}</div>
+                    <div class="d-flex align-items-center gap-3 px-2 mt-1 x-small text-body-secondary">
+                      <button type="button" class="btn btn-link p-0 x-small text-decoration-none fw-semibold ${
+                        c.likedByMe ? "text-primary" : "text-body-secondary"
+                      }" data-like-comment="${post.post_id}:${c.comment_id}">
+                        ${escapeHtml(c.likedByMe ? t("likedBtn") : t("likeBtn"))}
+                        ${c.likesCount ? ` (${c.likesCount})` : ""}
+                      </button>
+                    </div>
                   </div>
                 </div>`
                 )
@@ -537,11 +670,11 @@
             <form class="d-flex gap-2" data-comment-form="${post.post_id}">
               <input
                 type="text"
-                class="form-control form-control-sm"
+                class="form-control form-control-sm rounded-pill px-3"
                 placeholder="${escapeHtml(t("addCommentPlaceholder"))}"
                 required
               />
-              <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+              <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
                 ${escapeHtml(t("sendCommentBtn"))}
               </button>
             </form>
@@ -665,7 +798,7 @@
   }
 
   // =========================================================
-  // STORIES STRIP
+  // STORIES STRIP (Facebook Portrait Cards) & VIEWER
   // =========================================================
   function renderStoriesStrip() {
     const card = document.getElementById("stories-strip-card");
@@ -673,39 +806,54 @@
     const u = appState.data.currentUser;
     const stories = appState.data.stories || [];
 
-    const addBtn = `
-      <div class="sh-story-item" data-add-story-btn style="cursor:pointer;" data-bs-toggle="modal" data-bs-target="#addStoryModal">
-        <div class="sh-story-ring" style="background:linear-gradient(135deg,#1d4ed8,#06b6d4)">
-          <div class="sh-story-inner ${u.profile_picture ? "" : "d-flex align-items-center justify-content-center fw-bold text-white"}"
-               style="${u.profile_picture ? `background-image:url('${escapeHtml(u.profile_picture)}');background-size:cover;background-position:center` : `background:${u.avatarColor}`}">
-            ${u.profile_picture ? "" : escapeHtml(loc(u.initials))}
-            <span class="sh-story-plus-badge"><i class="bi bi-plus-lg"></i></span>
-          </div>
+    const addTopStyle = u.profile_picture
+      ? `background-image:url('${escapeHtml(u.profile_picture)}')`
+      : `background:var(--sh-gradient)`;
+
+    const addCard = `
+      <div class="sh-story-card sh-story-card-add" data-bs-toggle="modal" data-bs-target="#addStoryModal" role="button">
+        <div class="sh-story-add-top" style="${addTopStyle}">
+          ${u.profile_picture ? "" : escapeHtml(loc(u.initials))}
         </div>
-        <div class="sh-story-label">${escapeHtml(t("addStoryLabel"))}</div>
+        <div class="sh-story-add-bottom">
+          <span class="sh-story-add-plus"><i class="bi bi-plus-lg"></i></span>
+          <span>${escapeHtml(t("createStoryText"))}</span>
+        </div>
       </div>`;
 
-    const storyItems = stories.map((s, idx) => {
-      const peer = appState.data.friends.find(f => f.user_id === s.user_id);
-      const isMe = s.user_id === u.user_id;
-      const name = isMe ? loc(u.full_name) : (peer ? loc(peer.name) : "Student");
-      const initials = isMe ? loc(u.initials) : (peer ? loc(peer.initials) : "S");
-      const color = isMe ? u.avatarColor : (peer ? peer.avatarColor : "#6366f1");
-      const avatarUrl = isMe ? u.profile_picture : "";
-      const viewed = s.viewed;
-      return `
-        <div class="sh-story-item" data-open-story="${idx}" style="cursor:pointer;">
-          <div class="sh-story-ring" style="background:${viewed ? "#6b7280" : "linear-gradient(135deg,#f97316,#ec4899,#6366f1)"}">
-            <div class="sh-story-inner ${avatarUrl ? "" : "d-flex align-items-center justify-content-center fw-bold text-white"}"
-                 style="${avatarUrl ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center` : `background:${color}`}">
+    const storyCards = stories
+      .map((s, idx) => {
+        const peer = appState.data.friends.find((f) => f.user_id === s.user_id);
+        const isMe = s.user_id === u.user_id;
+        const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
+        const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
+        const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#4f46e5");
+        const avatarUrl = isMe ? u.profile_picture : "";
+        const captionTxt = loc(s.caption);
+
+        const bgStyle =
+          s.mediaUrl && s.mediaType !== "video"
+            ? `background-image:url('${escapeHtml(s.mediaUrl)}')`
+            : `background:${escapeHtml(s.bg || "linear-gradient(135deg,#3730a3,#4f46e5,#0d9488)")}`;
+
+        return `
+        <div class="sh-story-card" data-open-story="${idx}" role="button">
+          <div class="sh-story-card-bg" style="${bgStyle}">
+            <div class="sh-story-card-avatar ${s.viewed ? "viewed" : ""}" style="${
+              avatarUrl
+                ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
+                : `background:${color}`
+            }">
               ${avatarUrl ? "" : escapeHtml(initials)}
             </div>
+            ${!s.mediaUrl && captionTxt ? `<div class="sh-story-card-snippet my-auto">${escapeHtml(captionTxt)}</div>` : "<span></span>"}
+            <div class="sh-story-card-name">${escapeHtml(name)}</div>
           </div>
-          <div class="sh-story-label">${escapeHtml(name.length > 8 ? name.slice(0, 8) + "…" : name)}</div>
         </div>`;
-    }).join("");
+      })
+      .join("");
 
-    card.innerHTML = `<div class="sh-stories-scroll">${addBtn}${storyItems}</div>`;
+    card.innerHTML = `<div class="sh-stories-scroll">${addCard}${storyCards}</div>`;
   }
 
   function openStoryViewer(storyIdx) {
@@ -716,54 +864,79 @@
     const s = stories[idx];
     const u = appState.data.currentUser;
     const isMe = s.user_id === u.user_id;
-    const peer = appState.data.friends.find(f => f.user_id === s.user_id);
-    const name = isMe ? loc(u.full_name) : (peer ? loc(peer.name) : "Student");
-    const initials = isMe ? loc(u.initials) : (peer ? loc(peer.initials) : "S");
-    const color = isMe ? u.avatarColor : (peer ? peer.avatarColor : "#6366f1");
+    const peer = appState.data.friends.find((f) => f.user_id === s.user_id);
+    const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
+    const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
+    const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#4f46e5");
     const avatarUrl = isMe ? u.profile_picture : "";
+    const captionTxt = loc(s.caption);
+    const timeTxt = loc(s.createdAt) || loc(s.time) || "";
+
+    const progressBars = stories
+      .map((_, i) => `<div class="sh-story-progress-seg ${i <= idx ? "active" : ""}"></div>`)
+      .join("");
 
     const mediaHtml = s.mediaUrl
-      ? (s.mediaType === "video"
-          ? `<video src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage" controls autoplay muted></video>`
-          : `<img src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage" alt="story" />`)
-      : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(s.bg || "linear-gradient(135deg,#1d4ed8,#0284c7)")}">
-           ${escapeHtml(s.caption || "")}
+      ? s.mediaType === "video"
+        ? `<video src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted></video>`
+        : `<img src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" alt="story" />`
+      : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(
+          s.bg || "linear-gradient(135deg,#3730a3,#4f46e5,#0d9488)"
+        )}">
+           ${escapeHtml(captionTxt)}
          </div>`;
 
-    const captionHtml = (s.mediaUrl && s.caption)
-      ? `<div class="p-3 pb-2 small text-white opacity-90">${escapeHtml(s.caption)}</div>` : "";
+    const captionHtml =
+      s.mediaUrl && captionTxt
+        ? `<div class="p-3 pb-2 small text-white opacity-90 text-center">${escapeHtml(captionTxt)}</div>`
+        : "";
 
     const deleteBtn = isMe
-      ? `<button class="btn btn-sm btn-danger ms-auto" data-delete-story="${idx}">
+      ? `<button type="button" class="btn btn-sm btn-danger" data-delete-story="${idx}">
            <i class="bi bi-trash-fill me-1"></i>${escapeHtml(t("deleteStoryBtn"))}
-         </button>` : "";
+         </button>`
+      : "";
 
     const prevNext = `
-      <div class="d-flex align-items-center justify-content-between px-3 pb-2">
-        <button class="btn btn-sm btn-outline-light" data-story-nav="-1" ${idx === 0 ? "disabled" : ""}>
+      <div class="d-flex align-items-center justify-content-between px-3 py-2">
+        <button type="button" class="btn btn-sm btn-outline-light" data-story-nav="-1" ${idx === 0 ? "disabled" : ""}>
           <i class="bi bi-chevron-${appState.lang === "ar" ? "right" : "left"}"></i>
         </button>
-        <span class="x-small opacity-75">${idx + 1} / ${stories.length}</span>
-        <button class="btn btn-sm btn-outline-light" data-story-nav="1" ${idx === stories.length - 1 ? "disabled" : ""}>
+        <div class="d-flex gap-1">
+          ${["👍", "❤️", "🔥", "💡", "👏"]
+            .map(
+              (em) =>
+                `<button type="button" class="btn btn-sm btn-outline-light rounded-circle p-0" style="width:32px;height:32px" data-story-react="${em}">${em}</button>`
+            )
+            .join("")}
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-light" data-story-nav="1" ${
+          idx === stories.length - 1 ? "disabled" : ""
+        }>
           <i class="bi bi-chevron-${appState.lang === "ar" ? "left" : "right"}"></i>
         </button>
       </div>`;
 
     document.getElementById("story-viewer-body").innerHTML = `
-      <div class="p-3 d-flex align-items-center gap-2 border-bottom border-white border-opacity-10">
-        <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${avatarUrl ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center` : `background:${color}`}">
+      <div class="sh-story-progress-row">${progressBars}</div>
+      <div class="p-3 pt-2 d-flex align-items-center gap-2 border-bottom border-white border-opacity-10">
+        <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${
+          avatarUrl
+            ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
+            : `background:${color}`
+        }">
           ${avatarUrl ? "" : escapeHtml(initials)}
         </div>
         <div class="flex-grow-1">
           <div class="fw-bold small">${escapeHtml(name)}</div>
-          <div class="x-small opacity-60">${escapeHtml(s.time || "")}</div>
+          <div class="x-small opacity-75">${escapeHtml(timeTxt)} • ${idx + 1}/${stories.length}</div>
         </div>
+        ${deleteBtn}
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       ${mediaHtml}
       ${captionHtml}
-      ${prevNext}
-      <div class="px-3 pb-3 d-flex gap-2">${deleteBtn}</div>`;
+      ${prevNext}`;
 
     s.viewed = true;
     renderStoriesStrip();
@@ -1190,16 +1363,21 @@
     const tab = appState.profileSubTab;
 
     container.innerHTML = `
-      <!-- Profile Hero Card -->
+      <!-- Profile Hero Card (Facebook Profile Style) -->
       <div class="card sh-card overflow-hidden mb-4">
         <div class="sh-profile-hero-cover" style="${
           u.cover_picture ? `background-image:url('${escapeHtml(u.cover_picture)}')` : ""
         }">
-          <button type="button" class="btn btn-light btn-sm position-absolute bottom-0 end-0 m-3 fw-semibold" id="profile-page-edit-btn">
-            <i class="bi bi-pencil-square me-1"></i>${escapeHtml(t("editProfile"))}
-          </button>
+          <div class="position-absolute bottom-0 end-0 m-3 d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#addStoryModal">
+              <i class="bi bi-plus-circle-fill me-1"></i>${escapeHtml(t("addStoryProfileBtn"))}
+            </button>
+            <button type="button" class="btn btn-light btn-sm fw-semibold shadow-sm" id="profile-page-edit-btn">
+              <i class="bi bi-pencil-square me-1"></i>${escapeHtml(t("editProfile"))}
+            </button>
+          </div>
         </div>
-        <div class="card-body pt-0 px-4 pb-4">
+        <div class="card-body pt-0 px-4 pb-3">
           <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
             <div class="d-flex align-items-end gap-3">
               <div class="sh-avatar sh-profile-hero-avatar bg-primary text-white fw-bold">
@@ -1235,16 +1413,7 @@
             </div>
           </div>
 
-          <p class="mb-2">${escapeHtml(loc(u.bio))}</p>
-          <div class="d-flex flex-wrap gap-3 x-small text-body-secondary mb-3">
-            <span><i class="bi bi-envelope me-1"></i>${escapeHtml(u.email)}</span>
-            <span><i class="bi bi-cake2 me-1"></i>${escapeHtml(t("profileBirthLabel"))} ${escapeHtml(
-              u.birth_date
-            )}</span>
-            <span><i class="bi bi-calendar-check me-1"></i>${escapeHtml(t("profileJoinedLabel"))}</span>
-          </div>
-
-          <ul class="nav nav-pills gap-2 border-top pt-3">
+          <ul class="nav nav-pills gap-2 border-top pt-3 sh-fb-tabs">
             <li class="nav-item">
               <button type="button" class="nav-link ${
                 tab === "posts" ? "active" : ""
@@ -1274,8 +1443,51 @@
       <!-- Profile Tab Content -->
       ${
         tab === "posts"
-          ? `<div class="row justify-content-center">
-              <div class="col-lg-8 d-flex flex-column gap-3">
+          ? `<div class="row g-4 align-items-start">
+              <div class="col-lg-5 d-flex flex-column gap-3">
+                <div class="card sh-card p-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">${escapeHtml(t("profileIntroTitle"))}</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="profile-intro-edit-btn">
+                      ${escapeHtml(t("editProfile"))}
+                    </button>
+                  </div>
+                  <p class="small mb-3">${escapeHtml(loc(u.bio))}</p>
+                  <div class="d-flex flex-column gap-2 x-small text-body-secondary">
+                    <div><i class="bi bi-mortarboard-fill text-primary me-2"></i>${escapeHtml(loc(u.faculty))}</div>
+                    <div><i class="bi bi-envelope-fill text-primary me-2"></i>${escapeHtml(u.email)}</div>
+                    <div><i class="bi bi-cake2-fill text-primary me-2"></i>${escapeHtml(t("profileBirthLabel"))} ${escapeHtml(u.birth_date)}</div>
+                    <div><i class="bi bi-patch-check-fill text-success me-2"></i>${escapeHtml(t("profileJoinedLabel"))}</div>
+                  </div>
+                </div>
+
+                <div class="card sh-card p-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">${escapeHtml(t("profileFriendsGridTitle"))} (${friends.length})</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-profile-subtab="friends">
+                      ${escapeHtml(t("seeAllFriendsBtn"))}
+                    </button>
+                  </div>
+                  <div class="row g-2">
+                    ${friends
+                      .slice(0, 6)
+                      .map(
+                        (f) => `
+                      <div class="col-4">
+                        <div class="p-2 rounded-3 bg-body-tertiary text-center sh-clickable-author h-100" data-view-peer-profile="${f.user_id}">
+                          <span class="sh-avatar sh-avatar-md text-white fw-bold mx-auto mb-1" style="background:${f.avatarColor}">
+                            ${escapeHtml(loc(f.initials))}
+                          </span>
+                          <div class="x-small fw-semibold text-truncate">${escapeHtml(loc(f.name))}</div>
+                        </div>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-7 d-flex flex-column gap-3">
                 ${
                   myPosts.length
                     ? myPosts.map((p) => renderPostCard(p)).join("")
@@ -1369,15 +1581,509 @@
   }
 
   // =========================================================
-  // SUB-VIEW 1D: SPLIT 1-TO-1 CHAT PAGE
+  // SHARED MESSENGER ENGINE (Split View + Mobile + Floating Popups)
   // =========================================================
+  function renderChatMessagesHtml(peerId, messages, peerObj) {
+    const u = appState.data.currentUser;
+    const isTyping = appState.typingPeerIds.has(peerId);
+
+    // Find index of last message sent by me that peer read
+    let lastReadMyIdx = -1;
+    messages.forEach((m, i) => {
+      if (m.sender === "me" && m.is_read) lastReadMyIdx = i;
+    });
+
+    const html = messages
+      .map((m, idx) => {
+        const isMe = m.sender === "me";
+        const voiceKey = `${peerId}:${idx}`;
+        const isPlayingVoice = appState.playingVoiceKey === voiceKey;
+
+        let bodyHtml = "";
+        if (m.attachment) {
+          const att = m.attachment;
+          if (att.type === "voice") {
+            const bars = [10, 16, 8, 18, 12, 19, 9, 15, 11, 17, 13, 8]
+              .map((h) => `<span style="height:${h}px"></span>`)
+              .join("");
+            bodyHtml += `
+              <div class="sh-voice-player ${isPlayingVoice ? "playing" : ""}" data-voice-wrap="${voiceKey}">
+                <button type="button" class="sh-voice-play-btn" data-toggle-voice="${voiceKey}">
+                  <i class="bi ${isPlayingVoice ? "bi-pause-fill" : "bi-play-fill"}"></i>
+                </button>
+                <div class="sh-voice-wave-bars">${bars}</div>
+                <span class="x-small fw-semibold opacity-90">${escapeHtml(att.size || "0:05")}</span>
+              </div>`;
+          } else if (att.type === "video") {
+            if (att.url) {
+              bodyHtml += `<video src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1 bg-black" controls></video>`;
+            } else {
+              bodyHtml += `
+                <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
+                  <i class="bi bi-camera-video-fill fs-6"></i>
+                  <span class="fw-semibold">${escapeHtml(att.name)}</span>
+                  <span class="opacity-75">(${escapeHtml(att.size)})</span>
+                </div>`;
+            }
+          } else if (att.type === "image" && att.url) {
+            bodyHtml += `<img src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1" alt="attachment" />`;
+          } else {
+            bodyHtml += `
+              <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
+                <i class="bi bi-paperclip fs-6"></i>
+                <span class="fw-semibold">${escapeHtml(att.name)}</span>
+                <span class="opacity-75">(${escapeHtml(att.size)})</span>
+              </div>`;
+          }
+        }
+
+        if (m.sharedPost) {
+          bodyHtml += `
+            <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 x-small">
+              <div class="fw-bold mb-1"><i class="bi bi-share-fill me-1"></i>${escapeHtml(loc(m.sharedPost.author))}</div>
+              <div class="opacity-90">${escapeHtml(loc(m.sharedPost.content).slice(0, 100))}…</div>
+            </div>`;
+        }
+
+        if (loc(m.text)) {
+          bodyHtml += `<div>${escapeHtml(loc(m.text))}</div>`;
+        }
+
+        const reactPill = m.reaction ? `<span class="sh-msg-react-chip">${escapeHtml(m.reaction)}</span>` : "";
+
+        const hoverReacts = `
+          <div class="sh-msg-hover-actions">
+            ${["👍", "❤️", "😂", "💡"]
+              .map(
+                (em) =>
+                  `<button type="button" class="btn btn-sm p-0 px-1 border-0 bg-transparent x-small" data-react-msg="${peerId}:${idx}:${em}">${em}</button>`
+              )
+              .join("")}
+          </div>`;
+
+        const peerTinyAvatar =
+          !isMe && peerObj
+            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${peerObj.avatarColor}">
+                 ${escapeHtml(loc(peerObj.initials))}
+               </span>`
+            : "";
+
+        const readReceiptHtml = isMe
+          ? idx === lastReadMyIdx && peerObj
+            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold ms-1" style="width:15px;height:15px;font-size:0.5rem;background:${peerObj.avatarColor}" title="${escapeHtml(t("readReceiptRead"))}">${escapeHtml(loc(peerObj.initials))}</span>`
+            : `<i class="bi ${m.is_read ? "bi-check2-all text-info" : "bi-check2"} fs-6" title="${escapeHtml(
+                m.is_read ? t("readReceiptRead") : t("readReceiptSent")
+              )}"></i>`
+          : "";
+
+        return `
+          <div class="sh-chat-msg-row ${isMe ? "me" : "peer"}">
+            ${peerTinyAvatar}
+            <div class="sh-chat-msg ${isMe ? "me" : "peer"} ${m.reaction ? "mb-2" : ""}">
+              ${bodyHtml}
+              <div class="x-small opacity-75 mt-1 d-flex align-items-center justify-content-end gap-1">
+                <span>${escapeHtml(loc(m.time))}</span>
+                ${readReceiptHtml}
+              </div>
+              ${reactPill}
+            </div>
+            ${hoverReacts}
+          </div>`;
+      })
+      .join("");
+
+    const typingHtml =
+      isTyping && peerObj
+        ? `<div class="sh-chat-msg-row peer">
+             <span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${peerObj.avatarColor}">
+               ${escapeHtml(loc(peerObj.initials))}
+             </span>
+             <div class="sh-chat-msg peer" title="${escapeHtml(t("typingStatusLabel"))}">
+               <div class="sh-typing-dots"><span></span><span></span><span></span></div>
+             </div>
+           </div>`
+        : "";
+
+    return html + typingHtml;
+  }
+
+  function renderAttachmentPreviewChip(att, targetAttr) {
+    if (!att) return "";
+    return `
+      <div class="d-inline-flex align-items-center gap-2 badge text-bg-primary-soft mb-2 px-2 py-1">
+        <i class="bi ${
+          att.type === "video" ? "bi-camera-video-fill" : att.type === "image" ? "bi-image-fill" : "bi-paperclip"
+        }"></i>
+        <span class="text-truncate" style="max-width:190px">${escapeHtml(att.name)}</span>
+        <button type="button" class="btn-close btn-close-sm" data-clear-chat-att="${escapeHtml(targetAttr)}" title="${escapeHtml(
+      t("removeAttachmentTitle")
+    )}"></button>
+      </div>`;
+  }
+
+  function updateAttachmentPreviewDOM(targetKey) {
+    const att = targetKey === "split" ? appState.pendingChatAttachment : appState.floatingPendingAttachments[targetKey];
+    const el = document.querySelector(`[data-chat-att-preview="${targetKey}"]`);
+    if (el) el.innerHTML = renderAttachmentPreviewChip(att, targetKey);
+  }
+
+  function updateVoiceBarDOM(targetKey) {
+    const el = document.querySelector(`[data-chat-voice-bar="${targetKey}"]`);
+    if (!el) return;
+    const rec = appState.voiceRecState;
+    if (!rec || String(rec.targetKey) !== String(targetKey)) {
+      el.classList.add("d-none");
+      el.innerHTML = "";
+      return;
+    }
+    const mm = Math.floor(rec.seconds / 60);
+    const ss = String(rec.seconds % 60).padStart(2, "0");
+    el.classList.remove("d-none");
+    el.innerHTML = `
+      <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-1 mb-2 rounded-pill bg-danger bg-opacity-10 border border-danger-subtle small">
+        <div class="d-flex align-items-center gap-2 text-danger fw-semibold">
+          <span class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
+          <span>${escapeHtml(t("recordingLabel"))}</span>
+          <span class="font-monospace">${mm}:${ss}</span>
+        </div>
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill" data-cancel-voice-rec="1" title="${escapeHtml(t("cancelRecTitle"))}">
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-danger py-0 px-2 rounded-pill fw-semibold" data-send-voice-rec="1" title="${escapeHtml(t("sendRecTitle"))}">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function updateChatPanesForPeer(peerId) {
+    const peerObj = appState.data.friends.find((f) => f.user_id === peerId) || null;
+    const msgs = appState.data.conversations[peerId] || [];
+    const html = renderChatMessagesHtml(peerId, msgs, peerObj);
+
+    // 1) Split view messages pane (incremental: keeps input mounted!)
+    if (appState.activeChatPeerId === peerId) {
+      const splitPane = document.getElementById("split-chat-messages-pane");
+      if (splitPane) {
+        splitPane.innerHTML = html;
+        splitPane.scrollTop = splitPane.scrollHeight;
+      }
+      const infoMedia = document.getElementById("split-chat-shared-media");
+      if (infoMedia) {
+        infoMedia.innerHTML = renderSharedMediaHtml(peerId);
+      }
+    }
+
+    // 2) Floating popup messages pane (incremental: keeps input mounted!)
+    const miniPane = document.querySelector(`[data-mini-msgs="${peerId}"]`);
+    if (miniPane) {
+      miniPane.innerHTML = html;
+      miniPane.scrollTop = miniPane.scrollHeight;
+    }
+
+    // 3) Sidebar snippet preview
+    const last = msgs[msgs.length - 1];
+    document.querySelectorAll(`[data-chat-snippet="${peerId}"]`).forEach((snip) => {
+      snip.textContent = last ? getLastMsgPreview(last) : peerObj ? loc(peerObj.faculty) : "";
+    });
+    document.querySelectorAll(`[data-chat-time="${peerId}"]`).forEach((tm) => {
+      tm.textContent = last ? loc(last.time) : "";
+    });
+
+    // 4) Unread badges
+    document.querySelectorAll(`[data-chat-unread="${peerId}"]`).forEach((b) => {
+      const cnt = getUnreadCountForPeer(peerId);
+      b.textContent = cnt;
+      b.classList.toggle("d-none", cnt === 0);
+    });
+    renderMessagesDropdown();
+  }
+
+  function generateContextualReply(text, attachment, sharedPost) {
+    if (attachment?.type === "voice") {
+      return { ar: "سمعت الفويس! تمام جداً هبص عليه دلوقتي 👍", en: "Got your voice note! Sounds great 👍" };
+    }
+    if (attachment?.type === "video") {
+      return { ar: "شكراً على الفيديو، واضح جداً! 🎥", en: "Thanks for the video clip, super clear! 🎥" };
+    }
+    if (attachment?.type === "image") {
+      return { ar: "الصورة واضحة جداً، تسلم إيدك! ✨", en: "Image is super clear, thank you! ✨" };
+    }
+    if (attachment || sharedPost) {
+      return { ar: "وصلني تمام، هراجعه وأرد عليك فوراً 📄", en: "Received! Checking it right away 📄" };
+    }
+    if (text && (text.includes("?") || text.includes("؟") || /شيت|امتحان|محاضر|exam|sheet/i.test(text))) {
+      return { ar: "أيوة طبعاً، نقدر نراجعها سوا بعد المحاضرة النهارده 💡", en: "Sure thing! We can review it together after today's lecture 💡" };
+    }
+    if (text === "👍") {
+      return { ar: "بالتوفيق يا بطل! 💪🎓", en: "Best of luck! 💪🎓" };
+    }
+    const pool = [
+      { ar: "تمام جداً، خلينا متابعين على جروب القسم 👍", en: "Sounds good! Let's stay synced on the dept group 👍" },
+      { ar: "ممتاز، هخلص اللي في إيدي وأكلمك فوراً 📚", en: "Awesome, wrapping up my notes and I'll ping you 📚" },
+      { ar: "اتفقنا! بالتوفيق في المذاكرة ✨", en: "Deal! Good luck studying ✨" }
+    ];
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function sendChatMessage(peerId, text, attachment, { extraProps = {} } = {}) {
+    if (!peerId) return;
+    const cleanText = (text || "").trim();
+    if (!cleanText && !attachment && !extraProps.sharedPost) return;
+
+    if (!appState.data.conversations[peerId]) appState.data.conversations[peerId] = [];
+    const msgs = appState.data.conversations[peerId];
+    msgs.forEach((m) => {
+      if (m.sender === "peer") m.is_read = true;
+    });
+
+    const peerObj = appState.data.friends.find((f) => f.user_id === peerId);
+    msgs.push({
+      sender: "me",
+      text: cleanText ? { ar: cleanText, en: cleanText } : null,
+      attachment: attachment || null,
+      is_read: Boolean(peerObj?.online),
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      ...extraProps
+    });
+
+    updateChatPanesForPeer(peerId);
+
+    // Simulated classmate auto-reply when peer is online
+    if (peerObj && peerObj.online) {
+      setTimeout(() => {
+        appState.typingPeerIds.add(peerId);
+        updateChatPanesForPeer(peerId);
+      }, 320);
+
+      setTimeout(() => {
+        appState.typingPeerIds.delete(peerId);
+        const isViewingSplit =
+          appState.roleView === "student" &&
+          appState.studentTab === "chat" &&
+          appState.activeChatPeerId === peerId &&
+          (window.innerWidth >= 768 || appState.mobileShowChat);
+        const isViewingMini = appState.openFloatingChats.includes(peerId) && appState.studentTab !== "chat";
+
+        appState.data.conversations[peerId].push({
+          sender: "peer",
+          text: generateContextualReply(cleanText, attachment, extraProps.sharedPost),
+          attachment: null,
+          is_read: isViewingSplit || isViewingMini,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        updateChatPanesForPeer(peerId);
+        if (appState.minimizedChatHeads.includes(peerId)) {
+          renderFloatingChatDock();
+        }
+      }, 1350);
+    }
+  }
+
+  function renderSharedMediaHtml(peerId) {
+    const msgs = appState.data.conversations[peerId] || [];
+    const withAtt = msgs.filter((m) => m.attachment);
+    if (!withAtt.length) {
+      return `<div class="x-small text-body-secondary py-2">${escapeHtml(t("noSharedMediaYet"))}</div>`;
+    }
+    return `
+      <div class="d-flex flex-column gap-2">
+        ${withAtt
+          .slice(-6)
+          .reverse()
+          .map((m) => {
+            const att = m.attachment;
+            const icon =
+              att.type === "voice"
+                ? "bi-mic-fill text-primary"
+                : att.type === "video"
+                ? "bi-camera-video-fill text-info"
+                : att.type === "image"
+                ? "bi-image-fill text-success"
+                : "bi-file-earmark-text-fill text-danger";
+            return `
+            <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-body-tertiary border">
+              <i class="bi ${icon}"></i>
+              <div class="overflow-hidden flex-grow-1">
+                <div class="x-small fw-semibold text-truncate">${escapeHtml(att.name)}</div>
+                <div class="x-small text-body-secondary">${escapeHtml(att.size || "")}</div>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>`;
+  }
+
+  function openFloatingChat(peerId) {
+    if (!peerId) return;
+    // Mark unread messages as read
+    (appState.data.conversations[peerId] || []).forEach((m) => {
+      if (m.sender === "peer") m.is_read = true;
+    });
+
+    if (window.innerWidth < 768 || appState.studentTab === "chat") {
+      appState.activeChatPeerId = peerId;
+      appState.mobileShowChat = true;
+      switchStudentTab("chat");
+      return;
+    }
+
+    appState.minimizedChatHeads = appState.minimizedChatHeads.filter((id) => id !== peerId);
+    if (!appState.openFloatingChats.includes(peerId)) {
+      appState.openFloatingChats.push(peerId);
+      if (appState.openFloatingChats.length > 2) {
+        const moved = appState.openFloatingChats.shift();
+        if (moved && !appState.minimizedChatHeads.includes(moved)) {
+          appState.minimizedChatHeads.push(moved);
+        }
+      }
+    }
+    renderMessagesDropdown();
+    renderFloatingChatDock();
+
+    setTimeout(() => {
+      const miniInput = document.querySelector(`[data-mini-input="${peerId}"]`);
+      if (miniInput) miniInput.focus();
+    }, 30);
+  }
+
+  function renderFloatingChatDock() {
+    const dock = document.getElementById("floating-chat-dock");
+    if (!dock) return;
+    if (!appState.isAuthenticated || appState.roleView !== "student" || appState.studentTab === "chat") {
+      dock.innerHTML = "";
+      return;
+    }
+
+    const headsHtml = appState.minimizedChatHeads.length
+      ? `<div class="sh-chat-head-stack">
+          ${appState.minimizedChatHeads
+            .map((pid) => {
+              const peer = appState.data.friends.find((f) => f.user_id === pid);
+              if (!peer) return "";
+              const unread = getUnreadCountForPeer(pid);
+              return `
+              <div class="position-relative">
+                <button type="button" class="sh-chat-head-bubble border-0" style="background:${peer.avatarColor}" data-restore-mini="${pid}" title="${escapeHtml(loc(peer.name))}">
+                  ${escapeHtml(loc(peer.initials))}
+                  <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
+                    peer.online ? "bg-success" : "bg-secondary"
+                  }"></span>
+                </button>
+                ${
+                  unread
+                    ? `<span class="position-absolute top-0 start-0 badge rounded-pill bg-danger" style="font-size:0.65rem">${unread}</span>`
+                    : ""
+                }
+              </div>`;
+            })
+            .join("")}
+        </div>`
+      : "";
+
+    const windowsHtml = appState.openFloatingChats
+      .map((pid) => {
+        const peer = appState.data.friends.find((f) => f.user_id === pid);
+        if (!peer) return "";
+        const msgs = appState.data.conversations[pid] || [];
+        const pendingAtt = appState.floatingPendingAttachments[pid] || null;
+        const showEmoji = appState.activeEmojiTarget === pid;
+
+        return `
+        <div class="sh-mini-chat-win" data-mini-win="${pid}">
+          <div class="sh-mini-chat-header">
+            <div class="d-flex align-items-center gap-2 overflow-hidden sh-clickable-author" data-view-peer-profile="${pid}">
+              <span class="position-relative">
+                <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${peer.avatarColor};border:2px solid rgba(255,255,255,0.45)">
+                  ${escapeHtml(loc(peer.initials))}
+                </span>
+                <span class="position-absolute bottom-0 end-0 p-1 border border-white rounded-circle ${
+                  peer.online ? "bg-success" : "bg-secondary"
+                }"></span>
+              </span>
+              <div class="overflow-hidden">
+                <div class="small fw-bold text-truncate">${escapeHtml(loc(peer.name))}</div>
+                <div class="x-small opacity-75 text-truncate">${escapeHtml(peer.online ? t("onlineNow") : t("offlineNow"))}</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <button type="button" class="btn btn-sm text-white p-1" data-start-call="${pid}:audio" title="${escapeHtml(t("audioCallTitle"))}">
+                <i class="bi bi-telephone-fill"></i>
+              </button>
+              <button type="button" class="btn btn-sm text-white p-1" data-expand-mini="${pid}" title="${escapeHtml(t("expandChatTitle"))}">
+                <i class="bi bi-arrows-angle-expand"></i>
+              </button>
+              <button type="button" class="btn btn-sm text-white p-1" data-minimize-mini="${pid}" title="${escapeHtml(t("minimizeChatTitle"))}">
+                <i class="bi bi-dash-lg"></i>
+              </button>
+              <button type="button" class="btn btn-sm text-white p-1" data-close-mini="${pid}" title="${escapeHtml(t("closeChatTitle"))}">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="sh-mini-chat-messages" data-mini-msgs="${pid}">
+            ${renderChatMessagesHtml(pid, msgs, peer)}
+          </div>
+
+          <div class="p-2 border-top bg-body-tertiary">
+            <div data-chat-att-preview="${pid}">${renderAttachmentPreviewChip(pendingAtt, pid)}</div>
+            <div data-chat-voice-bar="${pid}" class="d-none"></div>
+            ${
+              showEmoji
+                ? `<div class="sh-emoji-tray">
+                    ${CHAT_EMOJIS.map(
+                      (em) => `<button type="button" class="sh-emoji-btn" data-insert-emoji="${pid}:${em}">${em}</button>`
+                    ).join("")}
+                   </div>`
+                : ""
+            }
+            <form class="d-flex align-items-center gap-1" data-mini-chat-form="${pid}">
+              <label class="btn btn-sm text-body-secondary p-1 mb-0" for="mini-attach-${pid}" title="${escapeHtml(t("attachFileTitle"))}">
+                <i class="bi bi-paperclip"></i>
+              </label>
+              <input type="file" id="mini-attach-${pid}" data-mini-attach-input="${pid}" class="d-none" accept="image/*,video/*,application/pdf,.doc,.docx" />
+
+              <button type="button" class="btn btn-sm text-body-secondary p-1" data-start-voice-rec="mini:${pid}" title="${escapeHtml(t("recordVoiceTitle"))}">
+                <i class="bi bi-mic-fill"></i>
+              </button>
+              <button type="button" class="btn btn-sm text-body-secondary p-1" data-toggle-emoji="${pid}" title="${escapeHtml(t("emojiPickerTitle"))}">
+                <i class="bi bi-emoji-smile"></i>
+              </button>
+              <input
+                type="text"
+                data-mini-input="${pid}"
+                class="form-control form-control-sm rounded-pill"
+                placeholder="${escapeHtml(t("chatPlaceholder"))}"
+              />
+              <button type="submit" class="btn btn-primary btn-sm rounded-circle flex-shrink-0" style="width:30px;height:30px;padding:0" title="${escapeHtml(t("sendThumbsUpTitle"))}">
+                <i class="bi bi-hand-thumbs-up-fill" data-mini-submit-icon="${pid}"></i>
+              </button>
+            </form>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    dock.innerHTML = headsHtml + windowsHtml;
+    appState.openFloatingChats.forEach((pid) => {
+      const mp = document.querySelector(`[data-mini-msgs="${pid}"]`);
+      if (mp) mp.scrollTop = mp.scrollHeight;
+    });
+  }
+
   function renderSplitChatView() {
     const container = document.getElementById("split-chat-container");
     const friends = appState.data.friends;
     const q = appState.chatSearchQuery.trim().toLowerCase();
-    const filteredFriends = q
+    let filteredFriends = q
       ? friends.filter((f) => loc(f.name).toLowerCase().includes(q))
       : friends;
+
+    if (appState.chatFilter === "unread") {
+      filteredFriends = filteredFriends.filter((f) => getUnreadCountForPeer(f.user_id) > 0);
+    }
 
     let activePeer = friends.find((f) => f.user_id === appState.activeChatPeerId) || friends[0] || null;
     if (activePeer) {
@@ -1387,123 +2093,173 @@
     const activeMsgs = activePeer ? appState.data.conversations[activePeer.user_id] || [] : [];
     const isMobile = window.innerWidth < 768;
     const showFullscreen = isMobile && appState.mobileShowChat && activePeer;
+    const onlineFriends = friends.filter((f) => f.online);
+    const showEmoji = appState.activeEmojiTarget === "split";
+    const isMuted = activePeer && appState.mutedPeerIds.has(activePeer.user_id);
 
-    // ---- Helper: message bubble ----
-    const renderMsgBubble = (m) => {
-      let contentHtml = "";
-      if (m.attachment) {
-        const att = m.attachment;
-        if (att.type === "voice") {
-          contentHtml += `<div class="sh-voice-pill">
-            <i class="bi bi-mic-fill text-primary"></i>
-            <div class="sh-voice-pill-wave flex-grow-1"></div>
-            <span class="x-small opacity-75">${escapeHtml(att.size || "0:05")}</span>
-          </div>`;
-        } else if (att.type === "video") {
-          contentHtml += `<div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
-            <i class="bi bi-camera-video-fill fs-6 text-primary"></i>
-            <span class="fw-semibold">${escapeHtml(att.name)}</span>
-            <span class="opacity-75">(${escapeHtml(att.size)})</span>
-          </div>`;
-        } else {
-          contentHtml += `<div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex align-items-center gap-2 x-small">
-            <i class="bi bi-paperclip fs-6"></i>
-            <span class="fw-semibold">${escapeHtml(att.name)}</span>
-            <span class="opacity-75">(${escapeHtml(att.size)})</span>
-          </div>`;
-        }
-      }
-      if (loc(m.text)) contentHtml += `<div>${escapeHtml(loc(m.text))}</div>`;
-      return `<div class="sh-chat-msg ${m.sender === "me" ? "me" : "peer"}">
-        ${contentHtml}
-        <div class="x-small opacity-75 mt-1 d-flex align-items-center justify-content-end gap-1">
-          <span>${escapeHtml(loc(m.time))}</span>
-          ${m.sender === "me"
-            ? `<i class="bi ${m.is_read ? "bi-check2-all text-info" : "bi-check2"} fs-6" title="${escapeHtml(m.is_read ? t("readReceiptRead") : t("readReceiptSent"))}"></i>`
-            : ""}
-        </div>
-      </div>`;
-    };
-
-    // ---- Chat thread pane ----
-    const chatThreadHtml = activePeer ? `
+    const chatThreadHtml = activePeer
+      ? `
       <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-2">
-          ${showFullscreen ? `<button class="btn btn-sm btn-outline-secondary me-1" id="mobile-chat-back-btn" title="${escapeHtml(t("backToChatsTitle"))}">
-            <i class="bi bi-arrow-${appState.lang === "ar" ? "right" : "left"}"></i>
-          </button>` : ""}
-          <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${activePeer.avatarColor}">
-            ${escapeHtml(loc(activePeer.initials))}
+          ${
+            showFullscreen
+              ? `<button type="button" class="btn btn-sm btn-outline-secondary me-1" id="mobile-chat-back-btn" title="${escapeHtml(
+                  t("backToChatsTitle")
+                )}">
+                  <i class="bi bi-arrow-${appState.lang === "ar" ? "right" : "left"}"></i>
+                </button>`
+              : ""
+          }
+          <span class="position-relative sh-clickable-author" data-view-peer-profile="${activePeer.user_id}">
+            <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${activePeer.avatarColor}">
+              ${escapeHtml(loc(activePeer.initials))}
+            </span>
+            <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
+              activePeer.online ? "bg-success" : "bg-secondary"
+            }"></span>
           </span>
           <div>
-            <div class="fw-bold">${escapeHtml(loc(activePeer.name))}</div>
+            <div class="fw-bold d-flex align-items-center gap-1">
+              <span class="sh-clickable-author" data-view-peer-profile="${activePeer.user_id}">${escapeHtml(loc(activePeer.name))}</span>
+              ${isMuted ? `<span class="badge text-bg-secondary x-small">${escapeHtml(t("mutedBadge"))}</span>` : ""}
+            </div>
             <div class="x-small ${activePeer.online ? "text-success" : "text-body-secondary"}">
-              <i class="bi bi-circle-fill me-1" style="font-size:0.55rem"></i>
               ${escapeHtml(activePeer.online ? t("onlineNow") : t("offlineNow"))} • ${escapeHtml(loc(activePeer.faculty))}
             </div>
           </div>
         </div>
-        <span class="badge text-bg-primary-soft">${escapeHtml(t("realTimeTag"))}</span>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-start-call="${activePeer.user_id}:audio" title="${escapeHtml(t("audioCallTitle"))}">
+            <i class="bi bi-telephone-fill text-primary"></i>
+          </button>
+          <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-start-call="${activePeer.user_id}:video" title="${escapeHtml(t("videoCallTitle"))}">
+            <i class="bi bi-camera-video-fill text-primary"></i>
+          </button>
+          ${
+            !isMobile
+              ? `<button type="button" class="btn sh-icon-btn d-none d-lg-inline-flex" style="width:36px;height:36px" id="toggle-chat-info-btn" title="${escapeHtml(
+                  t("chatInfoTitle")
+                )}">
+                  <i class="bi bi-info-circle-fill text-primary"></i>
+                </button>`
+              : ""
+          }
+        </div>
       </div>
 
       <div class="p-3 sh-chat-messages-pane" id="split-chat-messages-pane">
-        ${activeMsgs.map(renderMsgBubble).join("")}
+        ${renderChatMessagesHtml(activePeer.user_id, activeMsgs, activePeer)}
       </div>
 
-      <div class="p-3 border-top bg-body-tertiary">
-        ${appState.pendingChatAttachment
-          ? `<div class="d-inline-flex align-items-center gap-2 badge text-bg-primary-soft mb-2 px-2 py-1">
-              <i class="bi bi-paperclip"></i>
-              <span>${escapeHtml(appState.pendingChatAttachment.name)}</span>
-              <button type="button" class="btn-close btn-close-sm" id="remove-chat-attachment-btn" title="${escapeHtml(t("removeAttachmentTitle"))}"></button>
-             </div>`
-          : ""}
-        <form id="split-chat-form" class="d-flex align-items-center gap-2">
-          <label class="btn btn-outline-secondary btn-sm mb-0" for="split-chat-attach-input" title="${escapeHtml(t("attachFileTitle"))}">
-            <i class="bi bi-paperclip fs-6"></i>
+      <div class="p-2 p-sm-3 border-top bg-body-tertiary">
+        <div data-chat-att-preview="split">${renderAttachmentPreviewChip(appState.pendingChatAttachment, "split")}</div>
+        <div data-chat-voice-bar="split" class="d-none"></div>
+        ${
+          showEmoji
+            ? `<div class="sh-emoji-tray">
+                ${CHAT_EMOJIS.map(
+                  (em) => `<button type="button" class="sh-emoji-btn" data-insert-emoji="split:${em}">${em}</button>`
+                ).join("")}
+               </div>`
+            : ""
+        }
+        <form id="split-chat-form" class="d-flex align-items-center gap-1 gap-sm-2">
+          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-attach-input" title="${escapeHtml(
+            t("attachFileTitle")
+          )}">
+            <i class="bi bi-paperclip"></i>
           </label>
           <input type="file" id="split-chat-attach-input" class="d-none" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
-          <label class="btn btn-outline-secondary btn-sm mb-0" for="split-chat-video-input" title="${escapeHtml(t("attachVideoTitle"))}">
-            <i class="bi bi-camera-video-fill fs-6"></i>
+
+          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-video-input" title="${escapeHtml(
+            t("attachVideoTitle")
+          )}">
+            <i class="bi bi-camera-video-fill"></i>
           </label>
           <input type="file" id="split-chat-video-input" class="d-none" accept="video/*" />
-          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm" title="${escapeHtml(t("recordVoiceTitle"))}">
-            <i class="bi bi-mic-fill fs-6"></i>
+
+          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm rounded-circle" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" data-start-voice-rec="split:${activePeer.user_id}" title="${escapeHtml(
+            t("recordVoiceTitle")
+          )}">
+            <i class="bi bi-mic-fill"></i>
           </button>
+
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-circle d-none d-sm-inline-flex align-items-center justify-content:center" style="width:34px;height:34px" data-toggle-emoji="split" title="${escapeHtml(
+            t("emojiPickerTitle")
+          )}">
+            <i class="bi bi-emoji-smile"></i>
+          </button>
+
           <input
             type="text"
             id="split-chat-text-input"
-            class="form-control"
+            class="form-control rounded-pill px-3"
             placeholder="${escapeHtml(t("chatPlaceholder"))}"
+            autocomplete="off"
           />
-          <button type="submit" class="btn btn-primary px-3 fw-semibold">
-            <i class="bi bi-send-fill"></i>
+          <button type="submit" class="btn btn-primary rounded-circle fw-semibold flex-shrink-0" style="width:38px;height:38px;padding:0" title="${escapeHtml(
+            t("sendThumbsUpTitle")
+          )}">
+            <i class="bi bi-hand-thumbs-up-fill" id="split-chat-submit-icon"></i>
           </button>
         </form>
-      </div>
-      ` : `<div class="h-100 d-flex align-items-center justify-content-center text-body-secondary">
-              ${escapeHtml(t("selectChatHint"))}
-            </div>`;
+      </div>`
+      : `<div class="h-100 d-flex align-items-center justify-content-center text-body-secondary">
+           ${escapeHtml(t("selectChatHint"))}
+         </div>`;
 
-    // ---- Conversations list pane ----
+    const activeNowHtml = onlineFriends.length
+      ? `<div class="mb-2">
+           <div class="x-small fw-semibold text-body-secondary mb-1">${escapeHtml(t("activeNowTitle"))}</div>
+           <div class="sh-active-now-scroll">
+             ${onlineFriends
+               .map(
+                 (f) => `
+               <button type="button" class="sh-active-now-pill" data-select-chat-peer="${f.user_id}">
+                 <span class="position-relative d-inline-block">
+                   <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${f.avatarColor}">
+                     ${escapeHtml(loc(f.initials))}
+                   </span>
+                   <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle bg-success"></span>
+                 </span>
+                 <div class="x-small fw-semibold text-body text-truncate mt-1">${escapeHtml(loc(f.name).split(" ")[0])}</div>
+               </button>`
+               )
+               .join("")}
+           </div>
+         </div>`
+      : "";
+
     const listPaneHtml = `
-      <h6 class="fw-bold mb-2">
-        <i class="bi bi-chat-left-dots-fill text-primary me-1"></i>
-        ${escapeHtml(t("chatListTitle"))}
-      </h6>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-chat-left-dots-fill text-primary me-1"></i>
+          ${escapeHtml(t("chatListTitle"))}
+        </h6>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn ${appState.chatFilter === "all" ? "btn-primary" : "btn-outline-secondary"} py-0 px-2 x-small" data-chat-filter="all">${escapeHtml(
+      t("chatFilterAll")
+    )}</button>
+          <button type="button" class="btn ${appState.chatFilter === "unread" ? "btn-primary" : "btn-outline-secondary"} py-0 px-2 x-small" data-chat-filter="unread">${escapeHtml(
+      t("chatFilterUnread")
+    )}</button>
+        </div>
+      </div>
       <input
         type="search"
         id="split-chat-search"
-        class="form-control form-control-sm mb-3"
+        class="form-control form-control-sm rounded-pill px-3 mb-2"
         value="${escapeHtml(appState.chatSearchQuery)}"
         placeholder="${escapeHtml(t("chatSearchPlaceholder"))}"
       />
+      ${activeNowHtml}
       <div class="d-flex flex-column gap-1">
         ${filteredFriends
           .map((f) => {
             const msgs = appState.data.conversations[f.user_id] || [];
             const last = msgs[msgs.length - 1];
             const isActive = activePeer && activePeer.user_id === f.user_id;
+            const unread = getUnreadCountForPeer(f.user_id);
             return `
             <button type="button" class="btn btn-link text-decoration-none text-start p-2 sh-chat-thread-item ${
               isActive ? "active" : ""
@@ -1519,13 +2275,15 @@
               <div class="flex-grow-1 overflow-hidden">
                 <div class="d-flex justify-content-between align-items-center">
                   <span class="fw-bold small text-body text-truncate">${escapeHtml(loc(f.name))}</span>
-                  <span class="x-small text-body-secondary">${last ? escapeHtml(loc(last.time)) : ""}</span>
+                  <span class="x-small text-body-secondary" data-chat-time="${f.user_id}">${last ? escapeHtml(loc(last.time)) : ""}</span>
                 </div>
-                <div class="x-small text-body-secondary text-truncate">
-                  ${last
-                    ? escapeHtml(loc(last.text) || (last.attachment ? last.attachment.name : ""))
-                    : escapeHtml(loc(f.faculty))
-                  }
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                  <div class="x-small ${unread ? "fw-bold text-body" : "text-body-secondary"} text-truncate" data-chat-snippet="${f.user_id}">
+                    ${last ? escapeHtml(getLastMsgPreview(last)) : escapeHtml(loc(f.faculty))}
+                  </div>
+                  <span class="badge rounded-pill bg-primary ${unread ? "" : "d-none"}" style="font-size:0.62rem" data-chat-unread="${
+              f.user_id
+            }">${unread}</span>
                 </div>
               </div>
             </button>`;
@@ -1533,39 +2291,211 @@
           .join("")}
       </div>`;
 
+    const infoPaneHtml =
+      activePeer && appState.showChatInfoPanel
+        ? `<div class="col-lg-3 border-start sh-chat-info-pane p-3 d-none d-lg-block">
+             <div class="text-center mb-3 pb-3 border-bottom">
+               <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-0 mb-2" style="background:${activePeer.avatarColor}">
+                 ${escapeHtml(loc(activePeer.initials))}
+               </div>
+               <div class="fw-bold">${escapeHtml(loc(activePeer.name))}</div>
+               <div class="x-small text-body-secondary mb-3">${escapeHtml(loc(activePeer.faculty))}</div>
+               <div class="d-flex justify-content-center gap-3">
+                 <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-view-peer-profile="${activePeer.user_id}" title="${escapeHtml(t("viewStudentProfileTitle"))}">
+                   <i class="bi bi-person-fill text-primary"></i>
+                 </button>
+                 <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-toggle-mute-peer="${activePeer.user_id}" title="${escapeHtml(isMuted ? t("unmuteChatBtn") : t("muteChatBtn"))}">
+                   <i class="bi ${isMuted ? "bi-bell-slash-fill text-danger" : "bi-bell-fill text-primary"}"></i>
+                 </button>
+               </div>
+             </div>
+             <div class="small fw-bold mb-2">
+               <i class="bi bi-folder2-open text-primary me-1"></i>
+               ${escapeHtml(t("chatSharedMediaTitle"))}
+             </div>
+             <div id="split-chat-shared-media">${renderSharedMediaHtml(activePeer.user_id)}</div>
+           </div>`
+        : "";
+
     if (showFullscreen) {
-      // Mobile full-screen chat
       container.innerHTML = `
         <div class="card sh-card sh-split-chat-card sh-mobile-chat-fullscreen">
           ${chatThreadHtml}
         </div>`;
+    } else if (isMobile) {
+      container.innerHTML = `
+        <div class="card sh-card sh-split-chat-card">
+          <div class="p-3 h-100 sh-chat-sidebar">
+            ${listPaneHtml}
+          </div>
+        </div>`;
     } else {
+      const mainColCls = appState.showChatInfoPanel && activePeer ? "col-md-8 col-lg-6" : "col-md-8 col-lg-9";
       container.innerHTML = `
         <div class="card sh-card sh-split-chat-card">
           <div class="row g-0 h-100">
-            <!-- Left Pane: Conversations List -->
-            <div class="col-md-4 border-end sh-chat-sidebar p-3 ${isMobile && "d-none d-md-block"}">
+            <div class="col-md-4 col-lg-3 border-end sh-chat-sidebar p-3">
               ${listPaneHtml}
             </div>
-            <!-- Right Pane: Active Chat Thread -->
-            <div class="col-md-8 sh-chat-main">
+            <div class="${mainColCls} sh-chat-main">
               ${chatThreadHtml}
             </div>
+            ${infoPaneHtml}
           </div>
         </div>`;
-      // On mobile with no fullscreen: hide right pane, show only list
-      if (isMobile) {
-        container.innerHTML = `
-          <div class="card sh-card sh-split-chat-card">
-            <div class="p-3 h-100">
-              ${listPaneHtml}
-            </div>
-          </div>`;
-      }
     }
 
     const msgPane = document.getElementById("split-chat-messages-pane");
     if (msgPane) msgPane.scrollTop = msgPane.scrollHeight;
+  }
+
+  // =========================================================
+  // MODALS: VOICE/VIDEO CALL, QUICK PROFILE, SHARE POST
+  // =========================================================
+  function openCallModal(peerId, type = "audio") {
+    const peer = appState.data.friends.find((f) => f.user_id === peerId);
+    if (!peer) return;
+    if (appState.activeCallState?.timerId) clearInterval(appState.activeCallState.timerId);
+
+    appState.activeCallState = {
+      peerId,
+      type,
+      seconds: 0,
+      connected: false,
+      muted: false,
+      camOff: type !== "video",
+      timerId: null
+    };
+
+    const renderCallBody = () => {
+      const c = appState.activeCallState;
+      if (!c) return;
+      const mm = String(Math.floor(c.seconds / 60)).padStart(2, "0");
+      const ss = String(c.seconds % 60).padStart(2, "0");
+      const statusTxt = c.connected ? `${t("callConnectedLabel")} • ${mm}:${ss}` : t("callingLabel");
+      document.getElementById("call-modal-body").innerHTML = `
+        <div class="mb-3">
+          <span class="badge bg-white bg-opacity-25 text-white mb-3">
+            <i class="bi ${c.type === "video" ? "bi-camera-video-fill" : "bi-telephone-fill"} me-1"></i>
+            ${escapeHtml(c.type === "video" ? t("videoCallTitle") : t("audioCallTitle"))}
+          </span>
+          <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-1 mb-2" style="width:82px;height:82px;font-size:1.7rem;background:${peer.avatarColor};border:3px solid rgba(255,255,255,0.45)">
+            ${escapeHtml(loc(peer.initials))}
+          </div>
+          <h5 class="fw-bold mb-1">${escapeHtml(loc(peer.name))}</h5>
+          <div class="x-small opacity-75 mb-2">${escapeHtml(loc(peer.faculty))}</div>
+          <div class="small fw-semibold font-monospace">${escapeHtml(statusTxt)}</div>
+        </div>
+        <div class="d-flex justify-content-center gap-3 mt-4">
+          <button type="button" class="btn ${c.muted ? "btn-warning" : "btn-light bg-opacity-25 text-white border-0"} rounded-circle" style="width:44px;height:44px" data-call-toggle="mute">
+            <i class="bi ${c.muted ? "bi-mic-mute-fill" : "bi-mic-fill"}"></i>
+          </button>
+          <button type="button" class="btn btn-danger rounded-circle" style="width:48px;height:48px" data-call-end="1" title="${escapeHtml(t("endCallBtn"))}">
+            <i class="bi bi-telephone-x-fill fs-5"></i>
+          </button>
+        </div>`;
+    };
+
+    renderCallBody();
+    const modalEl = document.getElementById("callModal");
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    appState.activeCallState.timerId = setInterval(() => {
+      if (!appState.activeCallState) return;
+      if (!appState.activeCallState.connected) {
+        appState.activeCallState.connected = true;
+      } else {
+        appState.activeCallState.seconds += 1;
+      }
+      renderCallBody();
+    }, 1000);
+  }
+
+  function openStudentQuickProfile(userId) {
+    const u = appState.data.currentUser;
+    if (userId === u.user_id) {
+      switchStudentTab("profile");
+      return;
+    }
+    const friend = appState.data.friends.find((f) => f.user_id === userId);
+    const postMatch = appState.data.posts.find((p) => p.user_id === userId);
+    const name = friend ? loc(friend.name) : postMatch ? loc(postMatch.author) : "Student";
+    const initials = friend ? loc(friend.initials) : postMatch ? loc(postMatch.initials) : "S";
+    const color = friend ? friend.avatarColor : postMatch ? postMatch.avatarColor : "#4f46e5";
+    const faculty = friend ? loc(friend.faculty) : postMatch ? loc(postMatch.faculty) : "";
+    const userPostsCount = appState.data.posts.filter((p) => p.user_id === userId).length;
+
+    document.getElementById("student-quick-profile-body").innerHTML = `
+      <div class="sh-modal-cover-preview position-relative">
+        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="p-4 pt-0 text-center">
+        <div class="sh-avatar sh-profile-hero-avatar text-white fw-bold mx-auto mb-2" style="width:84px;height:84px;font-size:1.65rem;margin-top:-42px;background:${color}">
+          ${escapeHtml(initials)}
+        </div>
+        <h5 class="fw-bold mb-1">
+          ${escapeHtml(name)}
+          <i class="bi bi-patch-check-fill text-primary ms-1"></i>
+        </h5>
+        <div class="small text-body-secondary mb-3">${escapeHtml(faculty)}</div>
+        <div class="d-flex justify-content-center gap-4 border-top border-bottom py-2 mb-3 small">
+          <div><strong class="text-primary">${userPostsCount}</strong> <span class="text-body-secondary">${escapeHtml(t("postsCountLabel"))}</span></div>
+          <div><span class="badge ${friend?.online ? "text-bg-success" : "text-bg-secondary"}">${escapeHtml(
+      friend?.online ? t("onlineNow") : t("verifiedStudent")
+    )}</span></div>
+        </div>
+        ${
+          friend
+            ? `<button type="button" class="btn btn-primary w-100 fw-semibold" data-quick-prof-chat="${friend.user_id}">
+                 <i class="bi bi-chat-dots-fill me-1"></i>${escapeHtml(t("sendFriendMsgBtn"))}
+               </button>`
+            : ""
+        }
+      </div>`;
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("studentQuickProfileModal")).show();
+  }
+
+  function openSharePostModal(postId) {
+    const post = appState.data.posts.find((p) => p.post_id === postId);
+    if (!post) return;
+
+    document.getElementById("share-post-body").innerHTML = `
+      <div class="p-3 rounded-3 bg-body-tertiary border mb-3 small">
+        <div class="fw-bold mb-1">${escapeHtml(loc(post.author))}</div>
+        <div class="text-body-secondary">${escapeHtml(loc(post.content).slice(0, 140))}${loc(post.content).length > 140 ? "…" : ""}</div>
+      </div>
+
+      <div class="d-grid gap-2 mb-3">
+        <button type="button" class="btn btn-primary fw-semibold" data-repost-feed="${post.post_id}">
+          <i class="bi bi-repeat me-1"></i>${escapeHtml(t("repostToFeedBtn"))}
+        </button>
+        <button type="button" class="btn btn-outline-secondary fw-semibold" data-copy-post-link="${post.post_id}">
+          <i class="bi bi-link-45deg me-1"></i>${escapeHtml(t("copyLinkBtn"))}
+        </button>
+      </div>
+
+      <div class="small fw-bold mb-2">${escapeHtml(t("shareToChatTitle"))}</div>
+      <div class="d-flex flex-column gap-2">
+        ${appState.data.friends
+          .map(
+            (f) => `
+          <div class="d-flex align-items-center justify-content-between p-2 rounded-3 border">
+            <div class="d-flex align-items-center gap-2">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+                ${escapeHtml(loc(f.initials))}
+              </span>
+              <span class="small fw-semibold">${escapeHtml(loc(f.name))}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-share-to-friend="${post.post_id}:${f.user_id}">
+              <i class="bi bi-send-fill me-1"></i>${escapeHtml(t("sendCommentBtn"))}
+            </button>
+          </div>`
+          )
+          .join("")}
+      </div>`;
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("sharePostModal")).show();
   }
 
   // =========================================================
@@ -2104,6 +3034,200 @@
     } else if (appState.roleView === "admin") {
       renderAdminView();
     }
+
+    renderFloatingChatDock();
+  }
+
+  function renderComposerAttachmentPreview() {
+    const box = document.getElementById("composer-attachment-preview");
+    if (!box) return;
+    const att = appState.composerAttachment;
+    if (!att) {
+      box.classList.add("d-none");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("d-none");
+    const previewInner =
+      att.type === "image"
+        ? `<img src="${escapeHtml(att.url)}" class="rounded-2" style="max-height:110px;max-width:160px;object-fit:cover" alt="preview" />`
+        : att.type === "video"
+        ? `<video src="${escapeHtml(att.url)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
+        : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>`;
+
+    box.innerHTML = `
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+          ${previewInner}
+          <div class="overflow-hidden">
+            <div class="small fw-semibold text-truncate">${escapeHtml(att.name)}</div>
+            <div class="x-small text-body-secondary">${escapeHtml(att.size)}</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" id="clear-composer-att-btn" title="${escapeHtml(t("removeAttachmentTitle"))}">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>`;
+  }
+
+  function stopVoicePlaybackUI() {
+    if (appState.playingVoiceAudio) {
+      try {
+        appState.playingVoiceAudio.pause();
+      } catch (_) {}
+      appState.playingVoiceAudio = null;
+    }
+    if (appState.playingVoiceTimeout) {
+      clearTimeout(appState.playingVoiceTimeout);
+      appState.playingVoiceTimeout = null;
+    }
+    appState.playingVoiceKey = null;
+    document.querySelectorAll(".sh-voice-player.playing").forEach((el) => {
+      el.classList.remove("playing");
+      const icon = el.querySelector("[data-toggle-voice] i");
+      if (icon) icon.className = "bi bi-play-fill";
+    });
+  }
+
+  function toggleVoicePlayback(voiceKey) {
+    const [pidStr, idxStr] = voiceKey.split(":");
+    const peerId = Number(pidStr);
+    const idx = Number(idxStr);
+    const msg = (appState.data.conversations[peerId] || [])[idx];
+    if (!msg?.attachment) return;
+
+    const wasSame = appState.playingVoiceKey === voiceKey;
+    stopVoicePlaybackUI();
+    if (wasSame) return;
+
+    appState.playingVoiceKey = voiceKey;
+    document.querySelectorAll(`[data-voice-wrap="${voiceKey}"]`).forEach((el) => {
+      el.classList.add("playing");
+      const icon = el.querySelector("[data-toggle-voice] i");
+      if (icon) icon.className = "bi bi-pause-fill";
+    });
+
+    if (msg.attachment.audioUrl) {
+      const audio = new Audio(msg.attachment.audioUrl);
+      appState.playingVoiceAudio = audio;
+      audio.onended = () => stopVoicePlaybackUI();
+      audio.onerror = () => stopVoicePlaybackUI();
+      audio.play().catch(() => {
+        appState.playingVoiceTimeout = setTimeout(stopVoicePlaybackUI, 3000);
+      });
+    } else {
+      const secMatch = String(msg.attachment.size || "0:04").match(/(\d+):(\d+)/);
+      const ms = secMatch ? Math.max(1500, (Number(secMatch[1]) * 60 + Number(secMatch[2])) * 1000) : 3500;
+      appState.playingVoiceTimeout = setTimeout(stopVoicePlaybackUI, ms);
+    }
+  }
+
+  function stopVoiceRecording(commit) {
+    const rec = appState.voiceRecState;
+    if (!rec) return;
+    if (rec.timerId) clearInterval(rec.timerId);
+    const durationSec = Math.max(1, rec.seconds);
+    const mm = Math.floor(durationSec / 60);
+    const ss = String(durationSec % 60).padStart(2, "0");
+    const sizeLabel = `${mm}:${ss}`;
+    const targetKey = rec.targetKey;
+    const peerId = rec.peerId;
+
+    const finalizeRec = (audioUrl = null) => {
+      appState.voiceRecState = null;
+      updateVoiceBarDOM(targetKey);
+      const voiceBtn =
+        targetKey === "split"
+          ? document.getElementById("split-chat-voice-btn")
+          : document.querySelector(`[data-mini-win="${peerId}"] [data-start-voice-rec]`);
+      if (voiceBtn) voiceBtn.classList.remove("btn-danger", "text-white");
+
+      if (commit && peerId) {
+        sendChatMessage(peerId, null, {
+          name: t("voiceNoteLabel"),
+          size: sizeLabel,
+          type: "voice",
+          audioUrl
+        });
+      }
+    };
+
+    if (rec.mediaRecorder && rec.mediaRecorder.state !== "inactive") {
+      rec.mediaRecorder.onstop = () => {
+        if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
+        if (commit && rec.chunks?.length) {
+          const blob = new Blob(rec.chunks, { type: rec.mediaRecorder.mimeType || "audio/webm" });
+          finalizeRec(URL.createObjectURL(blob));
+        } else {
+          finalizeRec(null);
+        }
+      };
+      try {
+        rec.mediaRecorder.stop();
+      } catch (_) {
+        if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
+        finalizeRec(null);
+      }
+    } else {
+      if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
+      finalizeRec(null);
+    }
+  }
+
+  function startVoiceRecording(mode, peerId) {
+    const targetKey = mode === "split" ? "split" : String(peerId);
+    if (appState.voiceRecState) {
+      const sameTarget = String(appState.voiceRecState.targetKey) === targetKey;
+      stopVoiceRecording(sameTarget);
+      if (sameTarget) return;
+    }
+
+    const rec = {
+      targetKey,
+      peerId,
+      seconds: 0,
+      timerId: null,
+      mediaRecorder: null,
+      stream: null,
+      chunks: []
+    };
+    appState.voiceRecState = rec;
+
+    const voiceBtn =
+      targetKey === "split"
+        ? document.getElementById("split-chat-voice-btn")
+        : document.querySelector(`[data-mini-win="${peerId}"] [data-start-voice-rec]`);
+    if (voiceBtn) voiceBtn.classList.add("btn-danger", "text-white");
+
+    updateVoiceBarDOM(targetKey);
+    rec.timerId = setInterval(() => {
+      if (appState.voiceRecState !== rec) return;
+      rec.seconds += 1;
+      updateVoiceBarDOM(targetKey);
+    }, 1000);
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then((stream) => {
+          if (appState.voiceRecState !== rec) {
+            stream.getTracks().forEach((tr) => tr.stop());
+            return;
+          }
+          rec.stream = stream;
+          const recorder = new MediaRecorder(stream);
+          rec.mediaRecorder = recorder;
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) rec.chunks.push(ev.data);
+          };
+          recorder.start();
+        })
+        .catch(() => {
+          showToast(t("toastMicDemoNote"), "secondary");
+        });
+    } else {
+      showToast(t("toastMicDemoNote"), "secondary");
+    }
   }
 
   // =========================================================
@@ -2191,7 +3315,8 @@
     document.getElementById("publish-post-btn").addEventListener("click", () => {
       const contentEl = document.getElementById("new-post-content");
       const text = contentEl.value.trim();
-      if (!text) {
+      const compAtt = appState.composerAttachment;
+      if (!text && !compAtt) {
         showToast(t("toastPostEmpty"), "warning");
         contentEl.focus();
         return;
@@ -2216,17 +3341,37 @@
         group_id: groupId,
         createdAt: { ar: "الآن", en: "Just now" },
         content: { ar: text, en: text },
-        attachment: null,
+        attachment: compAtt && compAtt.type === "file" ? { name: compAtt.name, size: compAtt.size } : null,
+        media: compAtt && (compAtt.type === "image" || compAtt.type === "video") ? { type: compAtt.type, url: compAtt.url } : null,
         likesCount: 0,
         likedByMe: false,
+        myReaction: null,
         savedByMe: false,
         comments: []
       });
 
       contentEl.value = "";
+      appState.composerAttachment = null;
+      renderComposerAttachmentPreview();
       renderNavbarUser();
       renderNewsFeed();
       showToast(t("toastPostPublished"), "success");
+    });
+
+    document.getElementById("new-post-media-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      appState.composerAttachment = formatFileAttachmentMeta(file);
+      e.target.value = "";
+      renderComposerAttachmentPreview();
+    });
+
+    document.getElementById("new-post-pdf-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      appState.composerAttachment = formatFileAttachmentMeta(file, "file");
+      e.target.value = "";
+      renderComposerAttachmentPreview();
     });
 
     document.getElementById("mark-all-read-btn").addEventListener("click", () => {
@@ -2359,10 +3504,19 @@
       // Student Sub-Tab Navigation
       const tabBtn = e.target.closest("[data-student-tab]");
       if (tabBtn) {
-        if (tabBtn.dataset.studentTab === "groups") {
+        const nextTab = tabBtn.dataset.studentTab;
+        if (nextTab === "groups") {
           appState.activeGroupId = null;
+        } else if (nextTab === "chat") {
+          appState.mobileShowChat = false;
         }
-        switchStudentTab(tabBtn.dataset.studentTab);
+        switchStudentTab(nextTab);
+        return;
+      }
+
+      if (e.target.closest("#clear-composer-att-btn")) {
+        appState.composerAttachment = null;
+        renderComposerAttachmentPreview();
         return;
       }
 
@@ -2453,8 +3607,23 @@
       }
 
       // Profile Page Edit Button
-      if (e.target.closest("#profile-page-edit-btn")) {
+      if (e.target.closest("#profile-page-edit-btn") || e.target.closest("#profile-intro-edit-btn")) {
         document.getElementById("open-profile-modal-btn").click();
+        return;
+      }
+
+      // View Student / Friend Quick Profile
+      const peerProfBtn = e.target.closest("[data-view-peer-profile]");
+      if (peerProfBtn) {
+        openStudentQuickProfile(Number(peerProfBtn.dataset.viewPeerProfile));
+        return;
+      }
+
+      const quickProfChatBtn = e.target.closest("[data-quick-prof-chat]");
+      if (quickProfChatBtn) {
+        const pid = Number(quickProfChatBtn.dataset.quickProfChat);
+        bootstrap.Modal.getInstance(document.getElementById("studentQuickProfileModal"))?.hide();
+        openFloatingChat(pid);
         return;
       }
 
@@ -2463,8 +3632,25 @@
       if (unfriendBtn) {
         const uid = Number(unfriendBtn.dataset.unfriend);
         appState.data.friends = appState.data.friends.filter((f) => f.user_id !== uid);
+        appState.openFloatingChats = appState.openFloatingChats.filter((id) => id !== uid);
+        appState.minimizedChatHeads = appState.minimizedChatHeads.filter((id) => id !== uid);
         renderAll();
         showToast(t("toastUnfriended"), "secondary");
+        return;
+      }
+
+      // Split Chat Filter (All / Unread)
+      const chatFilterBtn = e.target.closest("[data-chat-filter]");
+      if (chatFilterBtn) {
+        appState.chatFilter = chatFilterBtn.dataset.chatFilter;
+        renderSplitChatView();
+        return;
+      }
+
+      // Split Chat Toggle Right Info Panel
+      if (e.target.closest("#toggle-chat-info-btn")) {
+        appState.showChatInfoPanel = !appState.showChatInfoPanel;
+        renderSplitChatView();
         return;
       }
 
@@ -2479,6 +3665,7 @@
           if (m.sender === "peer") m.is_read = true;
         });
         renderSplitChatView();
+        renderMessagesDropdown();
         return;
       }
 
@@ -2489,6 +3676,151 @@
         return;
       }
 
+      // Desktop Floating Mini Chat Controls
+      const minMiniBtn = e.target.closest("[data-minimize-mini]");
+      if (minMiniBtn) {
+        const pid = Number(minMiniBtn.dataset.minimizeMini);
+        appState.openFloatingChats = appState.openFloatingChats.filter((id) => id !== pid);
+        if (!appState.minimizedChatHeads.includes(pid)) appState.minimizedChatHeads.push(pid);
+        renderFloatingChatDock();
+        return;
+      }
+
+      const restoreMiniBtn = e.target.closest("[data-restore-mini]");
+      if (restoreMiniBtn) {
+        openFloatingChat(Number(restoreMiniBtn.dataset.restoreMini));
+        return;
+      }
+
+      const closeMiniBtn = e.target.closest("[data-close-mini]");
+      if (closeMiniBtn) {
+        const pid = Number(closeMiniBtn.dataset.closeMini);
+        appState.openFloatingChats = appState.openFloatingChats.filter((id) => id !== pid);
+        appState.minimizedChatHeads = appState.minimizedChatHeads.filter((id) => id !== pid);
+        renderFloatingChatDock();
+        return;
+      }
+
+      const expandMiniBtn = e.target.closest("[data-expand-mini]");
+      if (expandMiniBtn) {
+        const pid = Number(expandMiniBtn.dataset.expandMini);
+        appState.activeChatPeerId = pid;
+        switchStudentTab("chat");
+        return;
+      }
+
+      // Mute Peer Notifications
+      const mutePeerBtn = e.target.closest("[data-toggle-mute-peer]");
+      if (mutePeerBtn) {
+        const pid = Number(mutePeerBtn.dataset.toggleMutePeer);
+        if (appState.mutedPeerIds.has(pid)) appState.mutedPeerIds.delete(pid);
+        else appState.mutedPeerIds.add(pid);
+        renderSplitChatView();
+        return;
+      }
+
+      // Start Study Call (Audio / Video)
+      const callBtn = e.target.closest("[data-start-call]");
+      if (callBtn) {
+        const [pidStr, type] = callBtn.dataset.startCall.split(":");
+        openCallModal(Number(pidStr), type || "audio");
+        return;
+      }
+
+      if (e.target.closest("[data-call-toggle='mute']") && appState.activeCallState) {
+        appState.activeCallState.muted = !appState.activeCallState.muted;
+        const btn = e.target.closest("[data-call-toggle='mute']");
+        btn.className = `btn ${appState.activeCallState.muted ? "btn-warning" : "btn-light bg-opacity-25 text-white border-0"} rounded-circle`;
+        const icon = btn.querySelector("i");
+        if (icon) icon.className = `bi ${appState.activeCallState.muted ? "bi-mic-mute-fill" : "bi-mic-fill"}`;
+        return;
+      }
+
+      if (e.target.closest("[data-call-end]")) {
+        if (appState.activeCallState?.timerId) clearInterval(appState.activeCallState.timerId);
+        appState.activeCallState = null;
+        bootstrap.Modal.getInstance(document.getElementById("callModal"))?.hide();
+        return;
+      }
+
+      // Message Emoji Reaction
+      const msgReactBtn = e.target.closest("[data-react-msg]");
+      if (msgReactBtn) {
+        const [pidStr, idxStr, em] = msgReactBtn.dataset.reactMsg.split(":");
+        const peerId = Number(pidStr);
+        const msg = (appState.data.conversations[peerId] || [])[Number(idxStr)];
+        if (msg) {
+          msg.reaction = msg.reaction === em ? null : em;
+          updateChatPanesForPeer(peerId);
+        }
+        return;
+      }
+
+      // Play / Pause Voice Note
+      const voicePlayBtn = e.target.closest("[data-toggle-voice]");
+      if (voicePlayBtn) {
+        toggleVoicePlayback(voicePlayBtn.dataset.toggleVoice);
+        return;
+      }
+
+      // Emoji Tray Toggle & Insert
+      const toggleEmojiBtn = e.target.closest("[data-toggle-emoji]");
+      if (toggleEmojiBtn) {
+        const tgt = toggleEmojiBtn.dataset.toggleEmoji;
+        const parsedTgt = tgt === "split" ? "split" : Number(tgt);
+        appState.activeEmojiTarget = appState.activeEmojiTarget === parsedTgt ? null : parsedTgt;
+        if (parsedTgt === "split") renderSplitChatView();
+        else renderFloatingChatDock();
+        return;
+      }
+
+      const insertEmojiBtn = e.target.closest("[data-insert-emoji]");
+      if (insertEmojiBtn) {
+        const [tgt, em] = insertEmojiBtn.dataset.insertEmoji.split(":");
+        const inputEl =
+          tgt === "split"
+            ? document.getElementById("split-chat-text-input")
+            : document.querySelector(`[data-mini-input="${tgt}"]`);
+        if (inputEl) {
+          inputEl.value += em;
+          inputEl.focus();
+          const iconEl =
+            tgt === "split"
+              ? document.getElementById("split-chat-submit-icon")
+              : document.querySelector(`[data-mini-submit-icon="${tgt}"]`);
+          if (iconEl) iconEl.className = "bi bi-send-fill";
+        }
+        return;
+      }
+
+      // Start / Stop / Cancel Voice Recording
+      const startVoiceBtn = e.target.closest("[data-start-voice-rec]");
+      if (startVoiceBtn) {
+        const [mode, pidStr] = startVoiceBtn.dataset.startVoiceRec.split(":");
+        startVoiceRecording(mode, Number(pidStr));
+        return;
+      }
+
+      if (e.target.closest("[data-cancel-voice-rec]")) {
+        stopVoiceRecording(false);
+        return;
+      }
+
+      if (e.target.closest("[data-send-voice-rec]")) {
+        stopVoiceRecording(true);
+        return;
+      }
+
+      // Clear Pending Chat Attachment (Without recreating form/input!)
+      const clearChatAttBtn = e.target.closest("[data-clear-chat-att]");
+      if (clearChatAttBtn) {
+        const tgt = clearChatAttBtn.dataset.clearChatAtt;
+        if (tgt === "split") appState.pendingChatAttachment = null;
+        else delete appState.floatingPendingAttachments[tgt];
+        updateAttachmentPreviewDOM(tgt);
+        return;
+      }
+
       // Open Story Viewer
       const openStoryBtn = e.target.closest("[data-open-story]");
       if (openStoryBtn) {
@@ -2496,11 +3828,17 @@
         return;
       }
 
-      // Story Navigation in Viewer
+      // Story Navigation & Quick Reaction
       const storyNavBtn = e.target.closest("[data-story-nav]");
       if (storyNavBtn) {
         const delta = Number(storyNavBtn.dataset.storyNav);
         openStoryViewer(appState.activeStoryIndex + delta);
+        return;
+      }
+
+      const storyReactBtn = e.target.closest("[data-story-react]");
+      if (storyReactBtn) {
+        showToast(`${storyReactBtn.dataset.storyReact} ${t("storyQuickReactToast")}`, "primary");
         return;
       }
 
@@ -2518,59 +3856,110 @@
       // Story bg picker
       const storySwatch = e.target.closest(".sh-story-swatch");
       if (storySwatch) {
-        document.querySelectorAll(".sh-story-swatch").forEach(s => s.classList.remove("active"));
+        document.querySelectorAll(".sh-story-swatch").forEach((s) => s.classList.remove("active"));
         storySwatch.classList.add("active");
         return;
       }
 
-      // Voice Note Recording
-      if (e.target.closest("#split-chat-voice-btn")) {
-        const peerId = appState.activeChatPeerId;
-        if (!peerId) return;
-        const sendVoiceDemo = () => {
-          if (!appState.data.conversations[peerId]) appState.data.conversations[peerId] = [];
-          const dur = `0:0${Math.floor(Math.random() * 8) + 2}`;
-          appState.data.conversations[peerId].push({
-            sender: "me",
-            text: null,
-            attachment: { name: t("voiceNoteLabel"), size: dur, type: "voice" },
-            is_read: true,
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          });
-          renderSplitChatView();
-          renderMessagesDropdown();
-          const inp = document.getElementById("split-chat-text-input");
-          if (inp) inp.focus();
-        };
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-            const recorder = new MediaRecorder(stream);
-            recorder.start();
-            showToast(t("recordingLabel"), "primary");
-            const btn = document.getElementById("split-chat-voice-btn");
-            if (btn) { btn.classList.add("btn-danger"); btn.classList.remove("btn-outline-secondary"); }
-            setTimeout(() => {
-              recorder.stop();
-              stream.getTracks().forEach(t => t.stop());
-              sendVoiceDemo();
-              if (btn) { btn.classList.remove("btn-danger"); btn.classList.add("btn-outline-secondary"); }
-            }, 3000);
-          }).catch(() => {
-            showToast(t("toastMicDemoNote"), "secondary");
-            sendVoiceDemo();
-          });
-        } else {
-          showToast(t("toastMicDemoNote"), "secondary");
-          sendVoiceDemo();
+      // Facebook Multi-Reactions & Default Like
+      const setReactionBtn = e.target.closest("[data-set-reaction]");
+      if (setReactionBtn) {
+        const [pidStr, rKey] = setReactionBtn.dataset.setReaction.split(":");
+        const post = appState.data.posts.find((p) => p.post_id === Number(pidStr));
+        if (post) {
+          const prev = post.myReaction || (post.likedByMe ? "like" : null);
+          if (prev === rKey) {
+            post.myReaction = null;
+            post.likedByMe = false;
+            post.likesCount = Math.max(0, post.likesCount - 1);
+          } else {
+            if (!prev) post.likesCount += 1;
+            post.myReaction = rKey;
+            post.likedByMe = true;
+          }
+          renderAll();
         }
         return;
       }
 
-      // Remove Pending Chat Attachment
-      if (e.target.closest("#remove-chat-attachment-btn")) {
-        appState.pendingChatAttachment = null;
-        renderSplitChatView();
+      // Like Comment
+      const likeCmtBtn = e.target.closest("[data-like-comment]");
+      if (likeCmtBtn) {
+        const [pidStr, cidStr] = likeCmtBtn.dataset.likeComment.split(":");
+        const post = appState.data.posts.find((p) => p.post_id === Number(pidStr));
+        const cmt = post?.comments.find((c) => c.comment_id === Number(cidStr));
+        if (cmt) {
+          cmt.likedByMe = !cmt.likedByMe;
+          cmt.likesCount = Math.max(0, (cmt.likesCount || 0) + (cmt.likedByMe ? 1 : -1));
+          renderAll();
+        }
+        return;
+      }
+
+      // Share Modal & Share Actions
+      const openShareBtn = e.target.closest("[data-open-share]");
+      if (openShareBtn) {
+        openSharePostModal(Number(openShareBtn.dataset.openShare));
+        return;
+      }
+
+      const shareToFriendBtn = e.target.closest("[data-share-to-friend]");
+      if (shareToFriendBtn) {
+        const [pidStr, fidStr] = shareToFriendBtn.dataset.shareToFriend.split(":");
+        const post = appState.data.posts.find((p) => p.post_id === Number(pidStr));
+        const fid = Number(fidStr);
+        if (post) {
+          sendChatMessage(fid, "", null, {
+            extraProps: {
+              sharedPost: { author: post.author, content: post.content }
+            }
+          });
+          bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+          showToast(t("toastPostSharedChat"), "success");
+          openFloatingChat(fid);
+        }
+        return;
+      }
+
+      const repostBtn = e.target.closest("[data-repost-feed]");
+      if (repostBtn) {
+        const orig = appState.data.posts.find((p) => p.post_id === Number(repostBtn.dataset.repostFeed));
+        if (orig) {
+          const u = appState.data.currentUser;
+          appState.data.posts.unshift({
+            post_id: Date.now(),
+            user_id: u.user_id,
+            author: u.full_name,
+            initials: u.initials,
+            avatarColor: u.avatarColor,
+            faculty: u.faculty,
+            verified: true,
+            post_type: orig.post_type || "academic",
+            visibility: "public",
+            group_id: null,
+            createdAt: { ar: "الآن", en: "Just now" },
+            content: { ar: "", en: "" },
+            repostedFrom: { author: orig.author, content: orig.content },
+            attachment: null,
+            likesCount: 0,
+            likedByMe: false,
+            myReaction: null,
+            savedByMe: false,
+            comments: []
+          });
+          bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+          renderAll();
+          showToast(t("toastPostReposted"), "success");
+        }
+        return;
+      }
+
+      const copyLinkBtn = e.target.closest("[data-copy-post-link]");
+      if (copyLinkBtn) {
+        const url = `${location.origin}${location.pathname}#post-${copyLinkBtn.dataset.copyPostLink}`;
+        navigator.clipboard?.writeText(url).catch(() => {});
+        bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+        showToast(t("toastLinkCopied"), "info");
         return;
       }
 
@@ -2593,8 +3982,10 @@
         const pid = Number(likeBtn.dataset.toggleLike);
         const post = appState.data.posts.find((p) => p.post_id === pid);
         if (post) {
-          post.likedByMe = !post.likedByMe;
-          post.likesCount += post.likedByMe ? 1 : -1;
+          const hadReaction = Boolean(post.myReaction || post.likedByMe);
+          post.likedByMe = !hadReaction;
+          post.myReaction = post.likedByMe ? "like" : null;
+          post.likesCount = Math.max(0, post.likesCount + (post.likedByMe ? 1 : -1));
           renderAll();
         }
         return;
@@ -2679,11 +4070,10 @@
         return;
       }
 
-      // Open 1-to-1 Chat Page with Friend
+      // Open 1-to-1 Chat Popup (Desktop) or Fullscreen Chat (Mobile)
       const chatBtn = e.target.closest("[data-open-chat]");
       if (chatBtn) {
-        appState.activeChatPeerId = Number(chatBtn.dataset.openChat);
-        switchStudentTab("chat");
+        openFloatingChat(Number(chatBtn.dataset.openChat));
         return;
       }
 
@@ -2822,13 +4212,9 @@
       if (e.target.id === "split-chat-attach-input") {
         const file = e.target.files && e.target.files[0];
         if (file) {
-          const kb = Math.max(1, Math.round(file.size / 1024));
-          appState.pendingChatAttachment = {
-            name: file.name,
-            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
-            type: "file"
-          };
-          renderSplitChatView();
+          appState.pendingChatAttachment = formatFileAttachmentMeta(file);
+          updateAttachmentPreviewDOM("split");
+          e.target.value = "";
         }
         return;
       }
@@ -2836,13 +4222,21 @@
       if (e.target.id === "split-chat-video-input") {
         const file = e.target.files && e.target.files[0];
         if (file) {
-          const kb = Math.max(1, Math.round(file.size / 1024));
-          appState.pendingChatAttachment = {
-            name: file.name,
-            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
-            type: "video"
-          };
-          renderSplitChatView();
+          appState.pendingChatAttachment = formatFileAttachmentMeta(file, "video");
+          updateAttachmentPreviewDOM("split");
+          e.target.value = "";
+        }
+        return;
+      }
+
+      const miniAttInput = e.target.closest("[data-mini-attach-input]");
+      if (miniAttInput) {
+        const file = miniAttInput.files && miniAttInput.files[0];
+        const pid = miniAttInput.dataset.miniAttachInput;
+        if (file && pid) {
+          appState.floatingPendingAttachments[pid] = formatFileAttachmentMeta(file);
+          updateAttachmentPreviewDOM(pid);
+          miniAttInput.value = "";
         }
         return;
       }
@@ -2852,14 +4246,15 @@
         const file = e.target.files && e.target.files[0];
         const preview = document.getElementById("story-media-preview");
         if (!file || !preview) return;
-        readImageFileAsDataUrl(file, (dataUrl) => {
-          preview.classList.remove("d-none");
-          if (file.type.startsWith("video/")) {
-            preview.innerHTML = `<video src="${dataUrl}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
-          } else {
-            preview.innerHTML = `<img src="${dataUrl}" class="img-fluid rounded" style="max-height:160px" alt="preview" />`;
-          }
-        });
+        preview.classList.remove("d-none");
+        if (file.type.startsWith("video/")) {
+          const objUrl = URL.createObjectURL(file);
+          preview.innerHTML = `<video src="${escapeHtml(objUrl)}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
+        } else {
+          readImageFileAsDataUrl(file, (dataUrl) => {
+            preview.innerHTML = `<img src="${escapeHtml(dataUrl)}" class="img-fluid rounded" style="max-height:160px" alt="preview" />`;
+          });
+        }
         return;
       }
 
@@ -2874,7 +4269,15 @@
       }
     });
 
-    // Delegated Input Events (Split Chat Search)
+    // Preserve mobile virtual keyboard focus when tapping Send / Emoji buttons
+    document.addEventListener("mousedown", (e) => {
+      const chatSubmitBtn = e.target.closest("#split-chat-form button[type='submit'], [data-mini-chat-form] button[type='submit']");
+      if (chatSubmitBtn) {
+        e.preventDefault();
+      }
+    });
+
+    // Delegated Input Events (Split Chat Search + Dynamic Send/Thumbs Icon)
     document.addEventListener("input", (e) => {
       if (e.target.id === "split-chat-search") {
         appState.chatSearchQuery = e.target.value;
@@ -2883,6 +4286,24 @@
         if (input) {
           input.focus();
           input.setSelectionRange(input.value.length, input.value.length);
+        }
+        return;
+      }
+
+      if (e.target.id === "split-chat-text-input") {
+        const icon = document.getElementById("split-chat-submit-icon");
+        if (icon) {
+          icon.className = e.target.value.trim() ? "bi bi-send-fill" : "bi bi-hand-thumbs-up-fill";
+        }
+        return;
+      }
+
+      const miniInp = e.target.closest("[data-mini-input]");
+      if (miniInp) {
+        const pid = miniInp.dataset.miniInput;
+        const icon = document.querySelector(`[data-mini-submit-icon="${pid}"]`);
+        if (icon) {
+          icon.className = miniInp.value.trim() ? "bi bi-send-fill" : "bi bi-hand-thumbs-up-fill";
         }
       }
     });
@@ -2907,7 +4328,9 @@
             initials: u.initials,
             avatarColor: u.avatarColor,
             createdAt: { ar: "الآن", en: "Just now" },
-            content: { ar: val, en: val }
+            content: { ar: val, en: val },
+            likesCount: 0,
+            likedByMe: false
           });
           appState.openCommentPostIds.add(pid);
           renderAll();
@@ -2940,6 +4363,7 @@
           attachment: null,
           likesCount: 0,
           likedByMe: false,
+          myReaction: null,
           savedByMe: false,
           comments: []
         });
@@ -2970,31 +4394,48 @@
         return;
       }
 
-      // Split Chat Send Message
+      // Split Chat Send Message (Incremental DOM Update - keeps mobile keyboard open!)
       if (e.target.id === "split-chat-form") {
         e.preventDefault();
         const peerId = appState.activeChatPeerId;
         const textInput = document.getElementById("split-chat-text-input");
-        const text = textInput ? textInput.value.trim() : "";
+        const rawText = textInput ? textInput.value.trim() : "";
         const attachment = appState.pendingChatAttachment;
+        const text = !rawText && !attachment ? "👍" : rawText;
 
-        if (!peerId || (!text && !attachment)) return;
-        if (!appState.data.conversations[peerId]) appState.data.conversations[peerId] = [];
-
-        appState.data.conversations[peerId].push({
-          sender: "me",
-          text: text ? { ar: text, en: text } : null,
-          attachment: attachment || null,
-          is_read: true,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        });
-
+        if (!peerId) return;
         appState.pendingChatAttachment = null;
-        renderSplitChatView();
-        renderMessagesDropdown();
-        // Keep keyboard / focus
-        const inp = document.getElementById("split-chat-text-input");
-        if (inp) { inp.value = ""; inp.focus(); }
+        if (textInput) {
+          textInput.value = "";
+          textInput.focus();
+        }
+        const icon = document.getElementById("split-chat-submit-icon");
+        if (icon) icon.className = "bi bi-hand-thumbs-up-fill";
+        updateAttachmentPreviewDOM("split");
+        sendChatMessage(peerId, text, attachment);
+        return;
+      }
+
+      // Desktop Floating Mini Chat Send Message
+      const miniForm = e.target.closest("[data-mini-chat-form]");
+      if (miniForm) {
+        e.preventDefault();
+        const pidStr = miniForm.dataset.miniChatForm;
+        const peerId = Number(pidStr);
+        const textInput = miniForm.querySelector(`[data-mini-input="${pidStr}"]`);
+        const rawText = textInput ? textInput.value.trim() : "";
+        const attachment = appState.floatingPendingAttachments[pidStr] || null;
+        const text = !rawText && !attachment ? "👍" : rawText;
+
+        delete appState.floatingPendingAttachments[pidStr];
+        if (textInput) {
+          textInput.value = "";
+          textInput.focus();
+        }
+        const icon = document.querySelector(`[data-mini-submit-icon="${pidStr}"]`);
+        if (icon) icon.className = "bi bi-hand-thumbs-up-fill";
+        updateAttachmentPreviewDOM(pidStr);
+        sendChatMessage(peerId, text, attachment);
         return;
       }
 
@@ -3146,7 +4587,7 @@
       const captionInput = document.getElementById("story-caption-input");
       const caption = captionInput ? captionInput.value.trim() : "";
       const activeSwatch = document.querySelector(".sh-story-swatch.active");
-      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#1d4ed8,#0284c7)";
+      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#3730a3,#4f46e5,#0d9488)";
       const file = mediaInput && mediaInput.files && mediaInput.files[0];
 
       if (!file && !caption) {
@@ -3156,33 +4597,65 @@
 
       const finalize = (mediaUrl, mediaType) => {
         const u = appState.data.currentUser;
+        const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         appState.data.stories.unshift({
           story_id: Date.now(),
           user_id: u.user_id,
+          author: u.full_name,
+          initials: u.initials,
+          avatarColor: u.avatarColor,
           mediaUrl: mediaUrl || null,
           mediaType: mediaType || null,
-          caption,
+          caption: { ar: caption, en: caption },
           bg,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          createdAt: { ar: nowTime, en: nowTime },
           viewed: false
         });
         bootstrap.Modal.getInstance(document.getElementById("addStoryModal"))?.hide();
         e.target.reset();
         const preview = document.getElementById("story-media-preview");
-        if (preview) { preview.innerHTML = ""; preview.classList.add("d-none"); }
+        if (preview) {
+          preview.innerHTML = "";
+          preview.classList.add("d-none");
+        }
         renderStoriesStrip();
         showToast(t("toastStoryPublished"), "success");
       };
 
       if (file) {
-        readImageFileAsDataUrl(file, (dataUrl) => finalize(dataUrl, file.type.startsWith("video/") ? "video" : "image"));
+        if (file.type.startsWith("video/")) {
+          finalize(URL.createObjectURL(file), "video");
+        } else {
+          readImageFileAsDataUrl(file, (dataUrl) => finalize(dataUrl, "image"));
+        }
       } else {
         finalize(null, null);
       }
     });
 
+    // Clean up active call timer if modal dismissed manually
+    document.getElementById("callModal")?.addEventListener("hidden.bs.modal", () => {
+      if (appState.activeCallState?.timerId) clearInterval(appState.activeCallState.timerId);
+      appState.activeCallState = null;
+    });
+
+    // Responsive breakpoint sync (Desktop vs Mobile chat layout)
+    let lastWasMobile = window.innerWidth < 768;
+    window.addEventListener("resize", () => {
+      const nowMobile = window.innerWidth < 768;
+      if (nowMobile !== lastWasMobile) {
+        lastWasMobile = nowMobile;
+        if (appState.roleView === "student" && appState.studentTab === "chat") {
+          renderSplitChatView();
+        }
+        renderFloatingChatDock();
+      }
+    });
+
     // Reset Demo Data
     document.getElementById("demo-reset-btn").addEventListener("click", () => {
+      stopVoicePlaybackUI();
+      if (appState.voiceRecState) stopVoiceRecording(false);
       appState.data = window.StudentHubInitialData();
       appState.selectedGroupId = null;
       appState.activeGroupId = null;
@@ -3190,6 +4663,11 @@
       appState.postTypeFilter = "all";
       appState.searchQuery = "";
       appState.pendingChatAttachment = null;
+      appState.floatingPendingAttachments = {};
+      appState.openFloatingChats = [];
+      appState.minimizedChatHeads = [];
+      appState.composerAttachment = null;
+      renderComposerAttachmentPreview();
       document.getElementById("global-search-input").value = "";
       renderAll();
       showToast(t("toastResetDone"), "info");

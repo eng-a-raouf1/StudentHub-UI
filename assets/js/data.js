@@ -27,7 +27,7 @@ window.StudentHubInitialData = function createInitialData() {
       uploadedIdPreviewUrl: "",
       profile_picture: "",
       cover_picture: "",
-      avatarColor: "#1d4ed8"
+      avatarColor: "#4f46e5"
     },
 
     authAccounts: [
@@ -42,7 +42,7 @@ window.StudentHubInitialData = function createInitialData() {
           ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
           en: "Faculty of Engineering - Cairo University • Junior Year"
         },
-        avatarColor: "#1d4ed8"
+        avatarColor: "#4f46e5"
       },
       {
         user_id: 102,
@@ -527,8 +527,15 @@ window.StudentHubInitialData = function createInitialData() {
             en: "If you know anyone interested in the CV workshop, share the registration link!"
           },
           attachment: null,
-          is_read: true,
+          is_read: false,
           time: { ar: "أمس", en: "Yesterday" }
+        },
+        {
+          sender: "peer",
+          text: null,
+          attachment: { name: "رسالة صوتية", size: "0:06", type: "voice" },
+          is_read: false,
+          time: "10:12"
         }
       ]
     },

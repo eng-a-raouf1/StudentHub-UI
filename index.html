@@ -296,19 +296,20 @@
     <section id="view-student" class="role-view">
       <!-- Unified Student Navigation Bar (All Screens; Icons-only on Mobile) -->
       <div class="mb-3" id="student-tabs-bar">
-        <div class="card sh-card p-2">
-          <div class="nav nav-pills nav-fill gap-1" id="mobile-student-tabs">
+        <div class="card sh-card p-1 sh-fb-tabs-card">
+          <div class="nav nav-pills nav-fill gap-1 sh-fb-tabs" id="mobile-student-tabs">
             <button type="button" class="nav-link active py-2 px-2 small fw-semibold" data-student-tab="feed" data-i18n-title="tabFeed" title="الرئيسية">
-              <i class="bi bi-house-door-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabFeed">الرئيسية</span>
+              <i class="bi bi-house-door-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabFeed">الرئيسية</span>
             </button>
             <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="groups" data-i18n-title="tabGroups" title="الجروبات">
-              <i class="bi bi-collection-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabGroups">الجروبات</span>
+              <i class="bi bi-collection-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabGroups">الجروبات</span>
             </button>
             <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="profile" data-i18n-title="tabProfile" title="الملف الشخصي">
-              <i class="bi bi-person-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabProfile">الملف الشخصي</span>
+              <i class="bi bi-person-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabProfile">الملف الشخصي</span>
             </button>
-            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="chat" data-i18n-title="tabChat" title="الشات">
-              <i class="bi bi-chat-dots-fill fs-6"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabChat">الشات</span>
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold position-relative" data-student-tab="chat" data-i18n-title="tabChat" title="الشات">
+              <i class="bi bi-chat-dots-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabChat">الشات</span>
+              <span id="chat-tab-unread-badge" class="badge rounded-pill bg-danger ms-1 d-none" style="font-size:0.65rem;">0</span>
             </button>
           </div>
         </div>
@@ -408,7 +409,7 @@
             <!-- Post Composer Card -->
             <div class="card sh-card mb-3">
               <div class="card-body">
-                <div class="d-flex gap-3">
+                <div class="d-flex gap-2 gap-sm-3 align-items-start">
                   <div class="sh-avatar sh-avatar-md bg-primary text-white fw-bold flex-shrink-0" id="composer-avatar">
                     أع
                   </div>
@@ -416,29 +417,42 @@
                     <textarea
                       id="new-post-content"
                       class="form-control sh-composer-input mb-2"
-                      rows="3"
+                      rows="2"
                       data-i18n-placeholder="composerPlaceholder"
                       placeholder="شارك سؤالاً دراسياً، ملخص محاضرة، أو نقاشاً مع زملائك في الجامعة..."
                     ></textarea>
 
-                    <div class="row g-2 align-items-center">
-                      <div class="col-sm-4">
-                        <select id="new-post-type" class="form-select form-select-sm" aria-label="Post Type">
+                    <!-- Attachment Preview inside Composer -->
+                    <div id="composer-attachment-preview" class="d-none mb-2 p-2 rounded-3 bg-body-tertiary border"></div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                      <div class="d-flex align-items-center gap-1">
+                        <label for="new-post-media-input" class="btn btn-sm sh-composer-tool mb-0 fw-semibold text-nowrap">
+                          <i class="bi bi-images text-success me-1"></i>
+                          <span class="d-none d-sm-inline" data-i18n="composerMediaBtn">صورة / فيديو</span>
+                        </label>
+                        <input type="file" id="new-post-media-input" class="d-none" accept="image/*,video/*" />
+
+                        <label for="new-post-pdf-input" class="btn btn-sm sh-composer-tool mb-0 fw-semibold text-nowrap">
+                          <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>
+                          <span class="d-none d-sm-inline" data-i18n="composerPdfBtn">ملف PDF</span>
+                        </label>
+                        <input type="file" id="new-post-pdf-input" class="d-none" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" />
+                      </div>
+
+                      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 justify-content-end">
+                        <select id="new-post-type" class="form-select form-select-sm w-auto" aria-label="Post Type">
                           <option value="question" data-i18n="typeQuestion">سؤال أكاديمي</option>
                           <option value="summary" data-i18n="typeSummary">ملخص محاضرة</option>
                           <option value="academic" data-i18n="typeAcademic">نقاش دراسي</option>
                           <option value="social" data-i18n="typeSocial">نشاط طلابي</option>
                         </select>
-                      </div>
-                      <div class="col-sm-4">
-                        <select id="new-post-visibility" class="form-select form-select-sm" aria-label="Visibility">
+                        <select id="new-post-visibility" class="form-select form-select-sm w-auto" aria-label="Visibility">
                           <option value="public" data-i18n="visPublic">عام (الجامعة)</option>
                           <option value="friends" data-i18n="visFriends">الأصدقاء فقط</option>
                           <option value="group" data-i18n="visGroup">مجموعة محددة</option>
                         </select>
-                      </div>
-                      <div class="col-sm-4 text-sm-end">
-                        <button type="button" id="publish-post-btn" class="btn btn-primary btn-sm w-100 fw-semibold">
+                        <button type="button" id="publish-post-btn" class="btn btn-primary btn-sm px-3 fw-semibold text-nowrap">
                           <i class="bi bi-send-fill me-1"></i>
                           <span data-i18n="publishPostBtn">نشر المنشور</span>
                         </button>
@@ -983,6 +997,11 @@
   </main>
 
   <!-- =========================================================
+       DESKTOP FLOATING MESSENGER DOCK (Facebook Style)
+       ========================================================= -->
+  <div id="floating-chat-dock" class="sh-floating-chat-dock d-none d-md-flex"></div>
+
+  <!-- =========================================================
        MODALS
        ========================================================= -->
 
@@ -1216,6 +1235,40 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content overflow-hidden border-0 bg-dark text-white">
         <div id="story-viewer-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Messenger Study Call Modal (Audio / Video Simulation) -->
+  <div class="modal fade" id="callModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content overflow-hidden border-0 sh-call-modal-surface text-white text-center">
+        <div class="modal-body p-4" id="call-modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Classmate Profile Preview Modal -->
+  <div class="modal fade" id="studentQuickProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content overflow-hidden">
+        <div id="student-quick-profile-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Share Post Modal -->
+  <div class="modal fade" id="sharePostModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-share-fill text-primary me-2"></i>
+            <span data-i18n="shareModalTitle">مشاركة المنشور</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="share-post-body"></div>
       </div>
     </div>
   </div>
