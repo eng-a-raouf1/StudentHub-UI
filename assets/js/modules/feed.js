@@ -112,10 +112,10 @@ window.StudentHub.Modules.Feed = (() => {
                 ${getPostAvatarHtml(post.user_id, loc(post.initials))}
               </span>
               <div class="min-w-0 flex-grow-1">
-                <div class="d-flex align-items-center gap-1 flex-wrap">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
                   <span class="fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" ${authorAttr}>${escapeHtml(
-      loc(post.author)
-    )}</span>
+        loc(post.author)
+      )}</span>
                   ${
                     post.verified
                       ? `<i class="bi bi-patch-check-fill text-primary small" title="${escapeHtml(
@@ -123,12 +123,10 @@ window.StudentHub.Modules.Feed = (() => {
                         )}"></i>`
                       : ""
                   }
-                  <span class="badge ${badge.cls} x-small ms-1">
-                    <i class="bi ${badge.icon} me-1"></i>${escapeHtml(badge.label)}
-                  </span>
+                  <span class="x-small text-body-secondary">• ${escapeHtml(loc(post.createdAt))}</span>
                 </div>
-                <div class="x-small text-body-secondary">
-                  ${escapeHtml(loc(post.faculty))} • ${escapeHtml(loc(post.createdAt))}
+                <div class="x-small text-body-secondary mt-1">
+                  <span>${escapeHtml(loc(post.faculty))}</span>
                   ${
                     groupObj
                       ? ` • <span class="text-primary fw-semibold sh-clickable-author" data-open-group-detail="${
@@ -139,7 +137,6 @@ window.StudentHub.Modules.Feed = (() => {
                 </div>
               </div>
             </div>
-
             <div class="d-flex align-items-center gap-1">
               ${
                 allowModeratorDelete
@@ -188,6 +185,12 @@ window.StudentHub.Modules.Feed = (() => {
             </div>
           </div>
 
+          <!-- A2: Post Type Chip (Above Content) -->
+          <div class="mb-2">
+            <span class="badge ${badge.cls} x-small sh-post-chip">
+              <i class="bi ${badge.icon} me-1"></i>${escapeHtml(badge.label)}
+            </span>
+          </div>
           <p class="mb-3 lh-base">${escapeHtml(loc(post.content))}</p>
           ${repostHtml}
           ${mediaHtml}
