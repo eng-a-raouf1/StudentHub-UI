@@ -429,6 +429,23 @@ html[data-bs-theme="dark"] .sh-icon-btn:hover {
   padding: 0.25em 0.48em;
 }
 
+/* A8: Dark mode badge contrast >= 4.5:1 */
+html[data-bs-theme="dark"] .sh-badge-dot.bg-danger,
+html[data-bs-theme="dark"] .badge.bg-danger {
+  background-color: #ef4444 !important;
+  color: #0b1116 !important;
+  font-weight: 700;
+  box-shadow: 0 0 0 1.5px #15232e;
+}
+
+html[data-bs-theme="dark"] .sh-badge-dot.bg-primary,
+html[data-bs-theme="dark"] .badge.bg-primary {
+  background-color: #60a5fa !important;
+  color: #0b1116 !important;
+  font-weight: 700;
+  box-shadow: 0 0 0 1.5px #15232e;
+}
+
 .sh-profile-pill {
   border-radius: 999px;
   padding: 0.25rem 0.65rem 0.25rem 0.5rem;
