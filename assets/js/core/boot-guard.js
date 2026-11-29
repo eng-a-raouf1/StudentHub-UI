@@ -1,7 +1,18 @@
 /* =========================================================
    StudentHub Synchronous Head Boot & Route/Role Guard
    - Eliminates Light/Dark & RTL/LTR FOUC before first paint
-   - Enforces route & role guards across multi-page HTML routes
+   - Client-side UX Route & Role routing
+   ---------------------------------------------------------
+   ⚠️ SECURITY & BACKEND HANDOFF NOTICE (CRITICAL):
+   Front-end role checks (e.g. isAdmin, isApprovedStudent, session.role)
+   are strictly for USER EXPERIENCE (UX) purposes only!
+   They prevent layout flicker, guide navigation, and hide buttons.
+   THE BACKEND REST API MUST INDEPENDENTLY ENFORCE AUTHENTICATION,
+   ROLE VERIFICATION (e.g. role === 'admin'), AND ACCESS PERMISSIONS
+   ON EVERY PROTECTED ENDPOINT (/admin/*, /moderation/*, mutating requests).
+   NEVER rely on client-side state, localStorage, or cookies readable
+   by JavaScript for security boundaries. Any privileged request without
+   valid server-verified admin credentials MUST respond with HTTP 403 Forbidden.
    ========================================================= */
 
 (function () {
@@ -9,6 +20,11 @@
 
   window.StudentHub = window.StudentHub || {};
 
+  /**
+   * Evaluates route access for UX navigation guidance.
+   * Note: This is NOT an access control security boundary.
+   * All actual access control is strictly enforced by the backend API.
+   */
   function evaluateRouteAccess(pageName, session) {
     var loggedIn = Boolean(session && session.isAuthenticated);
     if (!loggedIn) {

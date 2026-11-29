@@ -23,7 +23,7 @@ window.StudentHub.Http = (() => {
     }
   };
 
-  async function request(endpoint, { method = "GET", body = null, headers = {}, isFormData = false } = {}) {
+  async function request(endpoint, { method = "GET", body = null, headers = {}, isFormData = false, credentials = null } = {}) {
     const cfg = window.StudentHub.Config;
     const url = endpoint.startsWith("http") ? endpoint : `${cfg.API_BASE_URL}${endpoint}`;
     const token = getToken();
@@ -35,7 +35,9 @@ window.StudentHub.Http = (() => {
       ...headers
     };
 
-    if (token) {
+    // Attach Bearer token if bearer mode is configured (or if cookie mode is off and token exists)
+    const authMode = cfg.AUTH_MODE || "cookie";
+    if (token && (authMode === "bearer" || !authMode)) {
       reqHeaders.Authorization = `Bearer ${token}`;
     }
 
@@ -43,9 +45,13 @@ window.StudentHub.Http = (() => {
       reqHeaders["Content-Type"] = "application/json";
     }
 
+    // Determine credentials mode: default to configured CREDENTIALS_MODE ('include' for httpOnly cookies)
+    const effectiveCredentials = credentials || cfg.CREDENTIALS_MODE || "include";
+
     const res = await fetch(url, {
       method,
       headers: reqHeaders,
+      credentials: effectiveCredentials,
       body: isFormData || body instanceof FormData ? body : body ? JSON.stringify(body) : undefined
     });
 
@@ -70,12 +76,13 @@ window.StudentHub.Http = (() => {
   return {
     getToken,
     setToken,
-    get: (endpoint) => request(endpoint, { method: "GET" }),
-    post: (endpoint, body) => request(endpoint, { method: "POST", body }),
-    patch: (endpoint, body) => request(endpoint, { method: "PATCH", body }),
-    put: (endpoint, body) => request(endpoint, { method: "PUT", body }),
-    delete: (endpoint) => request(endpoint, { method: "DELETE" }),
-    upload: (endpoint, formData, method = "POST") =>
-      request(endpoint, { method, body: formData, isFormData: true })
+    request,
+    get: (endpoint, options = {}) => request(endpoint, { method: "GET", ...options }),
+    post: (endpoint, body, options = {}) => request(endpoint, { method: "POST", body, ...options }),
+    patch: (endpoint, body, options = {}) => request(endpoint, { method: "PATCH", body, ...options }),
+    put: (endpoint, body, options = {}) => request(endpoint, { method: "PUT", body, ...options }),
+    delete: (endpoint, options = {}) => request(endpoint, { method: "DELETE", ...options }),
+    upload: (endpoint, formData, method = "POST", options = {}) =>
+      request(endpoint, { method, body: formData, isFormData: true, ...options })
   };
 })();

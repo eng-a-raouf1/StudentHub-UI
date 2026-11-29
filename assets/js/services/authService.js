@@ -21,8 +21,12 @@ window.StudentHub.Services.Auth = (() => {
   async function login({ email, password, remember = true }) {
     if (!cfg().USE_MOCK_API) {
       const res = await http().post("/auth/login", { email, password });
-      http().setToken(res.token, remember);
-      return res; // Expected: { token, user, verification_status }
+      // In cookie mode, session cookie is set via HttpOnly Set-Cookie header.
+      // If server returns a token string, store it; otherwise session is cookie-managed.
+      if (res && res.token) {
+        http().setToken(res.token, remember);
+      }
+      return res; // Expected: { token?: string, user: object, verification_status: string }
     }
 
     const cleanEmail = (email || "").trim().toLowerCase();

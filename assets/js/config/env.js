@@ -14,6 +14,14 @@ window.StudentHub.Config = {
   USE_MOCK_API: true, // Flip to `false` to route all Services through live HTTP API
   API_BASE_URL: "http://localhost:8000/api/v1",
   WS_URL: "ws://localhost:8000/ws",
+
+  /* Auth & Security Configuration */
+  // AUTH_MODE: "cookie" (transfers JWT via secure httpOnly cookies with credentials: 'include')
+  //         or "bearer" (transfers JWT via Authorization: Bearer <token> header)
+  AUTH_MODE: "cookie",
+  // CREDENTIALS_MODE: Fetch credentials policy ('include' | 'same-origin' | 'omit')
+  CREDENTIALS_MODE: "include",
+
   STORAGE_KEYS: {
     LANG: "sh_lang",
     THEME: "sh_theme",

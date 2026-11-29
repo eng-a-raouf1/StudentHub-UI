@@ -10,6 +10,12 @@
    - POST   /admin/announcements
    - DELETE /admin/announcements/:aid
    - PATCH  /admin/users/:uid/status
+   ---------------------------------------------------------
+   ⚠️ SECURITY & BACKEND HANDOFF NOTICE:
+   Frontend role verification is purely for UI/UX gating.
+   The backend API MUST enforce strict authentication and admin role authorization
+   (e.g., verifying user.role === 'admin' in JWT/Session) on every /admin/* endpoint.
+   If unauthorized, return HTTP 403 Forbidden or 401 Unauthorized.
    ========================================================= */
 
 window.StudentHub = window.StudentHub || {};
