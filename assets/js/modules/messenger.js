@@ -110,6 +110,16 @@ window.StudentHub.Modules.Messenger = (() => {
             </div>`;
         }
 
+        if (m.storyReply) {
+          bodyHtml += `
+            <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 x-small">
+              <div class="fw-bold mb-1"><i class="bi bi-reply-fill me-1"></i>${escapeHtml(t("storyReplyTag"))} ${escapeHtml(
+            loc(m.storyReply.author)
+          )}</div>
+              <div class="opacity-90 text-truncate">${escapeHtml(loc(m.storyReply.caption) || "")}</div>
+            </div>`;
+        }
+
         if (loc(m.text)) {
           bodyHtml += `<div>${escapeHtml(loc(m.text))}</div>`;
         }

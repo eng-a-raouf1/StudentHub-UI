@@ -616,6 +616,18 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "خلصت ملخص الـ AVL Trees أخيراً! بالتوفيق لكل دفعة تالتة في الميدتيرم 📚✨",
           en: "Finally finished the AVL Trees summary! Good luck juniors on midterms 📚✨"
         },
+        allowRepost: true,
+        repostedFrom: null,
+        reactions: { "👍": 4, "❤️": 3, "🔥": 2 },
+        myReaction: null,
+        comments: [
+          {
+            id: 1,
+            author: { ar: "يوسف خالد", en: "Youssef Khaled" },
+            text: { ar: "تسلم إيدك يا مريم، ملخص ممتاز 👏", en: "Awesome summary Mariam 👏" },
+            time: { ar: "منذ 10 دقائق", en: "10m ago" }
+          }
+        ],
         viewed: false
       },
       {
@@ -632,6 +644,11 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "تجربة معمل الـ Embedded Systems النهارده بالـ ESP32 شغالة 100% ⚡🔧",
           en: "Today's Embedded Systems lab demo with ESP32 is working 100% ⚡🔧"
         },
+        allowRepost: false,
+        repostedFrom: null,
+        reactions: { "🔥": 5, "💡": 2 },
+        myReaction: null,
+        comments: [],
         viewed: false
       },
       {
@@ -648,6 +665,11 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "قهوة الصباح في المكتبة المركزية قبل محاضرة الساعة 10 ☕📖",
           en: "Morning coffee at the Central Library before the 10 AM lecture ☕📖"
         },
+        allowRepost: true,
+        repostedFrom: null,
+        reactions: { "❤️": 6 },
+        myReaction: null,
+        comments: [],
         viewed: true
       }
     ],

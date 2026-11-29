@@ -103,11 +103,78 @@ window.StudentHub.Services.Feed = (() => {
       const fd = new FormData();
       fd.append("caption", storyObj.caption?.ar || "");
       fd.append("bg", storyObj.bg || "");
+      fd.append("allow_repost", String(storyObj.allowRepost !== false));
       if (mediaFile) fd.append("media", mediaFile);
       return http().upload("/stories", fd);
     }
     store().data.stories.unshift(storyObj);
     return { ok: true, story: storyObj };
+  }
+
+  async function reactToStory(idx, emoji) {
+    const story = store().data.stories[idx];
+    if (!story) return null;
+    if (!cfg().USE_MOCK_API) {
+      await http().post(`/stories/${story.story_id}/react`, { emoji });
+    }
+    story.reactions = story.reactions || {};
+    const prev = story.myReaction;
+    if (prev && story.reactions[prev]) {
+      story.reactions[prev] = Math.max(0, story.reactions[prev] - 1);
+      if (story.reactions[prev] === 0) delete story.reactions[prev];
+    }
+    if (prev === emoji) {
+      story.myReaction = null;
+    } else {
+      story.myReaction = emoji;
+      story.reactions[emoji] = (story.reactions[emoji] || 0) + 1;
+    }
+    return story;
+  }
+
+  async function addStoryComment(idx, commentObj) {
+    const story = store().data.stories[idx];
+    if (!story) return null;
+    if (!cfg().USE_MOCK_API) {
+      await http().post(`/stories/${story.story_id}/comments`, { text: commentObj.text?.ar || "" });
+    }
+    story.comments = story.comments || [];
+    story.comments.push(commentObj);
+    return story;
+  }
+
+  async function repostStory(idx) {
+    const orig = store().data.stories[idx];
+    if (!orig || orig.allowRepost === false) return null;
+    const u = store().data.currentUser;
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const newStory = {
+      story_id: Date.now(),
+      user_id: u.user_id,
+      author: u.full_name,
+      initials: u.initials,
+      avatarColor: u.avatarColor,
+      mediaUrl: orig.mediaUrl || null,
+      mediaType: orig.mediaType || "text",
+      caption: orig.caption,
+      videoCaption: orig.videoCaption || null,
+      bg: orig.bg,
+      allowRepost: true,
+      repostedFrom: {
+        user_id: orig.user_id,
+        author: orig.author
+      },
+      reactions: {},
+      myReaction: null,
+      comments: [],
+      createdAt: { ar: nowTime, en: nowTime },
+      viewed: false
+    };
+    if (!cfg().USE_MOCK_API) {
+      await http().post(`/stories/${orig.story_id}/repost`);
+    }
+    store().data.stories.unshift(newStory);
+    return newStory;
   }
 
   async function deleteStory(idx) {
@@ -128,6 +195,9 @@ window.StudentHub.Services.Feed = (() => {
     toggleCommentLike,
     reportPost,
     createStory,
+    reactToStory,
+    addStoryComment,
+    repostStory,
     deleteStory
   };
 })();

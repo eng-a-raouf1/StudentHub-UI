@@ -1218,8 +1218,20 @@
           <div class="modal-body">
             <div class="mb-3">
               <label class="form-label small fw-semibold" data-i18n="storyMediaLabel">صورة أو فيديو للستوري (اختياري)</label>
-              <input type="file" id="story-media-input" class="form-control form-control-sm" accept="image/*,video/*" />
+              <input type="file" id="story-media-input" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg" />
               <div id="story-media-preview" class="mt-2 d-none text-center rounded-3 border p-2 bg-body-tertiary"></div>
+            </div>
+            <div id="story-video-caption-wrap" class="mb-3 d-none">
+              <label for="story-video-caption-input" class="form-label small fw-semibold" data-i18n="storyVideoCaptionLabel">
+                كابشن / تعليق للفيديو (اختياري)
+              </label>
+              <input
+                type="text"
+                id="story-video-caption-input"
+                class="form-control form-control-sm"
+                data-i18n-placeholder="storyVideoCaptionPlaceholder"
+                placeholder="اكتب وصفاً أو تعليقاً يظهر أثناء تشغيل الفيديو..."
+              />
             </div>
             <div class="mb-3">
               <label for="story-caption-input" class="form-label small fw-semibold" data-i18n="storyCaptionLabel">نص الستوري / تعليق</label>
@@ -1231,13 +1243,24 @@
                 placeholder="شارك لحظة من يومك الجامعي، ملخص سريع، أو تذكير محاضرة..."
               ></textarea>
             </div>
-            <div>
+            <div class="mb-3">
               <label class="form-label small fw-semibold" data-i18n="storyBgLabel">خلفية الستوري النصية</label>
               <div class="d-flex gap-2" id="story-bg-picker">
                 <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#233c4d,#3d6884)" style="background:linear-gradient(135deg,#233c4d,#3d6884)"></button>
                 <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#9e6b10,#e5b342)" style="background:linear-gradient(135deg,#9e6b10,#e5b342)"></button>
                 <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#1f3646,#d49b2b)" style="background:linear-gradient(135deg,#1f3646,#d49b2b)"></button>
                 <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#5b21b6,#9d174d)" style="background:linear-gradient(135deg,#5b21b6,#9d174d)"></button>
+              </div>
+            </div>
+            <div class="p-2 px-3 rounded-3 border bg-body-tertiary">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="story-allow-repost-check" checked />
+                <label class="form-check-label small fw-semibold" for="story-allow-repost-check" data-i18n="storyAllowRepostLabel">
+                  السماح بإعادة النشر (Allow Repost)
+                </label>
+                <div class="x-small text-body-secondary" data-i18n="storyAllowRepostHint">
+                  تمكين الأصدقاء من إعادة مشاركة هذه الحالة في يومياتهم مع الإشارة إليك.
+                </div>
               </div>
             </div>
           </div>
@@ -1256,7 +1279,7 @@
   <!-- 6. Story Viewer Modal -->
   <div class="modal fade" id="storyViewerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content overflow-hidden border-0 bg-dark text-white">
+      <div class="modal-content sh-story-viewer-modal overflow-hidden">
         <div id="story-viewer-body"></div>
       </div>
     </div>

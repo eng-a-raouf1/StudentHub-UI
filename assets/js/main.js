@@ -908,13 +908,38 @@
 
       const storyReactBtn = e.target.closest("[data-story-react]");
       if (storyReactBtn) {
-        animatePop(storyReactBtn);
-        showToast(`${storyReactBtn.dataset.storyReact} ${t("storyQuickReactToast")}`, "primary");
+        const em = storyReactBtn.dataset.storyReact;
+        await Services.Feed.reactToStory(s.activeStoryIndex, em);
+        Modules.Stories.refreshCurrentStoryUI();
+        animatePop(document.querySelector(`[data-story-react="${em}"]`));
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-story-pause]")) {
+        Modules.Stories.toggleManualPause();
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-story-chat-reply]")) {
+        Modules.Stories.toggleReplyBar();
+        return;
+      }
+
+      const repostStoryBtn = e.target.closest("[data-repost-story]");
+      if (repostStoryBtn) {
+        const idx = Number(repostStoryBtn.dataset.repostStory);
+        const reposted = await Services.Feed.repostStory(idx);
+        if (reposted) {
+          Modules.Stories.renderStoriesStrip();
+          showToast(t("toastStoryReposted"), "success");
+          Modules.Stories.openStoryViewer(0);
+        }
         return;
       }
 
       const delStoryBtn = e.target.closest("[data-delete-story]");
       if (delStoryBtn) {
+        Modules.Stories.stopStoryTimer();
         await Services.Feed.deleteStory(Number(delStoryBtn.dataset.deleteStory));
         bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
         Modules.Stories.renderStoriesStrip();
@@ -1227,21 +1252,28 @@
       if (e.target.id === "story-media-input") {
         const file = e.target.files?.[0];
         const preview = document.getElementById("story-media-preview");
-        if (!file || !preview) return;
+        const videoCapWrap = document.getElementById("story-video-caption-wrap");
+        if (!file || !preview) {
+          videoCapWrap?.classList.add("d-none");
+          return;
+        }
         const check = validateUploadFile(file, "media");
         if (!check.ok) {
           showToast(t(check.errorKey), "warning");
           e.target.value = "";
           preview.innerHTML = "";
           preview.classList.add("d-none");
+          videoCapWrap?.classList.add("d-none");
           return;
         }
         preview.classList.remove("d-none");
         if (file.type.startsWith("video/")) {
+          videoCapWrap?.classList.remove("d-none");
           preview.innerHTML = `<video src="${escapeHtml(
             URL.createObjectURL(file)
           )}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
         } else {
+          videoCapWrap?.classList.add("d-none");
           readImageFileAsDataUrl(file, (dataUrl) => {
             preview.innerHTML = `<img src="${escapeHtml(
               dataUrl
@@ -1366,6 +1398,67 @@
         s.openCommentPostIds.add(pid);
         renderAll();
         showToast(t("toastCommentAdded"), "success");
+        return;
+      }
+
+      if (e.target.id === "story-comment-form") {
+        e.preventDefault();
+        const idx = Number(e.target.dataset.storyCommentIdx ?? s.activeStoryIndex);
+        const inp = document.getElementById("story-comment-input");
+        const val = sanitizeText(inp?.value, 500);
+        if (!val) {
+          setFieldInvalid(inp, t("errRequiredField"));
+          return;
+        }
+        const u = s.data.currentUser;
+        await Services.Feed.addStoryComment(idx, {
+          id: Date.now(),
+          author: u.full_name,
+          text: { ar: val, en: val },
+          time: { ar: "الآن", en: "Just now" }
+        });
+        Modules.Stories.refreshCurrentStoryUI();
+        showToast(t("toastStoryCommentAdded"), "success");
+        return;
+      }
+
+      if (e.target.id === "story-chat-reply-form") {
+        e.preventDefault();
+        const idx = Number(e.target.dataset.storyReplyIdx ?? s.activeStoryIndex);
+        const story = (s.data.stories || [])[idx];
+        const inp = document.getElementById("story-chat-reply-input");
+        const val = sanitizeText(inp?.value, 1500);
+        if (!val || !story) {
+          setFieldInvalid(inp, t("errRequiredField"));
+          return;
+        }
+        const peerId = story.user_id;
+        let peerObj = s.data.friends.find((f) => f.user_id === peerId);
+        if (!peerObj) {
+          peerObj = {
+            user_id: peerId,
+            name: story.author,
+            initials: story.initials || { ar: "ط", en: "S" },
+            avatarColor: story.avatarColor || "#2e4e63",
+            faculty: { ar: "زميل جامعي", en: "Campus Classmate" },
+            online: true
+          };
+          s.data.friends.unshift(peerObj);
+          if (!s.data.conversations[peerId]) s.data.conversations[peerId] = [];
+        }
+
+        const capTxt = loc(story.videoCaption) || loc(story.caption) || t("videoClipLabel");
+        Modules.Messenger.sendChatMessage(peerId, val, null, {
+          extraProps: {
+            storyReply: {
+              author: story.author,
+              caption: { ar: capTxt.slice(0, 90), en: capTxt.slice(0, 90) }
+            }
+          }
+        });
+        bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+        Modules.Messenger.openFloatingChat(peerId, router.switchStudentTab);
+        showToast(t("toastStoryReplySent"), "success");
         return;
       }
 
@@ -1833,12 +1926,14 @@
     document.getElementById("add-story-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const mediaInput = document.getElementById("story-media-input");
-      const caption = document.getElementById("story-caption-input")?.value.trim() || "";
+      const caption = sanitizeText(document.getElementById("story-caption-input")?.value, 500);
+      const videoCaption = sanitizeText(document.getElementById("story-video-caption-input")?.value, 300);
+      const allowRepost = document.getElementById("story-allow-repost-check")?.checked ?? true;
       const activeSwatch = document.querySelector(".sh-story-swatch.active");
       const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#233c4d,#3d6884)";
       const file = mediaInput?.files?.[0];
 
-      if (!file && !caption) {
+      if (!file && !caption && !videoCaption) {
         showToast(t("storyEmptyErr"), "warning");
         return;
       }
@@ -1846,6 +1941,7 @@
       const finalize = async (mediaUrl, mediaType) => {
         const u = s.data.currentUser;
         const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const finalCap = mediaType === "video" ? videoCaption || caption : caption || videoCaption;
         await Services.Feed.createStory(
           {
             story_id: Date.now(),
@@ -1855,7 +1951,13 @@
             avatarColor: u.avatarColor,
             mediaUrl: mediaUrl || null,
             mediaType: mediaType || null,
-            caption: { ar: caption, en: caption },
+            caption: { ar: finalCap, en: finalCap },
+            videoCaption: mediaType === "video" && videoCaption ? { ar: videoCaption, en: videoCaption } : null,
+            allowRepost,
+            repostedFrom: null,
+            reactions: {},
+            myReaction: null,
+            comments: [],
             bg,
             createdAt: { ar: nowTime, en: nowTime },
             viewed: false
@@ -1864,6 +1966,9 @@
         );
         bootstrap.Modal.getInstance(document.getElementById("addStoryModal"))?.hide();
         e.target.reset();
+        const allowChk = document.getElementById("story-allow-repost-check");
+        if (allowChk) allowChk.checked = true;
+        document.getElementById("story-video-caption-wrap")?.classList.add("d-none");
         const preview = document.getElementById("story-media-preview");
         if (preview) {
           preview.innerHTML = "";

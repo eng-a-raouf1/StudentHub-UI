@@ -426,7 +426,27 @@ window.StudentHub.I18n = {
     emojiCatHands: "أيدي وإشارات",
     emojiCatStudy: "دراسة وتعليم",
     emojiCatHearts: "قلوب ورموز",
-    emojiCatEvents: "احتفالات وأنشطة"
+    emojiCatEvents: "احتفالات وأنشطة",
+    // Enhanced Stories Viewer & Creator
+    storyVideoCaptionLabel: "كابشن / تعليق للفيديو (اختياري)",
+    storyVideoCaptionPlaceholder: "اكتب وصفاً أو تعليقاً يظهر أثناء تشغيل الفيديو...",
+    storyAllowRepostLabel: "السماح بإعادة النشر (Allow Repost)",
+    storyAllowRepostHint: "تمكين الأصدقاء من إعادة مشاركة هذه الحالة في يومياتهم مع الإشارة إليك.",
+    storyRepostBtn: "إعادة نشر",
+    storyRepostDisabledLabel: "إعادة النشر غير متاحة",
+    storyRepostedFrom: "مُعاد نشرها من:",
+    toastStoryReposted: "تمت إعادة نشر الحالة إلى يومياتك بنجاح!",
+    storyReplyChatBtn: "رد في الشات",
+    storyReplyChatPlaceholder: "اكتب رداً يرسل مباشرة إلى محادثة صاحب الحالة...",
+    toastStoryReplySent: "تم إرسال ردك على الحالة في الشات!",
+    storyAddCommentPlaceholder: "أضف تعليقاً على الحالة...",
+    toastStoryCommentAdded: "تمت إضافة تعليقك على الحالة.",
+    storyPauseTitle: "إيقاف مؤقت",
+    storyPlayTitle: "استئناف",
+    storyPreviousTitle: "الحالة السابقة",
+    storyNextTitle: "الحالة التالية",
+    storyReplyTag: "رد على الستوري:",
+    repostedBadge: "مُعاد نشرها"
   },
   en: {
     pageTitle: "StudentHub | University Academic Social Network",
@@ -850,6 +870,26 @@ window.StudentHub.I18n = {
     emojiCatHands: "Hands & Gestures",
     emojiCatStudy: "Study & Campus",
     emojiCatHearts: "Hearts & Symbols",
-    emojiCatEvents: "Events & Activities"
+    emojiCatEvents: "Events & Activities",
+    // Enhanced Stories Viewer & Creator
+    storyVideoCaptionLabel: "Video Caption / Note (optional)",
+    storyVideoCaptionPlaceholder: "Write a caption shown during video playback...",
+    storyAllowRepostLabel: "Allow Repost",
+    storyAllowRepostHint: "Allow classmates to repost this story to their feed crediting you.",
+    storyRepostBtn: "Repost",
+    storyRepostDisabledLabel: "Repost disabled",
+    storyRepostedFrom: "Reposted from:",
+    toastStoryReposted: "Story reposted to your stories strip!",
+    storyReplyChatBtn: "Reply in Chat",
+    storyReplyChatPlaceholder: "Write a message sent directly to their chat...",
+    toastStoryReplySent: "Sent your story reply in chat!",
+    storyAddCommentPlaceholder: "Add a comment to this story...",
+    toastStoryCommentAdded: "Added your comment to the story.",
+    storyPauseTitle: "Pause",
+    storyPlayTitle: "Resume",
+    storyPreviousTitle: "Previous Story",
+    storyNextTitle: "Next Story",
+    storyReplyTag: "Story Reply:",
+    repostedBadge: "Reposted"
   }
 };

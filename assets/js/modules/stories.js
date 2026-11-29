@@ -1,5 +1,8 @@
 /* =========================================================
    Campus Stories Strip & Viewer Module
+   Supports Auto-Timed Progress, Hold/Input Pause, Tap Halves,
+   Centered Prev/Next Arrows, Reactions, Comments, Reply in Chat,
+   Repost Permission, Video Captions, & Light/Dark Contrast
    ========================================================= */
 
 window.StudentHub = window.StudentHub || {};
@@ -10,6 +13,108 @@ window.StudentHub.Modules.Stories = (() => {
 
   const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
+
+  const STORY_DURATION_MS = 5500;
+  let timerInterval = null;
+  let elapsedMs = 0;
+  let totalDurationMs = STORY_DURATION_MS;
+  let isManualPaused = false;
+  let isHoldPaused = false;
+  let isInputPaused = false;
+  let isReplyOpen = false;
+  let holdStartedAt = 0;
+
+  function stopStoryTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function updatePauseButtonUI() {
+    const btn = document.getElementById("story-pause-toggle-btn");
+    if (!btn) return;
+    const paused = isManualPaused || isHoldPaused || isInputPaused;
+    const icon = btn.querySelector("i");
+    if (icon) icon.className = `bi ${paused ? "bi-play-fill" : "bi-pause-fill"}`;
+    btn.title = paused ? t("storyPlayTitle") : t("storyPauseTitle");
+  }
+
+  function setInputPaused(paused) {
+    isInputPaused = paused;
+    updatePauseButtonUI();
+    const vid = document.getElementById("story-active-video");
+    if (vid) {
+      if (paused) vid.pause();
+      else if (!isManualPaused && !isHoldPaused) vid.play().catch(() => {});
+    }
+  }
+
+  function toggleManualPause() {
+    isManualPaused = !isManualPaused;
+    updatePauseButtonUI();
+    const vid = document.getElementById("story-active-video");
+    if (vid) {
+      if (isManualPaused) vid.pause();
+      else vid.play().catch(() => {});
+    }
+  }
+
+  function toggleReplyBar() {
+    isReplyOpen = !isReplyOpen;
+    const form = document.getElementById("story-chat-reply-form");
+    if (form) {
+      form.classList.toggle("d-none", !isReplyOpen);
+      if (isReplyOpen) {
+        setInputPaused(true);
+        document.getElementById("story-chat-reply-input")?.focus();
+      } else {
+        setInputPaused(false);
+      }
+    }
+  }
+
+  function startStoryTimer(idx, isVideo) {
+    stopStoryTimer();
+    elapsedMs = 0;
+    totalDurationMs = isVideo ? 14000 : STORY_DURATION_MS;
+    const stories = store().data.stories || [];
+    const fillEl = document.getElementById(`story-prog-fill-${idx}`);
+
+    const advanceNext = () => {
+      stopStoryTimer();
+      if (idx + 1 < stories.length) {
+        openStoryViewer(idx + 1);
+      } else {
+        bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+      }
+    };
+
+    const videoEl = document.getElementById("story-active-video");
+    if (isVideo && videoEl) {
+      videoEl.addEventListener("loadedmetadata", () => {
+        if (videoEl.duration && isFinite(videoEl.duration)) {
+          totalDurationMs = Math.max(3000, Math.round(videoEl.duration * 1000));
+        }
+      });
+      videoEl.addEventListener("ended", advanceNext);
+    }
+
+    timerInterval = setInterval(() => {
+      if (isManualPaused || isHoldPaused || isInputPaused) return;
+      if (isVideo && videoEl && !videoEl.paused && videoEl.duration && isFinite(videoEl.duration)) {
+        elapsedMs = videoEl.currentTime * 1000;
+        totalDurationMs = Math.max(3000, videoEl.duration * 1000);
+      } else {
+        elapsedMs += 60;
+      }
+      const pct = Math.min(100, (elapsedMs / totalDurationMs) * 100);
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (elapsedMs >= totalDurationMs) {
+        advanceNext();
+      }
+    }, 60);
+  }
 
   function renderStoriesStrip() {
     const card = document.getElementById("stories-strip-card");
@@ -41,7 +146,7 @@ window.StudentHub.Modules.Stories = (() => {
         const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
         const color = sanitizeColor(isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63"));
         const avatarUrl = isMe ? mySafeAvatar : "";
-        const captionTxt = loc(s.caption);
+        const captionTxt = loc(s.caption) || loc(s.videoCaption) || "";
         const safeStoryMedia = sanitizeUrl(s.mediaUrl);
 
         const bgStyle =
@@ -52,12 +157,21 @@ window.StudentHub.Modules.Stories = (() => {
         return `
         <div class="sh-story-card" data-open-story="${idx}" role="button">
           <div class="sh-story-card-bg" style="${bgStyle}">
-            <div class="sh-story-card-avatar ${s.viewed ? "viewed" : ""}" style="${
-              avatarUrl
-                ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
-                : `background:${color}`
-            }">
-              ${avatarUrl ? "" : escapeHtml(initials)}
+            <div class="d-flex align-items-center justify-content-between position-relative" style="z-index:2">
+              <div class="sh-story-card-avatar ${s.viewed ? "viewed" : ""}" style="${
+                avatarUrl
+                  ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
+                  : `background:${color}`
+              }">
+                ${avatarUrl ? "" : escapeHtml(initials)}
+              </div>
+              ${
+                s.mediaType === "video"
+                  ? `<span class="badge bg-dark bg-opacity-75 text-white x-small"><i class="bi bi-play-fill"></i></span>`
+                  : s.repostedFrom
+                  ? `<span class="badge bg-dark bg-opacity-75 text-warning x-small"><i class="bi bi-repeat"></i></span>`
+                  : ""
+              }
             </div>
             ${
               !s.mediaUrl && captionTxt
@@ -73,6 +187,258 @@ window.StudentHub.Modules.Stories = (() => {
     card.innerHTML = `<div class="sh-stories-scroll">${addCard}${storyCards}</div>`;
   }
 
+  function renderStoryBodyOnly(idx) {
+    const sState = store();
+    const stories = sState.data.stories || [];
+    const s = stories[idx];
+    if (!s) return;
+
+    const u = sState.data.currentUser;
+    const isMe = s.user_id === u.user_id;
+    const isDark = sState.theme === "dark";
+    const peer = sState.data.friends.find((f) => f.user_id === s.user_id);
+    const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
+    const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
+    const color = sanitizeColor(isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63"));
+    const avatarUrl = isMe ? sanitizeUrl(u.profile_picture) : "";
+    const captionTxt = loc(s.videoCaption) || loc(s.caption) || "";
+    const timeTxt = loc(s.createdAt) || loc(s.time) || "";
+    const isRtl = sState.lang === "ar";
+    const safeMediaUrl = sanitizeUrl(s.mediaUrl);
+
+    const progressBars = stories
+      .map((_, i) => {
+        const cls = i < idx ? "done" : i === idx ? "active" : "";
+        const fillW = i < idx ? "100%" : i === idx ? `${Math.min(100, (elapsedMs / totalDurationMs) * 100)}%` : "0%";
+        return `
+        <div class="sh-story-progress-seg ${cls}">
+          <div class="sh-story-progress-fill" id="story-prog-fill-${i}" style="width:${fillW}"></div>
+        </div>`;
+      })
+      .join("");
+
+    const mediaHtml = safeMediaUrl
+      ? s.mediaType === "video"
+        ? `<video id="story-active-video" src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted playsinline></video>`
+        : `<img src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" loading="lazy" decoding="async" alt="story" />`
+      : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 px-5 text-white fs-5 fw-bold text-center" style="background:${escapeHtml(
+          sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)")
+        )}">
+           ${escapeHtml(captionTxt)}
+         </div>`;
+
+    const videoCaptionBar =
+      safeMediaUrl && captionTxt
+        ? `<div class="sh-story-video-caption-bar">${escapeHtml(captionTxt)}</div>`
+        : "";
+
+    const navArrowsHtml = `
+      <button
+        type="button"
+        class="sh-story-nav-arrow prev"
+        data-story-nav="-1"
+        ${idx === 0 ? "disabled" : ""}
+        title="${escapeHtml(t("storyPreviousTitle"))}"
+      >
+        <i class="bi bi-chevron-${isRtl ? "right" : "left"} fs-5"></i>
+      </button>
+      <button
+        type="button"
+        class="sh-story-nav-arrow next"
+        data-story-nav="1"
+        ${idx === stories.length - 1 ? "disabled" : ""}
+        title="${escapeHtml(t("storyNextTitle"))}"
+      >
+        <i class="bi bi-chevron-${isRtl ? "left" : "right"} fs-5"></i>
+      </button>`;
+
+    const tapVideoCls = s.mediaType === "video" ? "sh-story-tap-video" : "";
+    const tapZonesHtml = `<div class="sh-story-tap-zone sh-story-tap-prev ${tapVideoCls}" data-story-tap="-1"></div>
+                          <div class="sh-story-tap-zone sh-story-tap-next ${tapVideoCls}" data-story-tap="1"></div>`;
+
+    const repostedTagHtml = s.repostedFrom
+      ? `<div class="x-small text-primary fw-semibold mt-1">
+           <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostedFrom"))} ${escapeHtml(
+          loc(s.repostedFrom.author)
+        )}
+         </div>`
+      : "";
+
+    const deleteBtn = isMe
+      ? `<button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-delete-story="${idx}" title="${escapeHtml(
+          t("deleteStoryBtn")
+        )}">
+           <i class="bi bi-trash-fill"></i>
+         </button>`
+      : "";
+
+    const pauseBtn = `
+      <button type="button" id="story-pause-toggle-btn" class="btn btn-sm btn-outline-secondary py-1 px-2" data-toggle-story-pause="1" title="${escapeHtml(
+        isManualPaused ? t("storyPlayTitle") : t("storyPauseTitle")
+      )}">
+        <i class="bi ${isManualPaused ? "bi-play-fill" : "bi-pause-fill"}"></i>
+      </button>`;
+
+    const reactionsMap = s.reactions || {};
+    const reactionButtonsHtml = ["👍", "❤️", "🔥", "💡", "👏"]
+      .map((em) => {
+        const count = reactionsMap[em] || 0;
+        const active = s.myReaction === em;
+        return `
+          <button
+            type="button"
+            class="btn btn-sm ${
+              active ? "btn-primary" : "btn-outline-secondary"
+            } rounded-pill px-2 py-0 d-inline-flex align-items-center gap-1"
+            data-story-react="${em}"
+          >
+            <span>${em}</span>
+            ${count > 0 ? `<span class="x-small fw-bold">${count}</span>` : ""}
+          </button>`;
+      })
+      .join("");
+
+    const canRepost = !isMe && s.allowRepost !== false;
+    const repostControlHtml = isMe
+      ? ""
+      : canRepost
+      ? `<button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold" data-repost-story="${idx}">
+           <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostBtn"))}
+         </button>`
+      : `<button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 opacity-75" disabled title="${escapeHtml(
+          t("storyRepostDisabledLabel")
+        )}">
+           <i class="bi bi-lock-fill me-1"></i>${escapeHtml(t("storyRepostDisabledLabel"))}
+         </button>`;
+
+    const replyChatBtnHtml = !isMe
+      ? `<button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold" data-toggle-story-chat-reply="1">
+           <i class="bi bi-chat-dots-fill me-1"></i>${escapeHtml(t("storyReplyChatBtn"))}
+         </button>`
+      : "";
+
+    const comments = s.comments || [];
+    const commentsHtml = comments.length
+      ? `<div class="sh-story-comments-scroll d-flex flex-column gap-1 mb-2 px-1">
+           ${comments
+             .map(
+               (c) => `
+             <div class="p-2 rounded-3 bg-body-tertiary border x-small">
+               <span class="fw-bold">${escapeHtml(loc(c.author))}</span>
+               <span class="mx-1 opacity-75">•</span>
+               <span>${escapeHtml(loc(c.text))}</span>
+             </div>`
+             )
+             .join("")}
+         </div>`
+      : "";
+
+    document.getElementById("story-viewer-body").innerHTML = `
+      <div class="sh-story-viewer-header border-bottom">
+        <div class="sh-story-progress-row">${progressBars}</div>
+        <div class="px-3 py-2 d-flex align-items-center gap-2">
+          <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${
+            avatarUrl
+              ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
+              : `background:${color}`
+          }">
+            ${avatarUrl ? "" : escapeHtml(initials)}
+          </div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-bold small text-truncate">${escapeHtml(name)}</div>
+            <div class="x-small text-body-secondary">${escapeHtml(timeTxt)} • ${idx + 1}/${stories.length}</div>
+            ${repostedTagHtml}
+          </div>
+          <div class="d-flex align-items-center gap-1 flex-shrink-0">
+            ${pauseBtn}
+            ${deleteBtn}
+            <button type="button" class="btn-close ${isDark ? "btn-close-white" : ""}" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sh-story-stage-wrap" id="story-stage-hold-zone">
+        ${tapZonesHtml}
+        ${navArrowsHtml}
+        ${mediaHtml}
+        ${videoCaptionBar}
+      </div>
+
+      <div class="sh-story-viewer-footer p-3 border-top">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div class="d-flex flex-wrap gap-1">${reactionButtonsHtml}</div>
+          <div class="d-flex flex-wrap gap-1">
+            ${repostControlHtml}
+            ${replyChatBtnHtml}
+          </div>
+        </div>
+
+        <form id="story-chat-reply-form" class="mb-2 ${isReplyOpen ? "" : "d-none"}" data-story-reply-idx="${idx}">
+          <div id="story-chat-reply-wrap" class="input-group input-group-sm">
+            <input
+              type="text"
+              id="story-chat-reply-input"
+              class="form-control"
+              placeholder="${escapeHtml(t("storyReplyChatPlaceholder"))}"
+              required
+            />
+            <button type="submit" class="btn btn-primary fw-semibold">
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+        </form>
+
+        ${commentsHtml}
+
+        <form id="story-comment-form" class="d-flex gap-2" data-story-comment-idx="${idx}">
+          <input
+            type="text"
+            id="story-comment-input"
+            class="form-control form-control-sm rounded-pill px-3"
+            placeholder="${escapeHtml(t("storyAddCommentPlaceholder"))}"
+            required
+          />
+          <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold flex-shrink-0">
+            ${escapeHtml(t("sendCommentBtn"))}
+          </button>
+        </form>
+      </div>`;
+
+    const stage = document.getElementById("story-stage-hold-zone");
+    if (stage) {
+      const startHold = (ev) => {
+        if (ev.target.closest("button, video")) return;
+        holdStartedAt = Date.now();
+        isHoldPaused = true;
+        updatePauseButtonUI();
+      };
+      const endHold = (ev) => {
+        if (!isHoldPaused) return;
+        const heldDuration = Date.now() - holdStartedAt;
+        isHoldPaused = false;
+        updatePauseButtonUI();
+        const zone = ev.target.closest("[data-story-tap]");
+        if (zone && heldDuration < 260) {
+          const delta = Number(zone.dataset.storyTap);
+          const next = idx + delta;
+          if (next >= 0 && next < stories.length) {
+            openStoryViewer(next);
+          } else if (next >= stories.length) {
+            bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+          }
+        }
+      };
+      stage.addEventListener("pointerdown", startHold);
+      stage.addEventListener("pointerup", endHold);
+      stage.addEventListener("pointerleave", () => {
+        if (isHoldPaused) {
+          isHoldPaused = false;
+          updatePauseButtonUI();
+        }
+      });
+    }
+  }
+
   function openStoryViewer(storyIdx) {
     const sState = store();
     const stories = sState.data.stories || [];
@@ -80,88 +446,56 @@ window.StudentHub.Modules.Stories = (() => {
     const idx = Math.max(0, Math.min(storyIdx, stories.length - 1));
     sState.activeStoryIndex = idx;
 
+    isManualPaused = false;
+    isHoldPaused = false;
+    isInputPaused = false;
+    isReplyOpen = false;
+
     const s = stories[idx];
-    const u = sState.data.currentUser;
-    const isMe = s.user_id === u.user_id;
-    const peer = sState.data.friends.find((f) => f.user_id === s.user_id);
-    const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
-    const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
-    const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63");
-    const avatarUrl = isMe ? u.profile_picture : "";
-    const captionTxt = loc(s.caption);
-    const timeTxt = loc(s.createdAt) || loc(s.time) || "";
-
-    const progressBars = stories
-      .map((_, i) => `<div class="sh-story-progress-seg ${i <= idx ? "active" : ""}"></div>`)
-      .join("");
-
-    const safeMediaUrl = sanitizeUrl(s.mediaUrl);
-    const mediaHtml = safeMediaUrl
-      ? s.mediaType === "video"
-        ? `<video src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted></video>`
-        : `<img src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" loading="lazy" decoding="async" alt="story" />`
-      : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(
-          sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)")
-        )}">
-           ${escapeHtml(captionTxt)}
-         </div>`;
-
-    const captionHtml =
-      safeMediaUrl && captionTxt
-        ? `<div class="p-3 pb-2 small text-white opacity-90 text-center">${escapeHtml(captionTxt)}</div>`
-        : "";
-
-    const deleteBtn = isMe
-      ? `<button type="button" class="btn btn-sm btn-danger" data-delete-story="${idx}">
-           <i class="bi bi-trash-fill me-1"></i>${escapeHtml(t("deleteStoryBtn"))}
-         </button>`
-      : "";
-
-    const prevNext = `
-      <div class="d-flex align-items-center justify-content-between px-3 py-2">
-        <button type="button" class="btn btn-sm btn-outline-light" data-story-nav="-1" ${idx === 0 ? "disabled" : ""}>
-          <i class="bi bi-chevron-${sState.lang === "ar" ? "right" : "left"}"></i>
-        </button>
-        <div class="d-flex gap-1">
-          ${["👍", "❤️", "🔥", "💡", "👏"]
-            .map(
-              (em) =>
-                `<button type="button" class="btn btn-sm btn-outline-light rounded-circle p-0" style="width:32px;height:32px" data-story-react="${em}">${em}</button>`
-            )
-            .join("")}
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-light" data-story-nav="1" ${
-          idx === stories.length - 1 ? "disabled" : ""
-        }>
-          <i class="bi bi-chevron-${sState.lang === "ar" ? "left" : "right"}"></i>
-        </button>
-      </div>`;
-
-    document.getElementById("story-viewer-body").innerHTML = `
-      <div class="sh-story-progress-row">${progressBars}</div>
-      <div class="p-3 pt-2 d-flex align-items-center gap-2 border-bottom border-white border-opacity-10">
-        <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${
-          avatarUrl
-            ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
-            : `background:${color}`
-        }">
-          ${avatarUrl ? "" : escapeHtml(initials)}
-        </div>
-        <div class="flex-grow-1">
-          <div class="fw-bold small">${escapeHtml(name)}</div>
-          <div class="x-small opacity-75">${escapeHtml(timeTxt)} • ${idx + 1}/${stories.length}</div>
-        </div>
-        ${deleteBtn}
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      ${mediaHtml}
-      ${captionHtml}
-      ${prevNext}`;
-
     s.viewed = true;
     renderStoriesStrip();
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("storyViewerModal")).show();
+    elapsedMs = 0;
+    totalDurationMs = s.mediaType === "video" ? 14000 : STORY_DURATION_MS;
+    renderStoryBodyOnly(idx);
+
+    const modalEl = document.getElementById("storyViewerModal");
+    if (modalEl && !modalEl.dataset.shBoundHidden) {
+      modalEl.dataset.shBoundHidden = "1";
+      modalEl.addEventListener("hidden.bs.modal", () => {
+        stopStoryTimer();
+        isManualPaused = false;
+        isHoldPaused = false;
+        isInputPaused = false;
+      });
+      modalEl.addEventListener("focusin", (e) => {
+        if (e.target.matches("input, textarea")) setInputPaused(true);
+      });
+      modalEl.addEventListener("focusout", (e) => {
+        if (e.target.matches("input, textarea")) {
+          setTimeout(() => {
+            if (!modalEl.contains(document.activeElement) || !document.activeElement.matches("input, textarea")) {
+              setInputPaused(false);
+            }
+          }, 120);
+        }
+      });
+    }
+
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    startStoryTimer(idx, s.mediaType === "video");
   }
 
-  return { renderStoriesStrip, openStoryViewer };
+  function refreshCurrentStoryUI() {
+    const idx = store().activeStoryIndex;
+    renderStoryBodyOnly(idx);
+  }
+
+  return {
+    renderStoriesStrip,
+    openStoryViewer,
+    refreshCurrentStoryUI,
+    toggleManualPause,
+    toggleReplyBar,
+    stopStoryTimer
+  };
 })();
