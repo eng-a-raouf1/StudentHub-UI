@@ -51,21 +51,21 @@
       <!-- Unified Student Navigation Bar (All Screens; Icons-only on Mobile) -->
       <div class="mb-3" id="student-tabs-bar">
         <div class="card sh-card p-1 sh-fb-tabs-card">
-          <div class="nav nav-pills nav-fill gap-1 sh-fb-tabs" id="mobile-student-tabs">
-            <button type="button" class="nav-link active py-2 px-2 small fw-semibold" data-student-tab="feed" data-i18n-title="tabFeed" title="الرئيسية">
+          <div class="nav nav-pills nav-fill gap-1 sh-fb-tabs" id="mobile-student-tabs" role="tablist" aria-label="أقسام الموقع">
+            <button type="button" class="nav-link active py-2 px-2 small fw-semibold" role="tab" aria-selected="true" data-student-tab="feed" data-i18n-title="tabFeed" title="الرئيسية">
               <i class="bi bi-house-door-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabFeed">الرئيسية</span>
             </button>
-            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="groups" data-i18n-title="tabGroups" title="الجروبات">
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" role="tab" aria-selected="false" data-student-tab="groups" data-i18n-title="tabGroups" title="الجروبات">
               <i class="bi bi-collection-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabGroups">الجروبات</span>
             </button>
-            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="profile" data-i18n-title="tabProfile" title="الملف الشخصي">
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" role="tab" aria-selected="false" data-student-tab="profile" data-i18n-title="tabProfile" title="الملف الشخصي">
               <i class="bi bi-person-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabProfile">الملف الشخصي</span>
             </button>
-            <button type="button" class="nav-link py-2 px-2 small fw-semibold position-relative" data-student-tab="chat" data-i18n-title="tabChat" title="الشات">
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold position-relative" role="tab" aria-selected="false" data-student-tab="chat" data-i18n-title="tabChat" title="الشات">
               <i class="bi bi-chat-dots-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabChat">الشات</span>
               <span id="chat-tab-unread-badge" class="badge rounded-pill bg-danger ms-1 d-none" style="font-size:0.65rem;">0</span>
             </button>
-            <button type="button" class="nav-link py-2 px-2 small fw-semibold" data-student-tab="settings" data-i18n-title="tabSettings" title="الإعدادات">
+            <button type="button" class="nav-link py-2 px-2 small fw-semibold" role="tab" aria-selected="false" data-student-tab="settings" data-i18n-title="tabSettings" title="الإعدادات">
               <i class="bi bi-gear-fill fs-5"></i><span class="d-none d-sm-inline ms-1" data-i18n="tabSettings">الإعدادات</span>
             </button>
           </div>
@@ -515,10 +515,10 @@
             <div class="mb-3">
               <label class="form-label small fw-semibold" data-i18n="storyBgLabel">خلفية الستوري النصية</label>
               <div class="d-flex gap-2" id="story-bg-picker">
-                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#233c4d,#3d6884)" style="background:linear-gradient(135deg,#233c4d,#3d6884)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#9e6b10,#e5b342)" style="background:linear-gradient(135deg,#9e6b10,#e5b342)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#1f3646,#d49b2b)" style="background:linear-gradient(135deg,#1f3646,#d49b2b)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#5b21b6,#9d174d)" style="background:linear-gradient(135deg,#5b21b6,#9d174d)"></button>
+                <button type="button" class="btn sh-story-swatch active" aria-label="خلفية بترولية" data-story-bg="linear-gradient(135deg,#233c4d,#3d6884)" style="background:linear-gradient(135deg,#233c4d,#3d6884)"></button>
+                <button type="button" class="btn sh-story-swatch" aria-label="خلفية ذهبية" data-story-bg="linear-gradient(135deg,#9e6b10,#e5b342)" style="background:linear-gradient(135deg,#9e6b10,#e5b342)"></button>
+                <button type="button" class="btn sh-story-swatch" aria-label="خلفية كحلي وذهبي" data-story-bg="linear-gradient(135deg,#1f3646,#d49b2b)" style="background:linear-gradient(135deg,#1f3646,#d49b2b)"></button>
+                <button type="button" class="btn sh-story-swatch" aria-label="خلفية بنفسجية" data-story-bg="linear-gradient(135deg,#5b21b6,#9d174d)" style="background:linear-gradient(135deg,#5b21b6,#9d174d)"></button>
               </div>
             </div>
             <div class="p-2 px-3 rounded-3 border bg-body-tertiary">

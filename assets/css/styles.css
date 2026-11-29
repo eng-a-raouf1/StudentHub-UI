@@ -9,6 +9,17 @@ body {
   overflow-x: clip;
 }
 
+/* A10: Global Accessible Focus Visible Ring */
+*:focus-visible {
+  outline: 2px solid var(--sh-accent, #d49b2b) !important;
+  outline-offset: 2px !important;
+  border-radius: 4px;
+}
+
+html[data-bs-theme="dark"] *:focus-visible {
+  outline-color: var(--sh-accent-bright, #eab64d) !important;
+}
+
 html[dir="rtl"] body {
   font-family: "Cairo", system-ui, -apple-system, sans-serif;
 }
@@ -86,17 +97,23 @@ html[data-bs-theme="dark"] .btn-outline-primary {
 }
 
 .btn-warning,
-.text-bg-warning {
+.text-bg-warning,
+.badge.bg-warning,
+.badge.text-bg-warning {
   background-color: var(--sh-accent) !important;
   border-color: var(--sh-accent) !important;
-  color: #16242d !important;
+  color: #0e1820 !important;
+  font-weight: 700 !important;
 }
 
 html[data-bs-theme="dark"] .btn-warning,
-html[data-bs-theme="dark"] .text-bg-warning {
+html[data-bs-theme="dark"] .text-bg-warning,
+html[data-bs-theme="dark"] .badge.bg-warning,
+html[data-bs-theme="dark"] .badge.text-bg-warning {
   background-color: var(--sh-accent-bright) !important;
   border-color: var(--sh-accent-bright) !important;
   color: #0e1820 !important;
+  font-weight: 700 !important;
 }
 
 html[data-bs-theme="dark"] .btn-outline-secondary {

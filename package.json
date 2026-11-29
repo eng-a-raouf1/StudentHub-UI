@@ -1,0 +1,27 @@
+{
+  "name": "studenthub-ui",
+  "version": "1.0.0",
+  "description": "واجهة أمامية متكاملة وحديثة (**Zero-Build Modular Vanilla ES6 + Bootstrap 5.3**) لمنصة **StudentHub** — شبكة أكاديمية واجتماعية خاصة بطلاب الجامعات، مصممة بهوية أكاديمية رسمية (**الأزرق البترولي `#2e4e63` مع الذهبي الدافئ `#d49b2b` / `#eab64d`**) مضبوطة التباين في **Light Mode** و**Dark Mode**، مع سرعة تحميل عالية، حالات تحميل وتحقق (Validation & Loading) وحالات عدم وجود بيانات (Empty States)، وبنية **Service Layer** نظيفة جاهزة مباشرة للتسليم والربط مع فريق الباك إند.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eng-a-raouf1/StudentHub-UI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/eng-a-raouf1/StudentHub-UI/issues"
+  },
+  "homepage": "https://github.com/eng-a-raouf1/StudentHub-UI#readme",
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}

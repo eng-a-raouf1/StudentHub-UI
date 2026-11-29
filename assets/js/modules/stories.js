@@ -410,6 +410,7 @@ window.StudentHub.Modules.Stories = (() => {
         data-story-nav="-1"
         ${curPos === 0 ? "disabled" : ""}
         title="${escapeHtml(t("storyPreviousTitle"))}"
+        aria-label="${escapeHtml(t("storyPreviousTitle"))}"
       >
         <i class="bi bi-chevron-${isRtl ? "right" : "left"} fs-5"></i>
       </button>
@@ -419,6 +420,7 @@ window.StudentHub.Modules.Stories = (() => {
         data-story-nav="1"
         ${curPos === queue.length - 1 ? "disabled" : ""}
         title="${escapeHtml(t("storyNextTitle"))}"
+        aria-label="${escapeHtml(t("storyNextTitle"))}"
       >
         <i class="bi bi-chevron-${isRtl ? "left" : "right"} fs-5"></i>
       </button>`;
@@ -480,7 +482,7 @@ window.StudentHub.Modules.Stories = (() => {
     const deleteBtn = isMe
       ? `<button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-delete-story="${rawIdx}" title="${escapeHtml(
           t("deleteStoryBtn")
-        )}">
+        )}" aria-label="${escapeHtml(t("deleteStoryBtn"))}">
            <i class="bi bi-trash-fill"></i>
          </button>`
       : "";
@@ -488,14 +490,14 @@ window.StudentHub.Modules.Stories = (() => {
     const settingsBtn = `
       <button type="button" id="story-settings-btn" class="btn btn-sm ${
         isAllCommentsOpen ? "btn-primary active" : "btn-outline-secondary"
-      } py-1 px-2" data-toggle-story-all-comments="1" title="${escapeHtml(t("storySettingsBtnTitle"))}">
+      } py-1 px-2" data-toggle-story-all-comments="1" title="${escapeHtml(t("storySettingsBtnTitle"))}" aria-label="${escapeHtml(t("storySettingsBtnTitle"))}">
         <i class="bi bi-gear-fill"></i>
       </button>`;
 
     const pauseBtn = `
       <button type="button" id="story-pause-toggle-btn" class="btn btn-sm btn-outline-secondary py-1 px-2" data-toggle-story-pause="1" title="${escapeHtml(
         isAnyPaused() ? t("storyPlayTitle") : t("storyPauseTitle")
-      )}">
+      )}" aria-label="${escapeHtml(isAnyPaused() ? t("storyPlayTitle") : t("storyPauseTitle"))}">
         <i class="bi ${isAnyPaused() ? "bi-play-fill" : "bi-pause-fill"}"></i>
       </button>`;
 

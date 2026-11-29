@@ -176,6 +176,9 @@
         }
         const isActive = btn.dataset.studentTab === tabName;
         btn.classList.toggle("active", isActive);
+        if (btn.getAttribute("role") === "tab") {
+          btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        }
         if (btn.classList.contains("sh-bottom-nav-item")) {
           if (isActive) {
             btn.setAttribute("aria-current", "page");
