@@ -181,13 +181,30 @@
     }
   };
 
+  function closeMobileNavbarCollapse() {
+    const navCollapse = document.getElementById("navbarContent");
+    if (!navCollapse || !navCollapse.classList.contains("show")) return;
+    if (window.bootstrap?.Collapse) {
+      bootstrap.Collapse.getOrCreateInstance(navCollapse, { toggle: false }).hide();
+    } else {
+      navCollapse.classList.remove("show");
+    }
+  }
+
   function bindEvents() {
     const s = Store.state;
     Modules.EmojiPicker?.bindEvents();
 
     document.addEventListener("click", (e) => {
+      // Auto-close mobile collapsible navbar menu when tapping outside #main-navbar
+      const navCollapse = document.getElementById("navbarContent");
+      if (navCollapse?.classList.contains("show") && !e.target.closest("#main-navbar")) {
+        closeMobileNavbarCollapse();
+      }
+
       if (e.target.closest("#lang-toggle-btn") || e.target.closest('[data-action="toggle-lang"]')) {
         applyLanguage(s.lang === "ar" ? "en" : "ar");
+        closeMobileNavbarCollapse();
         return;
       }
       if (e.target.closest("#theme-toggle-btn") || e.target.closest('[data-action="toggle-theme"]')) {
@@ -195,36 +212,42 @@
         if (getCurrentPageName() === "student" && s.studentTab === "settings") {
           Modules.Settings?.renderSettingsView();
         }
-        return;
-      }
-      if (e.target.closest("#mobile-search-toggle-btn")) {
-        const bar = document.getElementById("sh-mobile-search-bar");
-        if (bar) {
-          bar.classList.toggle("d-none");
-          if (!bar.classList.contains("d-none")) {
-            document.getElementById("mobile-global-search-input")?.focus();
-          }
-        }
+        closeMobileNavbarCollapse();
         return;
       }
       if (e.target.closest("#logout-btn") || e.target.closest("#banner-logout-btn")) {
         if (s.voiceRecState) Modules.Messenger?.stopVoiceRecording(false);
+        closeMobileNavbarCollapse();
         Modules.AuthVerification?.performLogout();
         return;
       }
       const navTabLink = e.target.closest("[data-nav-student-tab]");
       if (navTabLink && getCurrentPageName() === "student") {
         e.preventDefault();
+        closeMobileNavbarCollapse();
         router.switchStudentTab(navTabLink.dataset.navStudentTab);
         return;
       }
       if (e.target.closest("#open-full-chat-btn") && getCurrentPageName() === "student") {
         e.preventDefault();
+        closeMobileNavbarCollapse();
         router.switchStudentTab("chat");
+        return;
+      }
+
+      // Close mobile collapsible menu after choosing any action item (keep open on search input or dropdown toggles)
+      if (
+        navCollapse?.classList.contains("show") &&
+        e.target.closest("#navbarContent") &&
+        !e.target.closest('[data-bs-toggle="dropdown"]') &&
+        e.target.closest(".sh-mobile-close-trigger, [data-open-chat], [data-notif-id]")
+      ) {
+        closeMobileNavbarCollapse();
       }
     });
 
     document.getElementById("brand-home-link")?.addEventListener("click", (e) => {
+      closeMobileNavbarCollapse();
       if (getCurrentPageName() === "student" && canAccessRoleView("student")) {
         e.preventDefault();
         s.activeGroupId = null;
@@ -238,7 +261,6 @@
       s.selectedGroupId = null;
       s.searchQuery = "";
       if (searchInput) searchInput.value = "";
-      if (mobileSearchInput) mobileSearchInput.value = "";
       clearSearchBtn?.classList.add("d-none");
       document.querySelectorAll("[data-feed-scope]").forEach((b) =>
         b.classList.toggle("active", b.dataset.feedScope === "all")
@@ -272,20 +294,20 @@
       if (e.target.classList?.contains("is-invalid")) clearFieldValidation(e.target);
     });
 
-    // Global Search (Desktop & Expandable Mobile Search Sync)
+    // Global Search
     const searchInput = document.getElementById("global-search-input");
-    const mobileSearchInput = document.getElementById("mobile-global-search-input");
     const clearSearchBtn = document.getElementById("clear-search-btn");
-    const handleSearchSync = (val, sourceEl) => {
-      s.searchQuery = val;
-      if (searchInput && sourceEl !== searchInput) searchInput.value = val;
-      if (mobileSearchInput && sourceEl !== mobileSearchInput) mobileSearchInput.value = val;
+    searchInput?.addEventListener("input", (e) => {
+      s.searchQuery = e.target.value;
       clearSearchBtn?.classList.toggle("d-none", !s.searchQuery.trim());
       renderAll();
-    };
-    searchInput?.addEventListener("input", (e) => handleSearchSync(e.target.value, searchInput));
-    mobileSearchInput?.addEventListener("input", (e) => handleSearchSync(e.target.value, mobileSearchInput));
-    clearSearchBtn?.addEventListener("click", () => handleSearchSync("", null));
+    });
+    clearSearchBtn?.addEventListener("click", () => {
+      s.searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      clearSearchBtn.classList.add("d-none");
+      renderAll();
+    });
 
     document.getElementById("reset-feed-filter-btn")?.addEventListener("click", resetFeedFilters);
 
