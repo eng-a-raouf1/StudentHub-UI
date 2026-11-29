@@ -468,11 +468,73 @@ window.StudentHub.Modules.Feed = (() => {
           : ""
       });
     } else {
-      container.innerHTML = filtered.map((post) => renderPostCard(post)).join("");
+      const postCards = filtered.map((post) => renderPostCard(post));
+      const pymkHtml = renderPeopleYouMayKnowInline();
+      if (pymkHtml) {
+        if (postCards.length >= 3) {
+          postCards.splice(3, 0, pymkHtml);
+        } else {
+          postCards.push(pymkHtml);
+        }
+      }
+      container.innerHTML = postCards.join("");
     }
 
     window.StudentHub.Modules.Stories.renderStoriesStrip();
     renderPeopleYouMayKnowWidgets();
+  }
+
+  function renderPeopleYouMayKnowInline() {
+    const profMod = window.StudentHub.Modules.Profile;
+    if (!profMod || !profMod.getPeopleYouMayKnow) return "";
+    const suggestions = profMod.getPeopleYouMayKnow();
+    if (!suggestions.length) return "";
+
+    return `
+      <div class="card sh-card p-3 sh-feed-pymk-card my-1" id="feed-people-may-know-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h6 class="mb-0 fw-bold small">
+            <i class="bi bi-person-plus-fill text-primary me-1"></i>${escapeHtml(t("peopleMayKnowTitle"))}
+          </h6>
+          <button type="button" class="btn btn-link btn-sm p-0 x-small text-decoration-none fw-semibold" data-open-discover-people="1">
+            ${escapeHtml(t("seeAllFriendsBtn"))}
+          </button>
+        </div>
+        <div class="sh-pymk-scroll">
+          ${suggestions
+            .slice(0, 6)
+            .map((p) => {
+              const mutualStr = profMod.renderMutualText(p.mutualCount);
+              const sent = p.status === "sent";
+              return `
+              <div class="sh-pymk-mini-card border rounded-3 p-2 bg-body-tertiary d-flex flex-column justify-content-between">
+                <div class="text-center sh-clickable-author" data-view-peer-profile="${p.user_id}">
+                  <span class="sh-avatar sh-avatar-md text-white fw-bold mx-auto mb-1" style="background:${sanitizeColor(
+                    p.avatarColor
+                  )}">
+                    ${escapeHtml(loc(p.initials))}
+                  </span>
+                  <div class="x-small fw-bold text-truncate">${escapeHtml(loc(p.full_name))}</div>
+                  <div class="text-body-secondary text-truncate" style="font-size:0.68rem">${escapeHtml(
+                    mutualStr || loc(p.faculty)
+                  )}</div>
+                </div>
+                <div class="mt-2">
+                  ${
+                    sent
+                      ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-cancel-friend-req="${p.user_id}">
+                           ${escapeHtml(t("cancelRequestBtn"))}
+                         </button>`
+                      : `<button type="button" class="btn btn-primary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-send-friend-req="${p.user_id}">
+                           ${escapeHtml(t("addFriendBtn"))}
+                         </button>`
+                  }
+                </div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+      </div>`;
   }
 
   function renderPeopleYouMayKnowWidgets() {
