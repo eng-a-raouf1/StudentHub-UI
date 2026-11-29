@@ -20,7 +20,6 @@
     applyAvatarElement,
     applyCoverElement,
     formatFileAttachmentMeta,
-    renderSkeletonCards,
     setButtonLoading,
     isValidEmail,
     setFieldInvalid,
@@ -275,20 +274,6 @@
       Modules.Feed.renderGroupsSidebar();
       Modules.Feed.renderNewsFeed();
     };
-
-    const refreshFeedWithLoading = () => {
-      const feedContainer = document.getElementById("news-feed-container");
-      const refreshBtn = document.getElementById("refresh-feed-btn");
-      if (!feedContainer) return;
-      if (refreshBtn) refreshBtn.disabled = true;
-      feedContainer.innerHTML = renderSkeletonCards(3);
-      setTimeout(() => {
-        Modules.Feed.renderNewsFeed();
-        if (refreshBtn) refreshBtn.disabled = false;
-      }, 220);
-    };
-
-    document.getElementById("refresh-feed-btn")?.addEventListener("click", refreshFeedWithLoading);
 
     // Clear inline invalid markers automatically when typing/changing inputs
     document.addEventListener("input", (e) => {

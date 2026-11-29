@@ -45,62 +45,66 @@ window.StudentHub.Modules.Layout = (() => {
           </a>
 
           <!-- 2. Always-Visible Comms Bar (Notifications + Chat) & Mobile ☰ Toggler -->
-          <div id="nav-quick-comms" class="sh-nav-comms-bar d-flex align-items-center gap-2 order-2 order-lg-3 flex-shrink-0 ms-auto ms-lg-0">
-            <!-- Notifications Dropdown -->
-            <div id="nav-notif-wrap" class="dropdown sh-auth-only sh-verified-only">
-              <button
-                class="btn sh-icon-btn position-relative"
-                type="button"
-                id="notificationsDropdownBtn"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-                data-i18n-title="notificationsTitle"
-                title="${escapeHtml(t("notificationsTitle"))}"
-              >
-                <i class="bi bi-bell-fill"></i>
-                <span
-                  id="notif-badge"
-                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger sh-badge-dot"
-                >0</span>
-              </button>
-              <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="notificationsDropdownBtn">
-                <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-                  <h6 class="mb-0 fw-bold" data-i18n="notificationsTitle">${escapeHtml(t("notificationsTitle"))}</h6>
-                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="mark-all-read-btn" data-i18n="markAllRead">
-                    ${escapeHtml(t("markAllRead"))}
-                  </button>
+          <div id="nav-quick-comms" class="sh-nav-comms-bar d-flex align-items-center order-2 order-lg-3 flex-shrink-0 ms-auto ms-lg-0">
+            <div class="sh-nav-comms-icons d-flex align-items-center">
+              <!-- Notifications Dropdown -->
+              <div id="nav-notif-wrap" class="dropdown sh-auth-only sh-verified-only">
+                <button
+                  class="btn sh-icon-btn position-relative"
+                  type="button"
+                  id="notificationsDropdownBtn"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  data-i18n-title="notificationsTitle"
+                  title="${escapeHtml(t("notificationsTitle"))}"
+                >
+                  <i class="bi bi-bell-fill"></i>
+                  <span
+                    id="notif-badge"
+                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger sh-badge-dot"
+                  >0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="notificationsDropdownBtn">
+                  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                    <h6 class="mb-0 fw-bold" data-i18n="notificationsTitle">${escapeHtml(t("notificationsTitle"))}</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="mark-all-read-btn" data-i18n="markAllRead">
+                      ${escapeHtml(t("markAllRead"))}
+                    </button>
+                  </div>
+                  <div id="notifications-list" class="sh-dropdown-scroll"></div>
                 </div>
-                <div id="notifications-list" class="sh-dropdown-scroll"></div>
+              </div>
+
+              <!-- Messages Dropdown -->
+              <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only">
+                <button
+                  class="btn sh-icon-btn position-relative"
+                  type="button"
+                  id="messagesDropdownBtn"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  data-i18n-title="messagesTitle"
+                  title="${escapeHtml(t("messagesTitle"))}"
+                >
+                  <i class="bi bi-chat-dots-fill"></i>
+                  <span
+                    id="msg-badge"
+                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary sh-badge-dot"
+                  >0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="messagesDropdownBtn">
+                  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                    <h6 class="mb-0 fw-bold" data-i18n="messagesTitle">${escapeHtml(t("messagesTitle"))}</h6>
+                    <a class="btn btn-link btn-sm p-0 text-decoration-none sh-mobile-close-trigger" href="${ROUTES.STUDENT}?tab=chat" id="open-full-chat-btn" data-i18n="openFullChat">
+                      ${escapeHtml(t("openFullChat"))}
+                    </a>
+                  </div>
+                  <div id="messages-dropdown-list" class="sh-dropdown-scroll"></div>
+                </div>
               </div>
             </div>
 
-            <!-- Messages Dropdown -->
-            <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only">
-              <button
-                class="btn sh-icon-btn position-relative"
-                type="button"
-                id="messagesDropdownBtn"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-                data-i18n-title="messagesTitle"
-                title="${escapeHtml(t("messagesTitle"))}"
-              >
-                <i class="bi bi-chat-dots-fill"></i>
-                <span
-                  id="msg-badge"
-                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary sh-badge-dot"
-                >0</span>
-              </button>
-              <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="messagesDropdownBtn">
-                <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-                  <h6 class="mb-0 fw-bold" data-i18n="messagesTitle">${escapeHtml(t("messagesTitle"))}</h6>
-                  <a class="btn btn-link btn-sm p-0 text-decoration-none sh-mobile-close-trigger" href="${ROUTES.STUDENT}?tab=chat" id="open-full-chat-btn" data-i18n="openFullChat">
-                    ${escapeHtml(t("openFullChat"))}
-                  </a>
-                </div>
-                <div id="messages-dropdown-list" class="sh-dropdown-scroll"></div>
-              </div>
-            </div>
+            <span class="sh-nav-divider d-lg-none sh-auth-only sh-verified-only" aria-hidden="true"></span>
 
             <!-- Mobile Hamburger Toggler (☰) -->
             <button

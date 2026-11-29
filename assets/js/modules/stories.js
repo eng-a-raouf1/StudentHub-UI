@@ -334,17 +334,6 @@ window.StudentHub.Modules.Stories = (() => {
           ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
           : `background:${color}`;
 
-        const badgeCornerHtml =
-          group.items.length > 1
-            ? `<span class="sh-story-circle-count badge rounded-pill" title="${group.items.length} ${escapeHtml(
-                t("storyCountBadgeLabel")
-              )}">${group.items.length}</span>`
-            : s.mediaType === "video"
-            ? `<span class="sh-story-circle-count badge rounded-pill"><i class="bi bi-play-fill"></i></span>`
-            : s.repostedFrom
-            ? `<span class="sh-story-circle-count badge rounded-pill"><i class="bi bi-repeat"></i></span>`
-            : "";
-
         return `
         <div class="sh-story-circle-item ${isMe ? "sh-story-card-owner" : ""}" data-open-story="${openIdx}" data-story-owner-card="${
           isMe ? "1" : "0"
@@ -353,7 +342,6 @@ window.StudentHub.Modules.Stories = (() => {
             <div class="sh-story-circle-avatar" style="${circleAvatarStyle}">
               ${avatarUrl ? "" : escapeHtml(initials)}
             </div>
-            ${badgeCornerHtml}
           </div>
           <div class="sh-story-circle-name">${escapeHtml(displayName)}</div>
         </div>`;

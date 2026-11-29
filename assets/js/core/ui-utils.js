@@ -160,9 +160,13 @@ window.StudentHub.UI = (() => {
     if (isLoading) {
       if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>${escapeHtml(
-        loadingText || t("loadingLabel")
-      )}`;
+      if (btn.dataset.iconOnly === "1" || loadingText === "") {
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
+      } else {
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>${escapeHtml(
+          loadingText || t("loadingLabel")
+        )}`;
+      }
     } else {
       btn.disabled = false;
       if (btn.dataset.origHtml) {
