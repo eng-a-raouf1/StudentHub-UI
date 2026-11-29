@@ -740,7 +740,21 @@ html[data-bs-theme="dark"] .sh-composer-tool:hover {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding-bottom: 0.15rem;
+  padding-bottom: 0.25rem;
+  padding-inline-end: 1.5rem;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 0.25rem;
+  scroll-padding-inline-end: 1.5rem;
+}
+
+html[dir="rtl"] .sh-filter-pills {
+  mask-image: linear-gradient(to right, transparent 0%, black 1.8rem);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 1.8rem);
+}
+
+html[dir="ltr"] .sh-filter-pills {
+  mask-image: linear-gradient(to left, transparent 0%, black 1.8rem);
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, black 1.8rem);
 }
 
 .sh-filter-pills::-webkit-scrollbar {
@@ -756,6 +770,7 @@ html[data-bs-theme="dark"] .sh-composer-tool:hover {
   border: 1px solid var(--bs-border-color);
   background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
+  scroll-snap-align: start;
 }
 
 @media (max-width: 575.98px) {
