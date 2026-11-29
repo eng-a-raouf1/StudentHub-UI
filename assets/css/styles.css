@@ -3,7 +3,12 @@
    Modular Layout & Components CSS (pairs with tokens.css & animations.css)
    ========================================================= */
 
-/* Typography by document direction */
+/* Typography & Global Overflow Guard */
+html,
+body {
+  overflow-x: clip;
+}
+
 html[dir="rtl"] body {
   font-family: "Cairo", system-ui, -apple-system, sans-serif;
 }
@@ -1378,10 +1383,18 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.35rem 0.65rem;
+  padding: 0.38rem 0.7rem;
   border-radius: 999px;
-  min-width: 175px;
+  min-width: 165px;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 380px) {
+  .sh-voice-player {
+    min-width: 145px;
+    padding: 0.34rem 0.55rem;
+  }
 }
 
 .sh-chat-msg.peer .sh-voice-player {
@@ -1390,6 +1403,66 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
 
 html[data-bs-theme="dark"] .sh-chat-msg.peer .sh-voice-player {
   background: rgba(133, 187, 217, 0.16);
+}
+
+.sh-voice-player.playing .sh-voice-wave-bars span {
+  opacity: 1;
+  color: var(--sh-accent-bright);
+  animation: shWavePulse 0.7s ease-in-out infinite alternate;
+}
+
+.sh-chat-msg.peer .sh-voice-player.playing .sh-voice-wave-bars span {
+  color: var(--sh-primary);
+}
+
+html[data-bs-theme="dark"] .sh-chat-msg.peer .sh-voice-player.playing .sh-voice-wave-bars span {
+  color: var(--sh-accent-bright);
+}
+
+.sh-voice-rec-banner {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.28) !important;
+  color: var(--sh-ink-light);
+}
+
+html[data-bs-theme="dark"] .sh-voice-rec-banner {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: var(--sh-ink-dark);
+}
+
+.sh-chat-composer-bar {
+  max-width: 100%;
+}
+
+.sh-chat-tool-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sh-chat-send-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 575.98px) {
+  .sh-chat-tool-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+  }
+  .sh-chat-send-btn {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .sh-voice-play-btn {
@@ -1694,8 +1767,47 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   cursor: pointer;
 }
 
-/* Mobile Fullscreen Chat */
+/* Mobile Header, Feed Spacing, & Fullscreen Chat */
 @media (max-width: 767.98px) {
+  main.container-xxl {
+    padding-inline: 0.65rem !important;
+    padding-top: 0.75rem !important;
+  }
+  .sh-navbar .container-xxl {
+    padding-inline: 0.65rem !important;
+  }
+  .sh-logo-mark {
+    width: 34px;
+    height: 34px;
+    font-size: 1.05rem;
+  }
+  .sh-brand-title {
+    font-size: 1.05rem !important;
+  }
+  .sh-icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.92rem;
+  }
+  .sh-profile-pill {
+    padding: 0.18rem 0.42rem 0.18rem 0.25rem;
+  }
+  #student-tabs-bar {
+    margin-bottom: 0.7rem !important;
+  }
+  #stories-strip-card {
+    padding: 0.65rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+  .sh-card {
+    border-radius: 0.9rem;
+  }
+  #student-subview-feed .form-select-sm {
+    max-width: 100%;
+  }
+  #storyViewerModal .sh-story-viewer-footer {
+    padding-bottom: max(0.7rem, env(safe-area-inset-bottom)) !important;
+  }
   .sh-split-chat-card {
     height: calc(100dvh - 185px);
     min-height: 460px;
@@ -1720,6 +1832,17 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   }
   .sh-mobile-chat-fullscreen .sh-chat-main {
     height: 100%;
+  }
+}
+
+@media (max-width: 379.98px) {
+  .sh-icon-btn {
+    width: 31px;
+    height: 31px;
+    font-size: 0.85rem;
+  }
+  .sh-brand-title {
+    font-size: 0.95rem !important;
   }
 }
 

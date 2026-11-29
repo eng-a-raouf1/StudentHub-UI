@@ -103,6 +103,7 @@ window.StudentHub.Store = (() => {
       playingVoiceKey: null,
       playingVoiceAudio: null,
       playingVoiceTimeout: null,
+      playingVoiceInterval: null,
       activeCallState: null,
       composerAttachment: null,
       activeStoryIndex: 0,
@@ -137,9 +138,9 @@ window.StudentHub.Store = (() => {
         })
       );
 
-      // Strip transient File objects before serializing mock DB
+      // Strip transient File/Blob objects before serializing mock DB
       const dbCopy = JSON.parse(
-        JSON.stringify(state.data, (k, v) => (k === "file" ? undefined : v))
+        JSON.stringify(state.data, (k, v) => (k === "file" || k === "blob" ? undefined : v))
       );
       localStorage.setItem(STORAGE_KEYS.MOCK_DB, JSON.stringify(dbCopy));
     } catch (_) {}

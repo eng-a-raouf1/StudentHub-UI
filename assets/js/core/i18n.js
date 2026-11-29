@@ -461,7 +461,12 @@ window.StudentHub.I18n = {
     alreadySignedInTitle: "أنت مسجل الدخول حالياً باسم:",
     goToAdminConsoleBtn: "الانتقال إلى لوحة الأدمن",
     quickLoginMariam: "دخول كطالبة (مريم طارق)",
-    quickLoginRejected: "حساب مرفوض الكارنيه (للتجربة)"
+    quickLoginRejected: "حساب مرفوض الكارنيه (للتجربة)",
+    voiceCancelLabel: "إلغاء",
+    voiceSendLabel: "إرسال",
+    voiceRecFallbackHint: "وضع التسجيل السريع نشط (الميكروفون غير متاح). اضغط إرسال لإنشاء الرسالة الصوتية.",
+    searchToggleTitle: "بحث في المنصة",
+    navMenuTitle: "القائمة والمظهر"
   },
   en: {
     pageTitle: "StudentHub | University Academic Social Network",
@@ -920,6 +925,11 @@ window.StudentHub.I18n = {
     alreadySignedInTitle: "Currently signed in as:",
     goToAdminConsoleBtn: "Go to Admin Console",
     quickLoginMariam: "Sign in as Mariam Tarek",
-    quickLoginRejected: "Rejected ID Account (Demo)"
+    quickLoginRejected: "Rejected ID Account (Demo)",
+    voiceCancelLabel: "Cancel",
+    voiceSendLabel: "Send",
+    voiceRecFallbackHint: "Quick recording mode active (no microphone). Tap Send to attach the voice note.",
+    searchToggleTitle: "Search StudentHub",
+    navMenuTitle: "Menu & Appearance"
   }
 };

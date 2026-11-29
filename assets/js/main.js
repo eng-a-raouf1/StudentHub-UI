@@ -53,10 +53,13 @@
     localStorage.setItem(STORAGE_KEYS.THEME, theme);
     document.documentElement.setAttribute("data-bs-theme", theme);
 
+    const cls = theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
     const icon = document.getElementById("theme-toggle-icon");
-    if (icon) {
-      icon.className = theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
-    }
+    if (icon) icon.className = cls;
+    document.querySelectorAll(".sh-theme-icon-mirror").forEach((el) => {
+      el.className = `${cls} sh-theme-icon-mirror`;
+    });
+
     if (Modules.Stories && document.getElementById("storyViewerModal")?.classList.contains("show")) {
       Modules.Stories.refreshCurrentStoryUI();
     }
@@ -81,8 +84,12 @@
     }
 
     document.title = t("pageTitle");
+    const nextLangText = isRtl ? "English" : "العربية";
     const langLabel = document.getElementById("lang-toggle-label");
-    if (langLabel) langLabel.textContent = isRtl ? "English" : "العربية";
+    if (langLabel) langLabel.textContent = nextLangText;
+    document.querySelectorAll(".sh-lang-label-mirror").forEach((el) => {
+      el.textContent = nextLangText;
+    });
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.dataset.i18n);
@@ -179,18 +186,29 @@
     Modules.EmojiPicker?.bindEvents();
 
     document.addEventListener("click", (e) => {
-      if (e.target.closest("#lang-toggle-btn")) {
+      if (e.target.closest("#lang-toggle-btn") || e.target.closest('[data-action="toggle-lang"]')) {
         applyLanguage(s.lang === "ar" ? "en" : "ar");
         return;
       }
-      if (e.target.closest("#theme-toggle-btn")) {
+      if (e.target.closest("#theme-toggle-btn") || e.target.closest('[data-action="toggle-theme"]')) {
         applyTheme(s.theme === "light" ? "dark" : "light");
         if (getCurrentPageName() === "student" && s.studentTab === "settings") {
           Modules.Settings?.renderSettingsView();
         }
         return;
       }
+      if (e.target.closest("#mobile-search-toggle-btn")) {
+        const bar = document.getElementById("sh-mobile-search-bar");
+        if (bar) {
+          bar.classList.toggle("d-none");
+          if (!bar.classList.contains("d-none")) {
+            document.getElementById("mobile-global-search-input")?.focus();
+          }
+        }
+        return;
+      }
       if (e.target.closest("#logout-btn") || e.target.closest("#banner-logout-btn")) {
+        if (s.voiceRecState) Modules.Messenger?.stopVoiceRecording(false);
         Modules.AuthVerification?.performLogout();
         return;
       }
@@ -220,6 +238,7 @@
       s.selectedGroupId = null;
       s.searchQuery = "";
       if (searchInput) searchInput.value = "";
+      if (mobileSearchInput) mobileSearchInput.value = "";
       clearSearchBtn?.classList.add("d-none");
       document.querySelectorAll("[data-feed-scope]").forEach((b) =>
         b.classList.toggle("active", b.dataset.feedScope === "all")
@@ -253,20 +272,20 @@
       if (e.target.classList?.contains("is-invalid")) clearFieldValidation(e.target);
     });
 
-    // Global Search
+    // Global Search (Desktop & Expandable Mobile Search Sync)
     const searchInput = document.getElementById("global-search-input");
+    const mobileSearchInput = document.getElementById("mobile-global-search-input");
     const clearSearchBtn = document.getElementById("clear-search-btn");
-    searchInput?.addEventListener("input", (e) => {
-      s.searchQuery = e.target.value;
+    const handleSearchSync = (val, sourceEl) => {
+      s.searchQuery = val;
+      if (searchInput && sourceEl !== searchInput) searchInput.value = val;
+      if (mobileSearchInput && sourceEl !== mobileSearchInput) mobileSearchInput.value = val;
       clearSearchBtn?.classList.toggle("d-none", !s.searchQuery.trim());
       renderAll();
-    });
-    clearSearchBtn?.addEventListener("click", () => {
-      s.searchQuery = "";
-      if (searchInput) searchInput.value = "";
-      clearSearchBtn.classList.add("d-none");
-      renderAll();
-    });
+    };
+    searchInput?.addEventListener("input", (e) => handleSearchSync(e.target.value, searchInput));
+    mobileSearchInput?.addEventListener("input", (e) => handleSearchSync(e.target.value, mobileSearchInput));
+    clearSearchBtn?.addEventListener("click", () => handleSearchSync("", null));
 
     document.getElementById("reset-feed-filter-btn")?.addEventListener("click", resetFeedFilters);
 
@@ -696,6 +715,7 @@
 
       const selectPeerBtn = e.target.closest("[data-select-chat-peer]");
       if (selectPeerBtn) {
+        if (s.voiceRecState) Modules.Messenger.stopVoiceRecording(false);
         const pid = Number(selectPeerBtn.dataset.selectChatPeer);
         s.activeChatPeerId = pid;
         s.mobileShowChat = true;
@@ -706,6 +726,7 @@
       }
 
       if (e.target.closest("#mobile-chat-back-btn")) {
+        if (s.voiceRecState) Modules.Messenger.stopVoiceRecording(false);
         s.mobileShowChat = false;
         Modules.Messenger.renderSplitChatView();
         return;
@@ -729,6 +750,9 @@
       const closeMiniBtn = e.target.closest("[data-close-mini]");
       if (closeMiniBtn) {
         const pid = Number(closeMiniBtn.dataset.closeMini);
+        if (s.voiceRecState && String(s.voiceRecState.targetKey) === String(pid)) {
+          Modules.Messenger.stopVoiceRecording(false);
+        }
         s.openFloatingChats = s.openFloatingChats.filter((id) => id !== pid);
         s.minimizedChatHeads = s.minimizedChatHeads.filter((id) => id !== pid);
         Modules.Messenger.renderFloatingChatDock();

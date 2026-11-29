@@ -12,7 +12,109 @@ window.StudentHub.Modules.Messenger = (() => {
   const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, showToast, getUnreadCountForPeer, getLastMsgPreview } =
     window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
   const chatService = () => window.StudentHub.Services.Chat;
+
+  function formatMmSs(totalSeconds) {
+    const clean = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const mm = Math.floor(clean / 60);
+    const ss = String(clean % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function parseDurationSeconds(sizeLabel, fallback = 4) {
+    const m = String(sizeLabel || "").match(/(\d+):(\d+)/);
+    if (!m) return fallback;
+    return Math.max(1, Number(m[1]) * 60 + Number(m[2]));
+  }
+
+  function pickSupportedAudioMime() {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+      return "";
+    }
+    const candidates = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+      "audio/ogg"
+    ];
+    return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+  }
+
+  function createPlayableToneWavDataUrl(durationSec = 2) {
+    try {
+      const sampleRate = 4000;
+      const clampedSec = Math.max(1, Math.min(12, Math.round(durationSec)));
+      const numSamples = sampleRate * clampedSec;
+      const buffer = new ArrayBuffer(44 + numSamples);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i += 1) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + numSamples, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true); // PCM
+      view.setUint16(20, 1, true); // Linear PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true); // 8-bit unsigned
+      writeStr(36, "data");
+      view.setUint32(40, numSamples, true);
+
+      // Gentle soft notification chime at start followed by quiet waveform frame
+      const toneSamples = Math.min(numSamples, Math.floor(sampleRate * 0.25));
+      for (let i = 0; i < numSamples; i += 1) {
+        let sample = 128;
+        if (i < toneSamples) {
+          const env = 1 - i / toneSamples;
+          sample = Math.round(128 + Math.sin((2 * Math.PI * 520 * i) / sampleRate) * 18 * env);
+        }
+        view.setUint8(44 + i, sample);
+      }
+
+      const bytes = new Uint8Array(buffer);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+      if (typeof btoa === "function") {
+        return `data:audio/wav;base64,${btoa(bin)}`;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function blobToAudioDataUrl(blob, callback) {
+    if (!blob) {
+      callback(null);
+      return;
+    }
+    if (blob.size <= 1200 * 1024 && typeof FileReader !== "undefined") {
+      const reader = new FileReader();
+      reader.onload = () => callback(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => {
+        try {
+          callback(URL.createObjectURL(blob));
+        } catch (_) {
+          callback(null);
+        }
+      };
+      reader.readAsDataURL(blob);
+    } else {
+      try {
+        callback(URL.createObjectURL(blob));
+      } catch (_) {
+        callback(null);
+      }
+    }
+  }
 
   function renderSharedMediaHtml(peerId) {
     const msgs = store().data.conversations[peerId] || [];
@@ -40,7 +142,7 @@ window.StudentHub.Modules.Messenger = (() => {
               <i class="bi ${icon} flex-shrink-0"></i>
               <div class="overflow-hidden flex-grow-1 min-w-0">
                 <div class="x-small fw-semibold sh-break-filename">${escapeHtml(att.name)}</div>
-                <div class="x-small text-body-secondary">${escapeHtml(att.size || "")}</div>
+                <div class="x-small text-body-secondary" dir="ltr">${escapeHtml(att.size || "")}</div>
               </div>
             </div>`;
           })
@@ -67,16 +169,21 @@ window.StudentHub.Modules.Messenger = (() => {
         if (m.attachment) {
           const att = m.attachment;
           if (att.type === "voice") {
-            const bars = [10, 16, 8, 18, 12, 19, 9, 15, 11, 17, 13, 8]
+            const durText = att.size || "0:04";
+            const bars = [9, 15, 7, 17, 11, 18, 9, 15, 11, 16, 12, 8]
               .map((h) => `<span style="height:${h}px"></span>`)
               .join("");
             bodyHtml += `
               <div class="sh-voice-player ${isPlayingVoice ? "playing" : ""}" data-voice-wrap="${voiceKey}">
-                <button type="button" class="sh-voice-play-btn" data-toggle-voice="${voiceKey}">
+                <button type="button" class="sh-voice-play-btn" data-toggle-voice="${voiceKey}" aria-label="${escapeHtml(
+              t("voiceNoteLabel")
+            )}">
                   <i class="bi ${isPlayingVoice ? "bi-pause-fill" : "bi-play-fill"}"></i>
                 </button>
                 <div class="sh-voice-wave-bars">${bars}</div>
-                <span class="x-small fw-semibold opacity-90">${escapeHtml(att.size || "0:05")}</span>
+                <span class="sh-voice-timer x-small font-monospace fw-semibold opacity-90" dir="ltr" data-voice-timer="${voiceKey}" data-orig-duration="${escapeHtml(
+              durText
+            )}">${escapeHtml(durText)}</span>
               </div>`;
           } else if (att.type === "video") {
             const safeAttUrl = sanitizeUrl(att.url);
@@ -138,16 +245,18 @@ window.StudentHub.Modules.Messenger = (() => {
 
         const peerTinyAvatar =
           !isMe && peerObj
-            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${peerObj.avatarColor}">
+            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${sanitizeColor(
+                peerObj.avatarColor
+              )}">
                  ${escapeHtml(loc(peerObj.initials))}
                </span>`
             : "";
 
         const readReceiptHtml = isMe
           ? idx === lastReadMyIdx && peerObj
-            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold ms-1" style="width:15px;height:15px;font-size:0.5rem;background:${
+            ? `<span class="sh-avatar sh-avatar-xs text-white fw-bold ms-1" style="width:15px;height:15px;font-size:0.5rem;background:${sanitizeColor(
                 peerObj.avatarColor
-              }" title="${escapeHtml(t("readReceiptRead"))}">${escapeHtml(loc(peerObj.initials))}</span>`
+              )}" title="${escapeHtml(t("readReceiptRead"))}">${escapeHtml(loc(peerObj.initials))}</span>`
             : `<i class="bi ${m.is_read ? "bi-check2-all text-info" : "bi-check2"} fs-6" title="${escapeHtml(
                 m.is_read ? t("readReceiptRead") : t("readReceiptSent")
               )}"></i>`
@@ -172,7 +281,9 @@ window.StudentHub.Modules.Messenger = (() => {
     const typingHtml =
       isTyping && peerObj
         ? `<div class="sh-chat-msg-row peer">
-             <span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${peerObj.avatarColor}">
+             <span class="sh-avatar sh-avatar-xs text-white fw-bold" style="background:${sanitizeColor(
+               peerObj.avatarColor
+             )}">
                ${escapeHtml(loc(peerObj.initials))}
              </span>
              <div class="sh-chat-msg peer" title="${escapeHtml(t("typingStatusLabel"))}">
@@ -213,6 +324,11 @@ window.StudentHub.Modules.Messenger = (() => {
     if (el) el.innerHTML = renderAttachmentPreviewChip(att, targetKey);
   }
 
+  function syncVoiceRecElapsedDOM(targetKey, seconds) {
+    const timeEl = document.querySelector(`[data-voice-elapsed="${targetKey}"]`);
+    if (timeEl) timeEl.textContent = formatMmSs(seconds);
+  }
+
   function updateVoiceBarDOM(targetKey) {
     const el = document.querySelector(`[data-chat-voice-bar="${targetKey}"]`);
     if (!el) return;
@@ -222,29 +338,36 @@ window.StudentHub.Modules.Messenger = (() => {
       el.innerHTML = "";
       return;
     }
-    const mm = Math.floor(rec.seconds / 60);
-    const ss = String(rec.seconds % 60).padStart(2, "0");
+
+    const durStr = formatMmSs(rec.seconds);
     el.classList.remove("d-none");
-    el.innerHTML = `
-      <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-1 mb-2 rounded-pill bg-danger bg-opacity-10 border border-danger-subtle small">
-        <div class="d-flex align-items-center gap-2 text-danger fw-semibold">
-          <span class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-          <span>${escapeHtml(t("recordingLabel"))}</span>
-          <span class="font-monospace">${mm}:${ss}</span>
-        </div>
-        <div class="d-flex gap-1">
-          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill" data-cancel-voice-rec="1" title="${escapeHtml(
-            t("cancelRecTitle")
-          )}">
-            <i class="bi bi-x-lg"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-danger py-0 px-2 rounded-pill fw-semibold" data-send-voice-rec="1" title="${escapeHtml(
-            t("sendRecTitle")
-          )}">
-            <i class="bi bi-send-fill"></i>
-          </button>
-        </div>
-      </div>`;
+    // Only build bar markup once per recording session; tick seconds via syncVoiceRecElapsedDOM to prevent flicker
+    if (!el.querySelector(`[data-voice-elapsed="${targetKey}"]`)) {
+      el.innerHTML = `
+        <div class="sh-voice-rec-banner d-flex align-items-center justify-content-between gap-2 px-3 py-2 mb-2 rounded-3 border">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="spinner-grow spinner-grow-sm text-danger flex-shrink-0" role="status"></span>
+            <span class="small fw-semibold text-truncate">${escapeHtml(t("recordingLabel"))}</span>
+            <span class="badge text-bg-danger font-monospace flex-shrink-0" dir="ltr" data-voice-elapsed="${escapeHtml(
+              targetKey
+            )}">${durStr}</span>
+          </div>
+          <div class="d-flex align-items-center gap-1 flex-shrink-0">
+            <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 rounded-pill x-small fw-semibold" data-cancel-voice-rec="1" title="${escapeHtml(
+              t("cancelRecTitle")
+            )}">
+              <i class="bi bi-trash-fill me-1"></i><span>${escapeHtml(t("voiceCancelLabel"))}</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-danger py-1 px-2 rounded-pill x-small fw-semibold" data-send-voice-rec="1" title="${escapeHtml(
+              t("sendRecTitle")
+            )}">
+              <i class="bi bi-send-fill me-1"></i><span>${escapeHtml(t("voiceSendLabel"))}</span>
+            </button>
+          </div>
+        </div>`;
+    } else {
+      syncVoiceRecElapsedDOM(targetKey, rec.seconds);
+    }
   }
 
   function updateChatPanesForPeer(peerId) {
@@ -282,7 +405,7 @@ window.StudentHub.Modules.Messenger = (() => {
       b.classList.toggle("d-none", cnt === 0);
     });
 
-    window.StudentHub.Modules.Navbar.renderMessagesDropdown();
+    window.StudentHub.Modules.Navbar?.renderMessagesDropdown();
   }
 
   function generateContextualReply(text, attachment, sharedPost) {
@@ -319,7 +442,7 @@ window.StudentHub.Modules.Messenger = (() => {
     if (!peerId) return;
     const s = store();
     const cleanText = (text || "").trim();
-    if (!cleanText && !attachment && !extraProps.sharedPost) return;
+    if (!cleanText && !attachment && !extraProps.sharedPost && !extraProps.storyReply) return;
 
     chatService().markConversationRead(peerId);
     const peerObj = s.data.friends.find((f) => f.user_id === peerId);
@@ -345,7 +468,7 @@ window.StudentHub.Modules.Messenger = (() => {
       setTimeout(() => {
         s.typingPeerIds.delete(peerId);
         const isViewingSplit =
-          s.roleView === "student" &&
+          (s.pageName === "student" || s.roleView === "student") &&
           s.studentTab === "chat" &&
           s.activeChatPeerId === peerId &&
           (window.innerWidth >= 768 || s.mobileShowChat);
@@ -358,6 +481,7 @@ window.StudentHub.Modules.Messenger = (() => {
           is_read: isViewingSplit || isViewingMini,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
         });
+        persist();
         updateChatPanesForPeer(peerId);
         if (s.minimizedChatHeads.includes(peerId)) {
           renderFloatingChatDock();
@@ -388,7 +512,7 @@ window.StudentHub.Modules.Messenger = (() => {
         }
       }
     }
-    window.StudentHub.Modules.Navbar.renderMessagesDropdown();
+    window.StudentHub.Modules.Navbar?.renderMessagesDropdown();
     renderFloatingChatDock();
 
     setTimeout(() => {
@@ -401,7 +525,7 @@ window.StudentHub.Modules.Messenger = (() => {
     if (!dock) return;
     const s = store();
 
-    if (!s.isAuthenticated || s.roleView !== "student" || s.studentTab === "chat") {
+    if (!s.isAuthenticated || (s.pageName !== "student" && s.roleView !== "student") || s.studentTab === "chat") {
       dock.innerHTML = "";
       return;
     }
@@ -415,9 +539,9 @@ window.StudentHub.Modules.Messenger = (() => {
               const unread = getUnreadCountForPeer(pid);
               return `
               <div class="position-relative">
-                <button type="button" class="sh-chat-head-bubble border-0" style="background:${
+                <button type="button" class="sh-chat-head-bubble border-0" style="background:${sanitizeColor(
                   peer.avatarColor
-                }" data-restore-mini="${pid}" title="${escapeHtml(loc(peer.name))}">
+                )}" data-restore-mini="${pid}" title="${escapeHtml(loc(peer.name))}">
                   ${escapeHtml(loc(peer.initials))}
                   <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
                     peer.online ? "bg-success sh-online-pulse" : "bg-secondary"
@@ -440,15 +564,16 @@ window.StudentHub.Modules.Messenger = (() => {
         if (!peer) return "";
         const msgs = s.data.conversations[pid] || [];
         const pendingAtt = s.floatingPendingAttachments[pid] || null;
+        const isRecThis = s.voiceRecState && String(s.voiceRecState.targetKey) === String(pid);
 
         return `
         <div class="sh-mini-chat-win" data-mini-win="${pid}">
           <div class="sh-mini-chat-header">
             <div class="d-flex align-items-center gap-2 overflow-hidden sh-clickable-author" data-view-peer-profile="${pid}">
               <span class="position-relative">
-                <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${
+                <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${sanitizeColor(
                   peer.avatarColor
-                };border:2px solid rgba(255,255,255,0.45)">
+                )};border:2px solid rgba(255,255,255,0.45)">
                   ${escapeHtml(loc(peer.initials))}
                 </span>
                 <span class="position-absolute bottom-0 end-0 p-1 border border-white rounded-circle ${
@@ -492,21 +617,21 @@ window.StudentHub.Modules.Messenger = (() => {
 
           <div class="p-2 border-top bg-body-tertiary">
             <div data-chat-att-preview="${pid}">${renderAttachmentPreviewChip(pendingAtt, pid)}</div>
-            <div data-chat-voice-bar="${pid}" class="d-none"></div>
-            <form class="d-flex align-items-center gap-1" data-mini-chat-form="${pid}">
-              <label class="btn btn-sm text-body-secondary p-1 mb-0" for="mini-attach-${pid}" title="${escapeHtml(
+            <div data-chat-voice-bar="${pid}" class="${isRecThis ? "" : "d-none"}"></div>
+            <form class="sh-chat-composer-bar d-flex align-items-center gap-1" data-mini-chat-form="${pid}">
+              <label class="btn btn-sm text-body-secondary p-1 mb-0 flex-shrink-0" for="mini-attach-${pid}" title="${escapeHtml(
           t("attachFileTitle")
         )}">
                 <i class="bi bi-paperclip"></i>
               </label>
               <input type="file" id="mini-attach-${pid}" data-mini-attach-input="${pid}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,video/*,application/pdf,.doc,.docx" />
 
-              <button type="button" class="btn btn-sm text-body-secondary p-1" data-start-voice-rec="mini:${pid}" title="${escapeHtml(
-          t("recordVoiceTitle")
-        )}">
+              <button type="button" class="btn btn-sm p-1 flex-shrink-0 ${
+                isRecThis ? "btn-danger text-white rounded-circle" : "text-body-secondary"
+              }" data-start-voice-rec="mini:${pid}" title="${escapeHtml(t("recordVoiceTitle"))}">
                 <i class="bi bi-mic-fill"></i>
               </button>
-              <button type="button" class="btn btn-sm text-body-secondary p-1" data-emoji-trigger="mini:${pid}" title="${escapeHtml(
+              <button type="button" class="btn btn-sm text-body-secondary p-1 flex-shrink-0" data-emoji-trigger="mini:${pid}" title="${escapeHtml(
           t("emojiPickerTitle")
         )}">
                 <i class="bi bi-emoji-smile"></i>
@@ -514,7 +639,7 @@ window.StudentHub.Modules.Messenger = (() => {
               <input
                 type="text"
                 data-mini-input="${pid}"
-                class="form-control form-control-sm rounded-pill"
+                class="form-control form-control-sm rounded-pill min-w-0 flex-grow-1"
                 placeholder="${escapeHtml(t("chatPlaceholder"))}"
               />
               <button type="submit" class="btn btn-primary btn-sm rounded-circle flex-shrink-0" style="width:30px;height:30px;padding:0" title="${escapeHtml(
@@ -530,6 +655,9 @@ window.StudentHub.Modules.Messenger = (() => {
 
     dock.innerHTML = headsHtml + windowsHtml;
     s.openFloatingChats.forEach((pid) => {
+      if (s.voiceRecState && String(s.voiceRecState.targetKey) === String(pid)) {
+        updateVoiceBarDOM(String(pid));
+      }
       const mp = document.querySelector(`[data-mini-msgs="${pid}"]`);
       if (mp) mp.scrollTop = mp.scrollHeight;
     });
@@ -556,56 +684,59 @@ window.StudentHub.Modules.Messenger = (() => {
     const showFullscreen = isMobile && s.mobileShowChat && activePeer;
     const onlineFriends = friends.filter((f) => f.online);
     const isMuted = activePeer && s.mutedPeerIds.has(activePeer.user_id);
+    const isRecSplit = s.voiceRecState && String(s.voiceRecState.targetKey) === "split";
 
     const chatThreadHtml = activePeer
       ? `
-      <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center gap-2">
+      <div class="p-2 px-3 border-bottom d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 min-w-0">
           ${
             showFullscreen
-              ? `<button type="button" class="btn btn-sm btn-outline-secondary me-1" id="mobile-chat-back-btn" title="${escapeHtml(
+              ? `<button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="mobile-chat-back-btn" title="${escapeHtml(
                   t("backToChatsTitle")
                 )}">
                   <i class="bi bi-arrow-${s.lang === "ar" ? "right" : "left"}"></i>
                 </button>`
               : ""
           }
-          <span class="position-relative sh-clickable-author" data-view-peer-profile="${activePeer.user_id}">
-            <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${activePeer.avatarColor}">
+          <span class="position-relative sh-clickable-author flex-shrink-0" data-view-peer-profile="${activePeer.user_id}">
+            <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${sanitizeColor(
+              activePeer.avatarColor
+            )}">
               ${escapeHtml(loc(activePeer.initials))}
             </span>
             <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
               activePeer.online ? "bg-success sh-online-pulse" : "bg-secondary"
             }"></span>
           </span>
-          <div>
-            <div class="fw-bold d-flex align-items-center gap-1">
-              <span class="sh-clickable-author" data-view-peer-profile="${activePeer.user_id}">${escapeHtml(
+          <div class="min-w-0">
+            <div class="fw-bold d-flex align-items-center gap-1 text-truncate">
+              <span class="sh-clickable-author text-truncate" data-view-peer-profile="${activePeer.user_id}">${escapeHtml(
           loc(activePeer.name)
         )}</span>
               ${isMuted ? `<span class="badge text-bg-secondary x-small">${escapeHtml(t("mutedBadge"))}</span>` : ""}
             </div>
-            <div class="x-small ${activePeer.online ? "text-success" : "text-body-secondary"}">
+            <div class="x-small text-truncate ${activePeer.online ? "text-success" : "text-body-secondary"}">
               ${escapeHtml(activePeer.online ? t("onlineNow") : t("offlineNow"))} • ${escapeHtml(
           loc(activePeer.faculty)
         )}
             </div>
           </div>
         </div>
-        <div class="d-flex align-items-center gap-1">
-          <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-start-call="${
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="btn sh-icon-btn" style="width:34px;height:34px" data-start-call="${
             activePeer.user_id
           }:audio" title="${escapeHtml(t("audioCallTitle"))}">
             <i class="bi bi-telephone-fill text-primary"></i>
           </button>
-          <button type="button" class="btn sh-icon-btn" style="width:36px;height:36px" data-start-call="${
+          <button type="button" class="btn sh-icon-btn" style="width:34px;height:34px" data-start-call="${
             activePeer.user_id
           }:video" title="${escapeHtml(t("videoCallTitle"))}">
             <i class="bi bi-camera-video-fill text-primary"></i>
           </button>
           ${
             !isMobile
-              ? `<button type="button" class="btn sh-icon-btn d-none d-lg-inline-flex" style="width:36px;height:36px" id="toggle-chat-info-btn" title="${escapeHtml(
+              ? `<button type="button" class="btn sh-icon-btn d-none d-lg-inline-flex" style="width:34px;height:34px" id="toggle-chat-info-btn" title="${escapeHtml(
                   t("chatInfoTitle")
                 )}">
                   <i class="bi bi-info-circle-fill text-primary"></i>
@@ -619,44 +750,48 @@ window.StudentHub.Modules.Messenger = (() => {
         ${renderChatMessagesHtml(activePeer.user_id, activeMsgs, activePeer)}
       </div>
 
-      <div class="p-2 p-sm-3 border-top bg-body-tertiary">
+      <div class="p-2 p-sm-3 border-top bg-body-tertiary sh-chat-composer-wrap">
         <div data-chat-att-preview="split">${renderAttachmentPreviewChip(s.pendingChatAttachment, "split")}</div>
-        <div data-chat-voice-bar="split" class="d-none"></div>
-        <form id="split-chat-form" class="d-flex align-items-center gap-1 gap-sm-2">
-          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-attach-input" title="${escapeHtml(
-            t("attachFileTitle")
-          )}">
-            <i class="bi bi-paperclip"></i>
-          </label>
-          <input type="file" id="split-chat-attach-input" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
+        <div data-chat-voice-bar="split" class="${isRecSplit ? "" : "d-none"}"></div>
+        <form id="split-chat-form" class="sh-chat-composer-bar d-flex align-items-center gap-1 gap-sm-2">
+          <div class="d-flex align-items-center gap-1 flex-shrink-0 sh-chat-composer-tools">
+            <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 sh-chat-tool-btn" for="split-chat-attach-input" title="${escapeHtml(
+              t("attachFileTitle")
+            )}">
+              <i class="bi bi-paperclip"></i>
+            </label>
+            <input type="file" id="split-chat-attach-input" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
 
-          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-video-input" title="${escapeHtml(
-            t("attachVideoTitle")
-          )}">
-            <i class="bi bi-camera-video-fill"></i>
-          </label>
-          <input type="file" id="split-chat-video-input" class="d-none" accept="video/mp4,video/webm,video/ogg,video/quicktime" />
+            <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 sh-chat-tool-btn" for="split-chat-video-input" title="${escapeHtml(
+              t("attachVideoTitle")
+            )}">
+              <i class="bi bi-camera-video-fill"></i>
+            </label>
+            <input type="file" id="split-chat-video-input" class="d-none" accept="video/mp4,video/webm,video/ogg,video/quicktime" />
 
-          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm rounded-circle flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" data-start-voice-rec="split:${
-            activePeer.user_id
-          }" title="${escapeHtml(t("recordVoiceTitle"))}">
-            <i class="bi bi-mic-fill"></i>
-          </button>
+            <button id="split-chat-voice-btn" type="button" class="btn ${
+              isRecSplit ? "btn-danger text-white" : "btn-outline-secondary"
+            } btn-sm rounded-circle sh-chat-tool-btn" data-start-voice-rec="split:${
+        activePeer.user_id
+      }" title="${escapeHtml(t("recordVoiceTitle"))}">
+              <i class="bi bi-mic-fill"></i>
+            </button>
 
-          <button type="button" class="btn btn-outline-secondary btn-sm rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="width:34px;height:34px" data-emoji-trigger="split" title="${escapeHtml(
-            t("emojiPickerTitle")
-          )}">
-            <i class="bi bi-emoji-smile"></i>
-          </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-circle sh-chat-tool-btn" data-emoji-trigger="split" title="${escapeHtml(
+              t("emojiPickerTitle")
+            )}">
+              <i class="bi bi-emoji-smile"></i>
+            </button>
+          </div>
 
           <input
             type="text"
             id="split-chat-text-input"
-            class="form-control rounded-pill px-3"
+            class="form-control rounded-pill px-3 min-w-0 flex-grow-1"
             placeholder="${escapeHtml(t("chatPlaceholder"))}"
             autocomplete="off"
           />
-          <button type="submit" class="btn btn-primary rounded-circle fw-semibold flex-shrink-0" style="width:38px;height:38px;padding:0" title="${escapeHtml(
+          <button type="submit" class="btn btn-primary rounded-circle fw-semibold flex-shrink-0 sh-chat-send-btn" title="${escapeHtml(
             t("sendThumbsUpTitle")
           )}">
             <i class="bi bi-hand-thumbs-up-fill" id="split-chat-submit-icon"></i>
@@ -676,7 +811,9 @@ window.StudentHub.Modules.Messenger = (() => {
                  (f) => `
                <button type="button" class="sh-active-now-pill" data-select-chat-peer="${f.user_id}">
                  <span class="position-relative d-inline-block">
-                   <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${f.avatarColor}">
+                   <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${sanitizeColor(
+                     f.avatarColor
+                   )}">
                      ${escapeHtml(loc(f.initials))}
                    </span>
                    <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle bg-success sh-online-pulse"></span>
@@ -728,7 +865,9 @@ window.StudentHub.Modules.Messenger = (() => {
               isActive ? "active" : ""
             } d-flex align-items-center gap-2" data-select-chat-peer="${f.user_id}">
               <span class="position-relative">
-                <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${f.avatarColor}">
+                <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${sanitizeColor(
+                  f.avatarColor
+                )}">
                   ${escapeHtml(loc(f.initials))}
                 </span>
                 <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
@@ -770,9 +909,9 @@ window.StudentHub.Modules.Messenger = (() => {
       activePeer && s.showChatInfoPanel
         ? `<div class="col-lg-3 border-start sh-chat-info-pane p-3 d-none d-lg-block">
              <div class="text-center mb-3 pb-3 border-bottom">
-               <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-0 mb-2" style="background:${
+               <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-0 mb-2" style="background:${sanitizeColor(
                  activePeer.avatarColor
-               }">
+               )}">
                  ${escapeHtml(loc(activePeer.initials))}
                </div>
                <div class="fw-bold">${escapeHtml(loc(activePeer.name))}</div>
@@ -826,6 +965,7 @@ window.StudentHub.Modules.Messenger = (() => {
         </div>`;
     }
 
+    if (isRecSplit) updateVoiceBarDOM("split");
     const msgPane = document.getElementById("split-chat-messages-pane");
     if (msgPane) msgPane.scrollTop = msgPane.scrollHeight;
   }
@@ -857,14 +997,14 @@ window.StudentHub.Modules.Messenger = (() => {
             <i class="bi ${c.type === "video" ? "bi-camera-video-fill" : "bi-telephone-fill"} me-1"></i>
             ${escapeHtml(c.type === "video" ? t("videoCallTitle") : t("audioCallTitle"))}
           </span>
-          <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-1 mb-2 sh-call-ring-pulse" style="width:82px;height:82px;font-size:1.7rem;background:${
+          <div class="sh-avatar sh-avatar-lg text-white fw-bold mx-auto mt-1 mb-2 sh-call-ring-pulse" style="width:82px;height:82px;font-size:1.7rem;background:${sanitizeColor(
             peer.avatarColor
-          };border:3px solid rgba(255,255,255,0.45)">
+          )};border:3px solid rgba(255,255,255,0.45)">
             ${escapeHtml(loc(peer.initials))}
           </div>
           <h5 class="fw-bold mb-1">${escapeHtml(loc(peer.name))}</h5>
           <div class="x-small opacity-75 mb-2">${escapeHtml(loc(peer.faculty))}</div>
-          <div class="small fw-semibold font-monospace">${escapeHtml(statusTxt)}</div>
+          <div class="small fw-semibold font-monospace" dir="ltr">${escapeHtml(statusTxt)}</div>
         </div>
         <div class="d-flex justify-content-center gap-3 mt-4">
           <button type="button" class="btn ${
@@ -896,6 +1036,7 @@ window.StudentHub.Modules.Messenger = (() => {
     if (s.playingVoiceAudio) {
       try {
         s.playingVoiceAudio.pause();
+        s.playingVoiceAudio.currentTime = 0;
       } catch (_) {}
       s.playingVoiceAudio = null;
     }
@@ -903,11 +1044,26 @@ window.StudentHub.Modules.Messenger = (() => {
       clearTimeout(s.playingVoiceTimeout);
       s.playingVoiceTimeout = null;
     }
+    if (s.playingVoiceInterval) {
+      clearInterval(s.playingVoiceInterval);
+      s.playingVoiceInterval = null;
+    }
     s.playingVoiceKey = null;
     document.querySelectorAll(".sh-voice-player.playing").forEach((el) => {
       el.classList.remove("playing");
       const icon = el.querySelector("[data-toggle-voice] i");
       if (icon) icon.className = "bi bi-play-fill";
+      const timerEl = el.querySelector(".sh-voice-timer");
+      if (timerEl && timerEl.dataset.origDuration) {
+        timerEl.textContent = timerEl.dataset.origDuration;
+      }
+    });
+  }
+
+  function updateVoiceTimerDisplay(voiceKey, elapsedSec) {
+    const formatted = formatMmSs(elapsedSec);
+    document.querySelectorAll(`[data-voice-timer="${voiceKey}"]`).forEach((el) => {
+      el.textContent = formatted;
     });
   }
 
@@ -930,19 +1086,41 @@ window.StudentHub.Modules.Messenger = (() => {
       if (icon) icon.className = "bi bi-pause-fill";
     });
 
-    if (sanitizeUrl(msg.attachment.audioUrl)) {
-      const audio = new Audio(sanitizeUrl(msg.attachment.audioUrl));
-      s.playingVoiceAudio = audio;
-      audio.onended = () => stopVoicePlaybackUI();
-      audio.onerror = () => stopVoicePlaybackUI();
-      audio.play().catch(() => {
-        s.playingVoiceTimeout = setTimeout(stopVoicePlaybackUI, 3000);
-      });
-    } else {
-      const secMatch = String(msg.attachment.size || "0:04").match(/(\d+):(\d+)/);
-      const ms = secMatch ? Math.max(1500, (Number(secMatch[1]) * 60 + Number(secMatch[2])) * 1000) : 3500;
-      s.playingVoiceTimeout = setTimeout(stopVoicePlaybackUI, ms);
+    const totalSec = parseDurationSeconds(msg.attachment.size, 4);
+    const safeAudioUrl = sanitizeUrl(msg.attachment.audioUrl);
+    let elapsed = 0;
+
+    if (safeAudioUrl && typeof Audio !== "undefined") {
+      try {
+        const audio = new Audio(safeAudioUrl);
+        s.playingVoiceAudio = audio;
+        audio.ontimeupdate = () => {
+          if (s.playingVoiceKey !== voiceKey) return;
+          updateVoiceTimerDisplay(voiceKey, Math.min(totalSec, Math.floor(audio.currentTime)));
+        };
+        audio.onended = () => stopVoicePlaybackUI();
+        audio.onerror = () => stopVoicePlaybackUI();
+        audio.play().catch(() => {
+          // Graceful fallback timer when audio autoplay/decode isn't allowed
+          updateVoiceTimerDisplay(voiceKey, 0);
+          s.playingVoiceInterval = setInterval(() => {
+            if (s.playingVoiceKey !== voiceKey) return;
+            elapsed += 1;
+            updateVoiceTimerDisplay(voiceKey, elapsed);
+            if (elapsed >= totalSec) stopVoicePlaybackUI();
+          }, 1000);
+        });
+        return;
+      } catch (_) {}
     }
+
+    updateVoiceTimerDisplay(voiceKey, 0);
+    s.playingVoiceInterval = setInterval(() => {
+      if (s.playingVoiceKey !== voiceKey) return;
+      elapsed += 1;
+      updateVoiceTimerDisplay(voiceKey, elapsed);
+      if (elapsed >= totalSec) stopVoicePlaybackUI();
+    }, 1000);
   }
 
   function stopVoiceRecording(commit) {
@@ -951,9 +1129,7 @@ window.StudentHub.Modules.Messenger = (() => {
     if (!rec) return;
     if (rec.timerId) clearInterval(rec.timerId);
     const durationSec = Math.max(1, rec.seconds);
-    const mm = Math.floor(durationSec / 60);
-    const ss = String(durationSec % 60).padStart(2, "0");
-    const sizeLabel = `${mm}:${ss}`;
+    const sizeLabel = formatMmSs(durationSec);
     const targetKey = rec.targetKey;
     const peerId = rec.peerId;
 
@@ -967,11 +1143,12 @@ window.StudentHub.Modules.Messenger = (() => {
       if (voiceBtn) voiceBtn.classList.remove("btn-danger", "text-white");
 
       if (commit && peerId) {
+        const usableAudioUrl = audioUrl || createPlayableToneWavDataUrl(durationSec);
         sendChatMessage(peerId, null, {
           name: t("voiceNoteLabel"),
           size: sizeLabel,
           type: "voice",
-          audioUrl,
+          audioUrl: usableAudioUrl,
           blob
         });
       }
@@ -981,8 +1158,9 @@ window.StudentHub.Modules.Messenger = (() => {
       rec.mediaRecorder.onstop = () => {
         if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
         if (commit && rec.chunks?.length) {
-          const blob = new Blob(rec.chunks, { type: rec.mediaRecorder.mimeType || "audio/webm" });
-          finalizeRec(URL.createObjectURL(blob), blob);
+          const mimeType = rec.mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(rec.chunks, { type: mimeType });
+          blobToAudioDataUrl(blob, (encodedUrl) => finalizeRec(encodedUrl, blob));
         } else {
           finalizeRec(null, null);
         }
@@ -1029,10 +1207,10 @@ window.StudentHub.Modules.Messenger = (() => {
     rec.timerId = setInterval(() => {
       if (s.voiceRecState !== rec) return;
       rec.seconds += 1;
-      updateVoiceBarDOM(targetKey);
+      syncVoiceRecElapsedDOM(targetKey, rec.seconds);
     }, 1000);
 
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    if (typeof navigator !== "undefined" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") {
       navigator.mediaDevices
         .getUserMedia({ audio: true })
         .then((stream) => {
@@ -1041,16 +1219,19 @@ window.StudentHub.Modules.Messenger = (() => {
             return;
           }
           rec.stream = stream;
-          const recorder = new MediaRecorder(stream);
+          const preferredMime = pickSupportedAudioMime();
+          const recorder = preferredMime
+            ? new MediaRecorder(stream, { mimeType: preferredMime })
+            : new MediaRecorder(stream);
           rec.mediaRecorder = recorder;
           recorder.ondataavailable = (ev) => {
             if (ev.data && ev.data.size > 0) rec.chunks.push(ev.data);
           };
-          recorder.start();
+          recorder.start(250);
         })
-        .catch(() => showToast(t("toastMicDemoNote"), "secondary"));
+        .catch(() => showToast(t("voiceRecFallbackHint"), "info"));
     } else {
-      showToast(t("toastMicDemoNote"), "secondary");
+      showToast(t("voiceRecFallbackHint"), "info");
     }
   }
 
