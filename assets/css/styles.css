@@ -1617,16 +1617,20 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   gap: 0.55rem;
   padding: 0.38rem 0.7rem;
   border-radius: 999px;
-  min-width: 165px;
   max-width: 100%;
   background: rgba(255, 255, 255, 0.16);
 }
 
 @media (max-width: 380px) {
   .sh-voice-player {
-    min-width: 145px;
     padding: 0.34rem 0.55rem;
   }
+}
+
+.sh-voice-timer {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .sh-chat-msg.peer .sh-voice-player {
@@ -1726,7 +1730,8 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer .sh-voice-play-btn {
   align-items: center;
   gap: 2px;
   height: 20px;
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
 }
 
 .sh-voice-wave-bars span {

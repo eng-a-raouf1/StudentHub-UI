@@ -2162,6 +2162,7 @@
       const peerParam = Number(params.get("peer"));
       if (peerParam && s.data.friends.some((f) => f.user_id === peerParam)) {
         s.activeChatPeerId = peerParam;
+        s.mobileShowChat = true;
       }
       router.switchStudentTab(validTabs.includes(requestedTab) ? requestedTab : "feed");
     } else {
