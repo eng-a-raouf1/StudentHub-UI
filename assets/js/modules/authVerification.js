@@ -13,10 +13,22 @@ window.StudentHub.Modules.AuthVerification = (() => {
   const authService = () => window.StudentHub.Services.Auth;
 
   function syncAuthUI() {
-    const loggedIn = store().isAuthenticated;
+    const s = store();
+    const loggedIn = s.isAuthenticated;
+    const u = s.data.currentUser;
+    const isAdmin = loggedIn && u.role === "admin";
+    const isApprovedStudent = loggedIn && (u.role === "admin" || u.verification_status === "approved");
+
     document.querySelectorAll(".sh-auth-only").forEach((el) => {
       el.classList.toggle("d-none", !loggedIn);
     });
+    document.querySelectorAll(".sh-admin-only").forEach((el) => {
+      el.classList.toggle("d-none", !isAdmin);
+    });
+    document.querySelectorAll(".sh-verified-only").forEach((el) => {
+      el.classList.toggle("d-none", !isApprovedStudent);
+    });
+
     const navLoginBtn = document.getElementById("nav-login-btn");
     if (navLoginBtn) navLoginBtn.classList.toggle("d-none", loggedIn);
   }
@@ -41,19 +53,32 @@ window.StudentHub.Modules.AuthVerification = (() => {
       s.isAuthenticated = true;
 
       const account = result.account || result.user;
-      if (account && account.role === "student") {
+      if (account) {
         const u = s.data.currentUser;
         u.user_id = account.user_id;
         u.email = account.email;
+        u.role = account.role || "student";
         u.full_name = account.full_name;
         u.initials = account.initials;
         u.faculty = account.faculty;
         u.avatarColor = account.avatarColor || u.avatarColor;
+        const verifRecord = s.data.verificationsQueue.find((v) => v.user_id === account.user_id);
+        u.verification_status =
+          verifRecord?.status || account.verification_status || (u.role === "admin" ? "approved" : "pending");
+        u.rejection_reason = verifRecord?.rejectionReason || account.rejection_reason || "";
       }
 
       syncAuthUI();
-      router.switchRoleView(account?.role === "admin" ? "admin" : "student");
-      if (account?.role !== "admin") router.switchStudentTab("feed");
+      if (account?.role === "admin") {
+        router.switchRoleView("admin");
+      } else if (s.data.currentUser.verification_status === "approved") {
+        router.switchRoleView("student");
+        router.switchStudentTab("feed");
+      } else {
+        router.switchRoleView("verification");
+        const stTab = document.getElementById("tab-verif-status-btn");
+        if (stTab) bootstrap.Tab.getOrCreateInstance(stTab).show();
+      }
       showToast(t("toastLoginSuccess"), "success");
       return true;
     } catch (err) {
@@ -72,6 +97,7 @@ window.StudentHub.Modules.AuthVerification = (() => {
     s.openFloatingChats = [];
     s.minimizedChatHeads = [];
     s.mobileShowChat = false;
+    s.activeEmojiTarget = null;
     syncAuthUI();
     window.StudentHub.Modules.Messenger.renderFloatingChatDock();
     router.switchRoleView("verification");
@@ -82,14 +108,11 @@ window.StudentHub.Modules.AuthVerification = (() => {
   }
 
   function renderVerificationView() {
-    const u = store().data.currentUser;
+    const s = store();
+    const u = s.data.currentUser;
     const status = u.verification_status;
     const body = document.getElementById("verification-status-body");
     if (!body) return;
-
-    document.querySelectorAll("[data-verif-demo]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.verifDemo === status);
-    });
 
     const config = {
       pending: {
@@ -116,6 +139,8 @@ window.StudentHub.Modules.AuthVerification = (() => {
     }[status];
 
     const rejectionText = u.rejection_reason || t("verifRejectionSample");
+
+    const safeUploadPreview = window.StudentHub.UI.sanitizeUrl(u.uploadedIdPreviewUrl);
 
     body.innerHTML = `
       <div class="alert ${config.alertCls} d-flex align-items-start gap-3 mb-4">
@@ -172,9 +197,9 @@ window.StudentHub.Modules.AuthVerification = (() => {
       <div class="row g-4 align-items-center">
         <div class="col-md-6">
           ${
-            u.uploadedIdPreviewUrl
+            safeUploadPreview
               ? `<div class="border rounded-3 p-2 text-center bg-body-tertiary">
-                  <img src="${u.uploadedIdPreviewUrl}" alt="Uploaded ID" class="img-fluid rounded-2 sh-preview-img" />
+                  <img src="${escapeHtml(safeUploadPreview)}" alt="Uploaded ID" class="img-fluid rounded-2 sh-preview-img" />
                 </div>`
               : `<div class="sh-id-card-mockup">
                   <div class="d-flex justify-content-between align-items-center mb-3">
@@ -204,13 +229,34 @@ window.StudentHub.Modules.AuthVerification = (() => {
               <i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i>
               ${escapeHtml(t("verifUploadTitle"))}
             </h6>
-            <input type="file" id="verif-file-input" class="form-control form-control-sm mb-3" accept="image/*" />
+            <input type="file" id="verif-file-input" class="form-control form-control-sm mb-3" accept="image/jpeg,image/png,image/webp,image/gif" />
             <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
               <i class="bi bi-upload me-1"></i>
               ${escapeHtml(t("verifUploadBtn"))}
             </button>
           </form>
         </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
+        ${
+          s.isAuthenticated && (u.role === "admin" || status === "approved")
+            ? `<button type="button" class="btn btn-primary btn-sm fw-semibold" data-verif-go-campus="1">
+                 <i class="bi bi-house-door-fill me-1"></i>${escapeHtml(t("goToCampusBtn"))}
+               </button>`
+            : `<span class="small text-body-secondary">
+                 <i class="bi bi-shield-lock me-1"></i>${escapeHtml(t("verifGateHint"))}
+               </span>`
+        }
+        ${
+          s.isAuthenticated
+            ? `<button type="button" class="btn btn-outline-secondary btn-sm" data-verif-switch-account="1">
+                 <i class="bi bi-box-arrow-right me-1"></i>${escapeHtml(t("switchAccountBtn"))}
+               </button>`
+            : `<button type="button" class="btn btn-outline-primary btn-sm" data-verif-open-login="1">
+                 <i class="bi bi-box-arrow-in-right me-1"></i>${escapeHtml(t("loginBtn"))}
+               </button>`
+        }
       </div>`;
   }
 

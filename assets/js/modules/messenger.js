@@ -9,8 +9,8 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Messenger = (() => {
   "use strict";
 
-  const { CHAT_EMOJIS } = window.StudentHub.Config;
-  const { t, loc, escapeHtml, showToast, getUnreadCountForPeer, getLastMsgPreview } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, showToast, getUnreadCountForPeer, getLastMsgPreview } =
+    window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
   const chatService = () => window.StudentHub.Services.Chat;
 
@@ -79,8 +79,9 @@ window.StudentHub.Modules.Messenger = (() => {
                 <span class="x-small fw-semibold opacity-90">${escapeHtml(att.size || "0:05")}</span>
               </div>`;
           } else if (att.type === "video") {
-            if (att.url) {
-              bodyHtml += `<video src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1 bg-black" controls></video>`;
+            const safeAttUrl = sanitizeUrl(att.url);
+            if (safeAttUrl) {
+              bodyHtml += `<video src="${escapeHtml(safeAttUrl)}" class="sh-chat-video-thumb mb-1 bg-black" controls></video>`;
             } else {
               bodyHtml += `
                 <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex flex-wrap align-items-center gap-2 x-small sh-attach-card">
@@ -89,8 +90,8 @@ window.StudentHub.Modules.Messenger = (() => {
                   <span class="opacity-75 flex-shrink-0">(${escapeHtml(att.size)})</span>
                 </div>`;
             }
-          } else if (att.type === "image" && att.url) {
-            bodyHtml += `<img src="${escapeHtml(att.url)}" class="sh-chat-video-thumb mb-1" loading="lazy" decoding="async" alt="attachment" />`;
+          } else if (att.type === "image" && sanitizeUrl(att.url)) {
+            bodyHtml += `<img src="${escapeHtml(sanitizeUrl(att.url))}" class="sh-chat-video-thumb mb-1" loading="lazy" decoding="async" alt="attachment" />`;
           } else {
             bodyHtml += `
               <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 d-flex flex-wrap align-items-center gap-2 x-small sh-attach-card">
@@ -429,7 +430,6 @@ window.StudentHub.Modules.Messenger = (() => {
         if (!peer) return "";
         const msgs = s.data.conversations[pid] || [];
         const pendingAtt = s.floatingPendingAttachments[pid] || null;
-        const showEmoji = s.activeEmojiTarget === pid;
 
         return `
         <div class="sh-mini-chat-win" data-mini-win="${pid}">
@@ -483,29 +483,20 @@ window.StudentHub.Modules.Messenger = (() => {
           <div class="p-2 border-top bg-body-tertiary">
             <div data-chat-att-preview="${pid}">${renderAttachmentPreviewChip(pendingAtt, pid)}</div>
             <div data-chat-voice-bar="${pid}" class="d-none"></div>
-            ${
-              showEmoji
-                ? `<div class="sh-emoji-tray">
-                    ${CHAT_EMOJIS.map(
-                      (em) => `<button type="button" class="sh-emoji-btn" data-insert-emoji="${pid}:${em}">${em}</button>`
-                    ).join("")}
-                   </div>`
-                : ""
-            }
             <form class="d-flex align-items-center gap-1" data-mini-chat-form="${pid}">
               <label class="btn btn-sm text-body-secondary p-1 mb-0" for="mini-attach-${pid}" title="${escapeHtml(
           t("attachFileTitle")
         )}">
                 <i class="bi bi-paperclip"></i>
               </label>
-              <input type="file" id="mini-attach-${pid}" data-mini-attach-input="${pid}" class="d-none" accept="image/*,video/*,application/pdf,.doc,.docx" />
+              <input type="file" id="mini-attach-${pid}" data-mini-attach-input="${pid}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,video/*,application/pdf,.doc,.docx" />
 
               <button type="button" class="btn btn-sm text-body-secondary p-1" data-start-voice-rec="mini:${pid}" title="${escapeHtml(
           t("recordVoiceTitle")
         )}">
                 <i class="bi bi-mic-fill"></i>
               </button>
-              <button type="button" class="btn btn-sm text-body-secondary p-1" data-toggle-emoji="${pid}" title="${escapeHtml(
+              <button type="button" class="btn btn-sm text-body-secondary p-1" data-emoji-trigger="mini:${pid}" title="${escapeHtml(
           t("emojiPickerTitle")
         )}">
                 <i class="bi bi-emoji-smile"></i>
@@ -554,7 +545,6 @@ window.StudentHub.Modules.Messenger = (() => {
     const isMobile = window.innerWidth < 768;
     const showFullscreen = isMobile && s.mobileShowChat && activePeer;
     const onlineFriends = friends.filter((f) => f.online);
-    const showEmoji = s.activeEmojiTarget === "split";
     const isMuted = activePeer && s.mutedPeerIds.has(activePeer.user_id);
 
     const chatThreadHtml = activePeer
@@ -622,37 +612,28 @@ window.StudentHub.Modules.Messenger = (() => {
       <div class="p-2 p-sm-3 border-top bg-body-tertiary">
         <div data-chat-att-preview="split">${renderAttachmentPreviewChip(s.pendingChatAttachment, "split")}</div>
         <div data-chat-voice-bar="split" class="d-none"></div>
-        ${
-          showEmoji
-            ? `<div class="sh-emoji-tray">
-                ${CHAT_EMOJIS.map(
-                  (em) => `<button type="button" class="sh-emoji-btn" data-insert-emoji="split:${em}">${em}</button>`
-                ).join("")}
-               </div>`
-            : ""
-        }
         <form id="split-chat-form" class="d-flex align-items-center gap-1 gap-sm-2">
-          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-attach-input" title="${escapeHtml(
+          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-attach-input" title="${escapeHtml(
             t("attachFileTitle")
           )}">
             <i class="bi bi-paperclip"></i>
           </label>
-          <input type="file" id="split-chat-attach-input" class="d-none" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
+          <input type="file" id="split-chat-attach-input" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" />
 
-          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-video-input" title="${escapeHtml(
+          <label class="btn btn-outline-secondary btn-sm rounded-circle mb-0 flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" for="split-chat-video-input" title="${escapeHtml(
             t("attachVideoTitle")
           )}">
             <i class="bi bi-camera-video-fill"></i>
           </label>
-          <input type="file" id="split-chat-video-input" class="d-none" accept="video/*" />
+          <input type="file" id="split-chat-video-input" class="d-none" accept="video/mp4,video/webm,video/ogg,video/quicktime" />
 
-          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm rounded-circle" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" data-start-voice-rec="split:${
+          <button id="split-chat-voice-btn" type="button" class="btn btn-outline-secondary btn-sm rounded-circle flex-shrink-0" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center" data-start-voice-rec="split:${
             activePeer.user_id
           }" title="${escapeHtml(t("recordVoiceTitle"))}">
             <i class="bi bi-mic-fill"></i>
           </button>
 
-          <button type="button" class="btn btn-outline-secondary btn-sm rounded-circle d-none d-sm-inline-flex align-items-center justify-content-center" style="width:34px;height:34px" data-toggle-emoji="split" title="${escapeHtml(
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="width:34px;height:34px" data-emoji-trigger="split" title="${escapeHtml(
             t("emojiPickerTitle")
           )}">
             <i class="bi bi-emoji-smile"></i>
@@ -939,8 +920,8 @@ window.StudentHub.Modules.Messenger = (() => {
       if (icon) icon.className = "bi bi-pause-fill";
     });
 
-    if (msg.attachment.audioUrl) {
-      const audio = new Audio(msg.attachment.audioUrl);
+    if (sanitizeUrl(msg.attachment.audioUrl)) {
+      const audio = new Audio(sanitizeUrl(msg.attachment.audioUrl));
       s.playingVoiceAudio = audio;
       audio.onended = () => stopVoicePlaybackUI();
       audio.onerror = () => stopVoicePlaybackUI();

@@ -9,7 +9,7 @@ window.StudentHub.Modules.Feed = (() => {
   "use strict";
 
   const { REACTION_MAP } = window.StudentHub.Config;
-  const { t, loc, escapeHtml, getPostAvatarHtml, renderEmptyState } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, getPostAvatarHtml, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function getPostBadge(type) {
@@ -31,11 +31,13 @@ window.StudentHub.Modules.Feed = (() => {
     const myReaction = post.myReaction || (post.likedByMe ? "like" : null);
     const reactMeta = myReaction ? REACTION_MAP[myReaction] || REACTION_MAP.like : null;
 
-    const mediaHtml = post.media
-      ? post.media.type === "video"
-        ? `<div class="mb-3"><video src="${escapeHtml(post.media.url)}" class="sh-post-media bg-dark" controls></video></div>`
-        : `<div class="mb-3"><img src="${escapeHtml(post.media.url)}" class="sh-post-media" loading="lazy" decoding="async" alt="Post Media" /></div>`
-      : "";
+    const safeMediaUrl = post.media ? sanitizeUrl(post.media.url) : "";
+    const mediaHtml =
+      post.media && safeMediaUrl
+        ? post.media.type === "video"
+          ? `<div class="mb-3"><video src="${escapeHtml(safeMediaUrl)}" class="sh-post-media bg-dark" controls></video></div>`
+          : `<div class="mb-3"><img src="${escapeHtml(safeMediaUrl)}" class="sh-post-media" loading="lazy" decoding="async" alt="Post Media" /></div>`
+        : "";
 
     const repostHtml = post.repostedFrom
       ? `<div class="p-3 rounded-3 border bg-body-tertiary mb-3">
@@ -250,14 +252,24 @@ window.StudentHub.Modules.Feed = (() => {
                 .join("")}
             </div>
 
-            <form class="d-flex gap-2" data-comment-form="${post.post_id}">
+            <form class="d-flex align-items-center gap-2" data-comment-form="${post.post_id}">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary rounded-circle flex-shrink-0"
+                style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center"
+                data-emoji-trigger="comment:${post.post_id}"
+                title="${escapeHtml(t("emojiPickerTitle"))}"
+              >
+                <i class="bi bi-emoji-smile"></i>
+              </button>
               <input
                 type="text"
+                data-comment-input="${post.post_id}"
                 class="form-control form-control-sm rounded-pill px-3"
                 placeholder="${escapeHtml(t("addCommentPlaceholder"))}"
                 required
               />
-              <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+              <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold flex-shrink-0">
                 ${escapeHtml(t("sendCommentBtn"))}
               </button>
             </form>
@@ -491,11 +503,12 @@ window.StudentHub.Modules.Feed = (() => {
       return;
     }
     box.classList.remove("d-none");
+    const safeUrl = sanitizeUrl(att.url);
     const previewInner =
-      att.type === "image"
-        ? `<img src="${escapeHtml(att.url)}" class="rounded-2" style="max-height:110px;max-width:160px;object-fit:cover" loading="lazy" alt="preview" />`
-        : att.type === "video"
-        ? `<video src="${escapeHtml(att.url)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
+      att.type === "image" && safeUrl
+        ? `<img src="${escapeHtml(safeUrl)}" class="rounded-2" style="max-height:110px;max-width:160px;object-fit:cover" loading="lazy" alt="preview" />`
+        : att.type === "video" && safeUrl
+        ? `<video src="${escapeHtml(safeUrl)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
         : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3 flex-shrink-0"></i>`;
 
     box.innerHTML = `

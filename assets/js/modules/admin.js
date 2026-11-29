@@ -9,7 +9,7 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Admin = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml, showToast } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, showToast } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
   const adminService = () => window.StudentHub.Services.Admin;
 
@@ -17,9 +17,10 @@ window.StudentHub.Modules.Admin = (() => {
     const item = store().data.verificationsQueue.find((v) => v.verification_id === vid);
     if (!item) return;
 
-    const previewHtml = item.uploadedImageUrl
+    const safeImgUrl = sanitizeUrl(item.uploadedImageUrl);
+    const previewHtml = safeImgUrl
       ? `<div class="border rounded-3 p-2 text-center bg-body-tertiary mb-3">
-           <img src="${item.uploadedImageUrl}" alt="Student ID" class="img-fluid rounded-2 sh-preview-img" />
+           <img src="${escapeHtml(safeImgUrl)}" alt="Student ID" class="img-fluid rounded-2 sh-preview-img" />
          </div>`
       : `<div class="sh-id-card-mockup mb-3">
            <div class="d-flex justify-content-between align-items-center mb-3">

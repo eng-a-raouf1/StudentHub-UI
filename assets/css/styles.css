@@ -243,54 +243,29 @@ html[data-bs-theme="dark"] .text-bg-amber-soft {
   color: #f3c96b;
 }
 
-/* QA Preview Role Switcher Bar (Testing Utility) */
-.demo-role-bar {
-  background-color: #162632;
-  color: #f4f7f9;
-  border-bottom: 2px solid rgba(212, 155, 43, 0.55) !important;
+/* Settings Preference Choice Cards */
+.sh-setting-choice {
+  border-radius: 0.85rem;
+  border: 1.5px solid var(--bs-border-color);
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
-.demo-role-bar .text-body-secondary {
-  color: #b2c5d4 !important;
+.sh-setting-choice:hover {
+  border-color: var(--sh-primary-bright);
+  background-color: var(--sh-primary-soft);
 }
 
-.role-switcher-group .btn-role {
-  color: #d6e2ec;
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(133, 187, 217, 0.25);
-  font-weight: 600;
+.sh-setting-choice.active {
+  border-color: var(--sh-accent);
+  background-color: var(--sh-primary-soft);
+  box-shadow: 0 0 0 3px rgba(212, 155, 43, 0.18);
 }
 
-.role-switcher-group .btn-role:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.14);
-}
-
-.role-switcher-group .btn-role.active {
-  background: var(--sh-gold-gradient);
+html[data-bs-theme="dark"] .sh-setting-choice.active {
   border-color: var(--sh-accent-bright);
-  color: #14222b;
-  box-shadow: 0 2px 10px rgba(212, 155, 43, 0.38);
-}
-
-.sh-qa-restore-btn {
-  position: fixed;
-  bottom: 16px;
-  inset-inline-start: 16px;
-  z-index: 1035;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(15, 28, 36, 0.28);
-  border: 1px solid rgba(212, 155, 43, 0.55);
-  background: #1a2d3a;
-  color: #f3c96b;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.35rem 0.85rem;
-}
-
-.sh-qa-restore-btn:hover {
-  background: #233c4d;
-  color: #ffffff;
+  background-color: rgba(108, 166, 201, 0.16);
 }
 
 /* Main Navbar */
@@ -1267,28 +1242,81 @@ html[data-bs-theme="dark"] .sh-chat-thread-item.active {
   background-color: rgba(108, 166, 201, 0.22);
 }
 
-.sh-emoji-tray {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 0.75rem;
-  background: var(--bs-body-bg);
+/* WhatsApp-Style Floating Emoji Picker Popover */
+.sh-wa-emoji-popover {
+  position: fixed;
+  z-index: 1085;
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  border-radius: 0.95rem;
   border: 1px solid var(--bs-border-color);
-  margin-bottom: 0.5rem;
+  overflow: hidden;
+  animation: shMsgSlideIn 0.14s var(--sh-ease-out);
 }
 
-.sh-emoji-btn {
+html[data-bs-theme="light"] .sh-wa-emoji-popover {
+  background-color: var(--sh-surface-light);
+  border-color: var(--sh-border-light);
+}
+
+html[data-bs-theme="dark"] .sh-wa-emoji-popover {
+  background-color: var(--sh-surface-dark);
+  border-color: rgba(234, 182, 77, 0.32);
+}
+
+.sh-wa-cat-btn {
+  border: 0;
+  color: var(--bs-secondary-color);
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.45rem;
+  position: relative;
+}
+
+.sh-wa-cat-btn:hover {
+  color: var(--sh-primary);
+  background-color: var(--sh-primary-soft);
+}
+
+.sh-wa-cat-btn.active {
+  color: var(--sh-primary);
+  background-color: var(--sh-primary-soft);
+}
+
+html[data-bs-theme="dark"] .sh-wa-cat-btn.active,
+html[data-bs-theme="dark"] .sh-wa-cat-btn:hover {
+  color: var(--sh-accent-bright);
+  background-color: rgba(108, 166, 201, 0.18);
+}
+
+.sh-wa-emoji-scroll {
+  height: 205px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sh-wa-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.2rem;
+}
+
+.sh-wa-emoji-item {
   border: 0;
   background: transparent;
-  font-size: 1.15rem;
-  padding: 0.15rem 0.3rem;
-  border-radius: 0.4rem;
+  font-size: 1.32rem;
+  line-height: 1;
+  padding: 0.35rem 0.15rem;
+  border-radius: 0.5rem;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s var(--sh-ease-spring), background-color 0.12s ease;
 }
 
-.sh-emoji-btn:hover {
-  background: var(--sh-primary-soft);
+.sh-wa-emoji-item:hover {
+  background-color: var(--sh-primary-soft);
+  transform: scale(1.18);
 }
 
 /* Desktop Floating Messenger Dock */

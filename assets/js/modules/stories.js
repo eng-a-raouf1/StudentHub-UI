@@ -8,7 +8,7 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Stories = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function renderStoriesStrip() {
@@ -16,15 +16,16 @@ window.StudentHub.Modules.Stories = (() => {
     if (!card) return;
     const u = store().data.currentUser;
     const stories = store().data.stories || [];
+    const mySafeAvatar = sanitizeUrl(u.profile_picture);
 
-    const addTopStyle = u.profile_picture
-      ? `background-image:url('${escapeHtml(u.profile_picture)}')`
+    const addTopStyle = mySafeAvatar
+      ? `background-image:url('${escapeHtml(mySafeAvatar)}')`
       : `background:var(--sh-crest-gradient)`;
 
     const addCard = `
       <div class="sh-story-card sh-story-card-add" data-bs-toggle="modal" data-bs-target="#addStoryModal" role="button">
         <div class="sh-story-add-top" style="${addTopStyle}">
-          ${u.profile_picture ? "" : escapeHtml(loc(u.initials))}
+          ${mySafeAvatar ? "" : escapeHtml(loc(u.initials))}
         </div>
         <div class="sh-story-add-bottom">
           <span class="sh-story-add-plus"><i class="bi bi-plus-lg"></i></span>
@@ -38,14 +39,15 @@ window.StudentHub.Modules.Stories = (() => {
         const isMe = s.user_id === u.user_id;
         const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
         const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
-        const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63");
-        const avatarUrl = isMe ? u.profile_picture : "";
+        const color = sanitizeColor(isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63"));
+        const avatarUrl = isMe ? mySafeAvatar : "";
         const captionTxt = loc(s.caption);
+        const safeStoryMedia = sanitizeUrl(s.mediaUrl);
 
         const bgStyle =
-          s.mediaUrl && s.mediaType !== "video"
-            ? `background-image:url('${escapeHtml(s.mediaUrl)}')`
-            : `background:${escapeHtml(s.bg || "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)")}`;
+          safeStoryMedia && s.mediaType !== "video"
+            ? `background-image:url('${escapeHtml(safeStoryMedia)}')`
+            : `background:${escapeHtml(sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)"))}`;
 
         return `
         <div class="sh-story-card" data-open-story="${idx}" role="button">
@@ -93,18 +95,19 @@ window.StudentHub.Modules.Stories = (() => {
       .map((_, i) => `<div class="sh-story-progress-seg ${i <= idx ? "active" : ""}"></div>`)
       .join("");
 
-    const mediaHtml = s.mediaUrl
+    const safeMediaUrl = sanitizeUrl(s.mediaUrl);
+    const mediaHtml = safeMediaUrl
       ? s.mediaType === "video"
-        ? `<video src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted></video>`
-        : `<img src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" loading="lazy" decoding="async" alt="story" />`
+        ? `<video src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted></video>`
+        : `<img src="${escapeHtml(safeMediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" loading="lazy" decoding="async" alt="story" />`
       : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(
-          s.bg || "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)"
+          sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)")
         )}">
            ${escapeHtml(captionTxt)}
          </div>`;
 
     const captionHtml =
-      s.mediaUrl && captionTxt
+      safeMediaUrl && captionTxt
         ? `<div class="p-3 pb-2 small text-white opacity-90 text-center">${escapeHtml(captionTxt)}</div>`
         : "";
 

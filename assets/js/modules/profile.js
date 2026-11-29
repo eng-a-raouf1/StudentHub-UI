@@ -8,7 +8,7 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Profile = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml, renderEmptyState } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function renderProfileView() {
@@ -22,11 +22,13 @@ window.StudentHub.Modules.Profile = (() => {
     const reqs = s.data.friendRequests;
     const tab = s.profileSubTab;
     const { renderPostCard } = window.StudentHub.Modules.Feed;
+    const safeCover = sanitizeUrl(u.cover_picture);
+    const safeAvatar = sanitizeUrl(u.profile_picture);
 
     container.innerHTML = `
       <div class="card sh-card overflow-hidden mb-4">
         <div class="sh-profile-hero-cover" style="${
-          u.cover_picture ? `background-image:url('${escapeHtml(u.cover_picture)}')` : ""
+          safeCover ? `background-image:url('${escapeHtml(safeCover)}')` : ""
         }">
           <div class="position-absolute bottom-0 end-0 m-3 d-flex gap-2">
             <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#addStoryModal">
@@ -42,8 +44,8 @@ window.StudentHub.Modules.Profile = (() => {
             <div class="d-flex align-items-end gap-3">
               <div class="sh-avatar sh-profile-hero-avatar bg-primary text-white fw-bold">
                 ${
-                  u.profile_picture
-                    ? `<img src="${escapeHtml(u.profile_picture)}" alt="Profile" loading="lazy" decoding="async" />`
+                  safeAvatar
+                    ? `<img src="${escapeHtml(safeAvatar)}" alt="Profile" loading="lazy" decoding="async" />`
                     : escapeHtml(loc(u.initials))
                 }
               </div>
@@ -252,7 +254,7 @@ window.StudentHub.Modules.Profile = (() => {
     const postMatch = s.data.posts.find((p) => p.user_id === userId);
     const name = friend ? loc(friend.name) : postMatch ? loc(postMatch.author) : "Student";
     const initials = friend ? loc(friend.initials) : postMatch ? loc(postMatch.initials) : "S";
-    const color = friend ? friend.avatarColor : postMatch ? postMatch.avatarColor : "#2e4e63";
+    const color = sanitizeColor(friend ? friend.avatarColor : postMatch ? postMatch.avatarColor : "#2e4e63");
     const faculty = friend ? loc(friend.faculty) : postMatch ? loc(postMatch.faculty) : "";
     const userPostsCount = s.data.posts.filter((p) => p.user_id === userId).length;
 

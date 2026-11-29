@@ -19,12 +19,12 @@ StudentHub-UI/
     │   └── styles.css                # تنسيقات الواجهات والمكونات والاستجابة لجميع الشاشات
     └── js/
         ├── config/
-        │   └── env.js                # إعدادات البيئة (API_BASE_URL, WS_URL, USE_MOCK_API, SHOW_QA_PREVIEW_TOGGLE)
+        │   └── env.js                # إعدادات البيئة (API_BASE_URL, WS_URL, USE_MOCK_API)
         ├── core/
         │   ├── i18n.js               # قاموس الترجمة الثنائي (عربي RTL / إنجليزي LTR)
         │   ├── http.js               # عميل HTTP موحد (Fetch + JWT Bearer Token + FormData Uploads + 401 Handler)
         │   ├── store.js              # إدارة الحالة المركزية للتطبيق (State Store)
-        │   └── ui-utils.js           # دوال مساعدة (Validation, Loading Spinners, Empty States, XSS escaping, Toasts)
+        │   └── ui-utils.js           # دوال مساعدة (XSS/URL Sanitization, File Validation, Spinners, Empty States)
         ├── data/
         │   └── mockData.js           # بيانات تجريبية مطابقة لـ ERD (تعمل تلقائياً عند USE_MOCK_API = true)
         ├── services/                 # طبقة الربط المباشر مع الباك إند
@@ -41,9 +41,11 @@ StudentHub-UI/
         │   ├── groups.js
         │   ├── profile.js
         │   ├── messenger.js
+        │   ├── emojiPicker.js        # منتقي الإيموجي الشامل بنمط WhatsApp (تصنيفات + بحث + المستخدمة مؤخراً)
+        │   ├── settings.js           # صفحة الإعدادات (المظهر واللغة + الحساب والكارنيه + الخصوصية والإشعارات)
         │   ├── authVerification.js
         │   └── admin.js
-        └── main.js                   # منسق التشغيل والأحداث (Bootstrapper & Router)
+        └── main.js                   # منسق التشغيل وحماية المسارات (Bootstrapper, Router & Role Guards)
 ```
 
 ---

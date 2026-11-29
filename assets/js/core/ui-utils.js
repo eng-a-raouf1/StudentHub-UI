@@ -63,8 +63,9 @@ window.StudentHub.UI = (() => {
 
   function applyAvatarElement(el, initialsText, avatarUrl) {
     if (!el) return;
-    if (avatarUrl) {
-      el.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" loading="lazy" decoding="async" />`;
+    const safeUrl = sanitizeUrl(avatarUrl);
+    if (safeUrl) {
+      el.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="Avatar" loading="lazy" decoding="async" />`;
     } else {
       el.textContent = initialsText;
     }
@@ -72,13 +73,15 @@ window.StudentHub.UI = (() => {
 
   function applyCoverElement(el, coverUrl) {
     if (!el) return;
-    el.style.backgroundImage = coverUrl ? `url("${coverUrl}")` : "";
+    const safeUrl = sanitizeUrl(coverUrl);
+    el.style.backgroundImage = safeUrl ? `url("${safeUrl.replace(/"/g, "%22")}")` : "";
   }
 
   function getPostAvatarHtml(userId, initialsText) {
     const u = getStore().data.currentUser;
-    if (userId === u.user_id && u.profile_picture) {
-      return `<img src="${escapeHtml(u.profile_picture)}" alt="Avatar" loading="lazy" decoding="async" />`;
+    const safeUrl = userId === u.user_id ? sanitizeUrl(u.profile_picture) : "";
+    if (safeUrl) {
+      return `<img src="${escapeHtml(safeUrl)}" alt="Avatar" loading="lazy" decoding="async" />`;
     }
     return escapeHtml(initialsText);
   }
@@ -207,10 +210,96 @@ window.StudentHub.UI = (() => {
     formEl.querySelectorAll(".invalid-feedback[data-sh-feedback]").forEach((fb) => fb.remove());
   }
 
+  function sanitizeText(str, maxLen = 4000) {
+    return String(str ?? "")
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function sanitizeUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    if (/^(https?:|blob:)/i.test(raw)) return raw;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(raw)) return raw;
+    if (/^data:audio\/[a-z0-9.+-]+;base64,/i.test(raw)) return raw;
+    if (/^assets\/[a-z0-9_./-]+$/i.test(raw) && !raw.includes("..")) return raw;
+    return "";
+  }
+
+  function sanitizeColor(val, fallback = "#2e4e63") {
+    const raw = String(val || "").trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(raw)) return raw;
+    if (/^linear-gradient\([a-z0-9#%,.\s-]+\)$/i.test(raw)) return raw;
+    return fallback;
+  }
+
+  function validateUploadFile(file, kind = "image") {
+    if (!file) return { ok: false, errorKey: "errRequiredField" };
+    const name = String(file.name || "").toLowerCase();
+    const type = String(file.type || "").toLowerCase();
+    const ext = name.includes(".") ? name.slice(name.lastIndexOf(".")) : "";
+
+    const imageExts = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+    const imageMimes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
+    const docExts = [".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".zip"];
+    const videoExts = [".mp4", ".webm", ".ogg", ".mov"];
+
+    if (kind === "image") {
+      if (file.size > 5 * 1024 * 1024) return { ok: false, errorKey: "errFileTooLarge" };
+      if (!imageMimes.includes(type) && !imageExts.includes(ext)) {
+        return { ok: false, errorKey: "errSelectImageFile" };
+      }
+      return { ok: true };
+    }
+
+    if (kind === "pdf") {
+      if (file.size > 15 * 1024 * 1024) return { ok: false, errorKey: "errFileTooLarge" };
+      if (type !== "application/pdf" && ext !== ".pdf") {
+        return { ok: false, errorKey: "errPdfFileInvalid" };
+      }
+      return { ok: true };
+    }
+
+    // media / attachment
+    const maxBytes = 15 * 1024 * 1024;
+    if (file.size > maxBytes) return { ok: false, errorKey: "errFileTooLarge" };
+    const validMedia =
+      imageMimes.includes(type) ||
+      imageExts.includes(ext) ||
+      type.startsWith("video/") ||
+      videoExts.includes(ext) ||
+      type === "application/pdf" ||
+      docExts.includes(ext);
+    if (!validMedia) return { ok: false, errorKey: "errUnsupportedFile" };
+    return { ok: true };
+  }
+
+  function insertTextAtCursor(inputEl, text) {
+    if (!inputEl) return;
+    const val = inputEl.value || "";
+    const start = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : val.length;
+    const end = typeof inputEl.selectionEnd === "number" ? inputEl.selectionEnd : val.length;
+    inputEl.value = val.slice(0, start) + text + val.slice(end);
+    const nextPos = start + text.length;
+    inputEl.focus();
+    if (typeof inputEl.setSelectionRange === "number" || inputEl.setSelectionRange) {
+      try {
+        inputEl.setSelectionRange(nextPos, nextPos);
+      } catch (_) {}
+    }
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
   return {
     t,
     loc,
     escapeHtml,
+    sanitizeText,
+    sanitizeUrl,
+    sanitizeColor,
+    validateUploadFile,
+    insertTextAtCursor,
     showToast,
     animatePop,
     readImageFileAsDataUrl,

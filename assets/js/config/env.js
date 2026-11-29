@@ -12,14 +12,14 @@ window.StudentHub = window.StudentHub || {};
 window.StudentHub.Config = {
   APP_NAME: "StudentHub",
   USE_MOCK_API: true, // Flip to `false` to route all Services through live HTTP API
-  SHOW_QA_PREVIEW_TOGGLE: true, // Toggle optional Role Preview Utility Bar in UI
   API_BASE_URL: "http://localhost:8000/api/v1",
   WS_URL: "ws://localhost:8000/ws",
   STORAGE_KEYS: {
     LANG: "sh_lang",
     THEME: "sh_theme",
     TOKEN: "sh_access_token",
-    HIDE_QA_BAR: "sh_hide_qa_bar"
+    RECENT_EMOJIS: "sh_recent_emojis",
+    USER_PREFS: "sh_user_prefs"
   },
   CDN: {
     BOOTSTRAP_RTL: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css",
@@ -31,6 +31,5 @@ window.StudentHub.Config = {
     insightful: { emoji: "💡", labelKey: "reactInsightful", cls: "reaction-insightful" },
     clap: { emoji: "👏", labelKey: "reactClap", cls: "liked" },
     fire: { emoji: "🔥", labelKey: "reactFire", cls: "reaction-fire" }
-  },
-  CHAT_EMOJIS: ["👍", "❤️", "😂", "🔥", "📚", "🎓", "💡", "👏", "😊", "✅"]
+  }
 };

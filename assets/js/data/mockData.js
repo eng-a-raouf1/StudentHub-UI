@@ -23,12 +23,22 @@ window.StudentHub.MockData = function createInitialData() {
       },
       birth_date: "2004-05-14",
       academic_id: "202304189",
-      verification_status: "pending", // pending | rejected | approved
+      role: "student", // student | admin
+      verification_status: "approved", // pending | rejected | approved
       rejection_reason: "",
       uploadedIdPreviewUrl: "",
       profile_picture: "",
       cover_picture: "",
-      avatarColor: "#2e4e63"
+      avatarColor: "#2e4e63",
+      preferences: {
+        notifyComments: true,
+        notifyReactions: true,
+        notifyMessages: true,
+        notifyOfficial: true,
+        privacyProfileScope: "campus", // campus | friends
+        privacyShowOnline: true,
+        privacyAllowMessages: true
+      }
     },
 
     authAccounts: [
@@ -37,6 +47,7 @@ window.StudentHub.MockData = function createInitialData() {
         email: "ahmed.alaa@eng.cu.edu.eg",
         password: "123456",
         role: "student",
+        verification_status: "approved",
         full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
         initials: { ar: "أع", en: "AA" },
         faculty: {
@@ -50,6 +61,7 @@ window.StudentHub.MockData = function createInitialData() {
         email: "mariam.tarek@cis.asu.edu.eg",
         password: "123456",
         role: "student",
+        verification_status: "approved",
         full_name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
         initials: { ar: "مط", en: "MT" },
         faculty: {
@@ -59,10 +71,25 @@ window.StudentHub.MockData = function createInitialData() {
         avatarColor: "#2e4e63"
       },
       {
+        user_id: 301,
+        email: "ziad.tarek@cis.asu.edu.eg",
+        password: "123456",
+        role: "student",
+        verification_status: "pending",
+        full_name: { ar: "زياد طارق المنصوري", en: "Ziad Tarek El-Mansoury" },
+        initials: { ar: "زط", en: "ZT" },
+        faculty: {
+          ar: "جامعة عين شمس • كلية الحاسبات",
+          en: "Ain Shams Univ • Faculty of CS"
+        },
+        avatarColor: "#0e7490"
+      },
+      {
         user_id: 1,
         email: "admin@cu.edu.eg",
         password: "123456",
         role: "admin",
+        verification_status: "approved",
         full_name: { ar: "إدارة شؤون الطلاب", en: "Student Affairs Admin" },
         initials: { ar: "إد", en: "AD" },
         faculty: {

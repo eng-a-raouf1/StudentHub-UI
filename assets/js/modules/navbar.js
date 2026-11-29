@@ -8,8 +8,17 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Navbar = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml, applyAvatarElement, applyCoverElement, getTotalUnreadMessages, getUnreadCountForPeer, getLastMsgPreview } =
-    window.StudentHub.UI;
+  const {
+    t,
+    loc,
+    escapeHtml,
+    sanitizeColor,
+    applyAvatarElement,
+    applyCoverElement,
+    getTotalUnreadMessages,
+    getUnreadCountForPeer,
+    getLastMsgPreview
+  } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function renderNavbarUser() {
@@ -119,7 +128,7 @@ window.StudentHub.Modules.Navbar = (() => {
           unread ? "bg-primary-subtle bg-opacity-25" : ""
         }" data-open-chat="${f.user_id}">
           <span class="position-relative">
-            <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+            <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${sanitizeColor(f.avatarColor)}">
               ${escapeHtml(loc(f.initials))}
             </span>
             <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${

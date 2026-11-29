@@ -7,11 +7,13 @@
   "use strict";
 
   const { Config, Store, UI, Services, Modules } = window.StudentHub;
-  const { STORAGE_KEYS, CDN, SHOW_QA_PREVIEW_TOGGLE } = Config;
+  const { STORAGE_KEYS, CDN } = Config;
   const {
     t,
     loc,
     escapeHtml,
+    sanitizeText,
+    validateUploadFile,
     showToast,
     animatePop,
     readImageFileAsDataUrl,
@@ -31,26 +33,13 @@
     Modules.AuthVerification.performLogout(router);
   };
 
-  function syncQaPreviewBar(hiddenOverride = null) {
-    const bar = document.getElementById("demo-role-bar");
-    const restoreBtn = document.getElementById("show-qa-bar-btn");
-    const menuLabel = document.getElementById("toggle-qa-bar-menu-label");
-    if (!bar) return;
-
-    if (SHOW_QA_PREVIEW_TOGGLE === false) {
-      bar.classList.add("d-none");
-      restoreBtn?.classList.add("d-none");
-      return;
-    }
-
-    const isHidden =
-      hiddenOverride !== null ? hiddenOverride : localStorage.getItem(STORAGE_KEYS.HIDE_QA_BAR) === "1";
-    localStorage.setItem(STORAGE_KEYS.HIDE_QA_BAR, isHidden ? "1" : "0");
-    bar.classList.toggle("d-none", isHidden);
-    restoreBtn?.classList.toggle("d-none", !isHidden);
-    if (menuLabel) {
-      menuLabel.textContent = isHidden ? t("showQaBarBtn") : t("hideQaBarBtn");
-    }
+  function canAccessRoleView(viewName) {
+    const s = Store.state;
+    const u = s.data.currentUser;
+    if (!s.isAuthenticated) return viewName === "verification";
+    if (viewName === "admin") return u.role === "admin";
+    if (viewName === "student") return u.role === "admin" || u.verification_status === "approved";
+    return true;
   }
 
   function applyTheme(theme) {
@@ -105,8 +94,8 @@
     Modules.Navbar.renderMessagesDropdown();
 
     const s = Store.state;
-    // Lazy View Rendering: only render the active view/tab for maximum speed
-    if (s.roleView === "student") {
+    // Lazy View Rendering with Strict Route Guard
+    if (s.roleView === "student" && canAccessRoleView("student")) {
       if (s.studentTab === "feed") {
         Modules.Feed.renderGroupsSidebar();
         Modules.Feed.renderNewsFeed();
@@ -117,10 +106,12 @@
         Modules.Profile.renderProfileView();
       } else if (s.studentTab === "chat") {
         Modules.Messenger.renderSplitChatView();
+      } else if (s.studentTab === "settings") {
+        Modules.Settings.renderSettingsView();
       }
     } else if (s.roleView === "verification") {
       Modules.AuthVerification.renderVerificationView();
-    } else if (s.roleView === "admin") {
+    } else if (s.roleView === "admin" && canAccessRoleView("admin")) {
       Modules.Admin.renderAdminView();
     }
 
@@ -128,28 +119,60 @@
   }
 
   const router = {
-    switchRoleView(viewName) {
+    switchRoleView(viewName, { silent = false } = {}) {
       const s = Store.state;
-      if ((viewName === "student" || viewName === "admin") && !s.isAuthenticated) {
-        s.isAuthenticated = true;
-        Modules.AuthVerification.syncAuthUI();
-      }
-      s.roleView = viewName;
-      document.querySelectorAll(".role-view").forEach((sec) => sec.classList.add("d-none"));
-      document.getElementById(`view-${viewName}`)?.classList.remove("d-none");
+      let target = viewName;
 
-      document.querySelectorAll("[data-role-view]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.roleView === viewName);
-      });
+      if (!canAccessRoleView(target)) {
+        if (!s.isAuthenticated) {
+          target = "verification";
+          if (!silent) showToast(t("loginFormTitle"), "info");
+        } else if (target === "admin") {
+          target = canAccessRoleView("student") ? "student" : "verification";
+          if (!silent) showToast(t("errAccessDenied"), "danger");
+        } else if (target === "student") {
+          target = "verification";
+          if (!silent) showToast(t("errVerifGateBlocked"), "warning");
+        }
+      }
+
+      s.roleView = target;
+      Modules.EmojiPicker.close();
+      document.querySelectorAll(".role-view").forEach((sec) => sec.classList.add("d-none"));
+      document.getElementById(`view-${target}`)?.classList.remove("d-none");
+
+      if (target === "verification") {
+        const tabBtn = s.isAuthenticated
+          ? document.getElementById("tab-verif-status-btn")
+          : document.getElementById("tab-auth-login-btn");
+        if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+      }
+
+      // Clear protected Admin tables from DOM whenever user is not Admin
+      if (s.data.currentUser.role !== "admin") {
+        ["admin-verifications-tbody", "admin-reports-tbody", "admin-announcements-list", "admin-users-tbody"].forEach(
+          (id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = "";
+          }
+        );
+      }
+
+      Modules.AuthVerification.syncAuthUI();
       renderAll();
     },
 
     switchStudentTab(tabName) {
       const s = Store.state;
+      if (!canAccessRoleView("student")) {
+        router.switchRoleView("verification");
+        return;
+      }
       if (s.roleView !== "student") {
-        router.switchRoleView("student");
+        router.switchRoleView("student", { silent: true });
       }
       s.studentTab = tabName;
+      Modules.EmojiPicker.close();
 
       document.querySelectorAll(".student-subview").forEach((el) => el.classList.add("d-none"));
       document.getElementById(`student-subview-${tabName}`)?.classList.remove("d-none");
@@ -171,16 +194,18 @@
 
   function bindEvents() {
     const s = Store.state;
+    Modules.EmojiPicker.bindEvents();
 
-    document.querySelectorAll("[data-role-view]").forEach((btn) => {
-      btn.addEventListener("click", () => router.switchRoleView(btn.dataset.roleView));
-    });
     document.querySelectorAll("[data-role-jump]").forEach((btn) => {
       btn.addEventListener("click", () => router.switchRoleView(btn.dataset.roleJump));
     });
 
     document.getElementById("brand-home-link")?.addEventListener("click", (e) => {
       e.preventDefault();
+      if (!canAccessRoleView("student")) {
+        router.switchRoleView("verification");
+        return;
+      }
       s.activeGroupId = null;
       router.switchStudentTab("feed");
     });
@@ -191,22 +216,13 @@
 
     document.getElementById("lang-toggle-btn")?.addEventListener("click", () => {
       applyLanguage(s.lang === "ar" ? "en" : "ar");
-      syncQaPreviewBar();
-    });
-
-    document.getElementById("hide-qa-bar-btn")?.addEventListener("click", () => {
-      syncQaPreviewBar(true);
-    });
-    document.getElementById("show-qa-bar-btn")?.addEventListener("click", () => {
-      syncQaPreviewBar(false);
-    });
-    document.getElementById("toggle-qa-bar-menu-btn")?.addEventListener("click", () => {
-      const currentlyHidden = document.getElementById("demo-role-bar")?.classList.contains("d-none");
-      syncQaPreviewBar(!currentlyHidden);
     });
 
     document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
       applyTheme(s.theme === "light" ? "dark" : "light");
+      if (s.roleView === "student" && s.studentTab === "settings") {
+        Modules.Settings.renderSettingsView();
+      }
     });
 
     const resetFeedFilters = () => {
@@ -292,6 +308,12 @@
     document.getElementById("new-post-media-input")?.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const check = validateUploadFile(file, "media");
+      if (!check.ok) {
+        showToast(t(check.errorKey), "warning");
+        e.target.value = "";
+        return;
+      }
       s.composerAttachment = formatFileAttachmentMeta(file);
       e.target.value = "";
       Modules.Feed.renderComposerAttachmentPreview();
@@ -300,6 +322,12 @@
     document.getElementById("new-post-pdf-input")?.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const check = validateUploadFile(file, "pdf");
+      if (!check.ok) {
+        showToast(t(check.errorKey), "warning");
+        e.target.value = "";
+        return;
+      }
       s.composerAttachment = formatFileAttachmentMeta(file, "file");
       e.target.value = "";
       Modules.Feed.renderComposerAttachmentPreview();
@@ -308,7 +336,7 @@
     document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
       const publishBtn = document.getElementById("publish-post-btn");
       const contentEl = document.getElementById("new-post-content");
-      const text = contentEl?.value.trim() || "";
+      const text = sanitizeText(contentEl?.value, 3000);
       const compAtt = s.composerAttachment;
       if (!text && !compAtt) {
         setFieldInvalid(contentEl, t("toastPostEmpty"));
@@ -430,7 +458,13 @@
 
     document.querySelectorAll("[data-quick-login]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const email = btn.dataset.quickLogin === "admin" ? "admin@cu.edu.eg" : "ahmed.alaa@eng.cu.edu.eg";
+        const mode = btn.dataset.quickLogin;
+        const email =
+          mode === "admin"
+            ? "admin@cu.edu.eg"
+            : mode === "pending"
+            ? "ziad.tarek@cis.asu.edu.eg"
+            : "ahmed.alaa@eng.cu.edu.eg";
         Modules.AuthVerification.performLogin(email, "123456", router);
       });
     });
@@ -448,13 +482,9 @@
     document.getElementById("reg-id-upload")?.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        setFieldInvalid(e.target, t("errSelectImageFile"));
-        e.target.value = "";
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setFieldInvalid(e.target, t("errFileTooLarge"));
+      const check = validateUploadFile(file, "image");
+      if (!check.ok) {
+        setFieldInvalid(e.target, t(check.errorKey));
         e.target.value = "";
         return;
       }
@@ -478,10 +508,10 @@
       const fileEl = document.getElementById("reg-id-upload");
       const submitBtn = e.target.querySelector('button[type="submit"]');
 
-      const name = nameEl.value.trim();
-      const email = emailEl.value.trim();
+      const name = sanitizeText(nameEl.value, 80);
+      const email = sanitizeText(emailEl.value, 120);
       const password = passEl.value;
-      const faculty = facEl.value.trim();
+      const faculty = sanitizeText(facEl.value, 120);
       const idFile = fileEl.files?.[0] || null;
       const previewImg = document.getElementById("reg-id-preview-img").getAttribute("src") || "";
 
@@ -502,8 +532,9 @@
         setFieldInvalid(facEl, t("errRequiredField"));
         valid = false;
       }
-      if (!idFile || !idFile.type.startsWith("image/")) {
-        setFieldInvalid(fileEl, t("errSelectImageFile"));
+      const fileCheck = validateUploadFile(idFile, "image");
+      if (!fileCheck.ok) {
+        setFieldInvalid(fileEl, t(fileCheck.errorKey));
         valid = false;
       }
       if (!valid) {
@@ -513,15 +544,16 @@
 
       setButtonLoading(submitBtn, true);
       try {
+        s.isAuthenticated = true;
         await Services.Auth.register({ full_name: name, email, password, faculty, idCardFile: idFile, previewImg });
 
         e.target.reset();
         document.getElementById("reg-id-preview-img").classList.add("d-none");
         document.getElementById("reg-id-preview-placeholder").classList.remove("d-none");
 
+        Modules.AuthVerification.syncAuthUI();
+        router.switchRoleView("verification", { silent: true });
         bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-verif-status-btn")).show();
-        Modules.Navbar.renderNavbarUser();
-        Modules.AuthVerification.renderVerificationView();
         showToast(t("toastRegSubmitted"), "success");
       } finally {
         setButtonLoading(submitBtn, false);
@@ -777,32 +809,61 @@
         return;
       }
 
-      const toggleEmojiBtn = e.target.closest("[data-toggle-emoji]");
-      if (toggleEmojiBtn) {
-        const tgt = toggleEmojiBtn.dataset.toggleEmoji;
-        const parsedTgt = tgt === "split" ? "split" : Number(tgt);
-        s.activeEmojiTarget = s.activeEmojiTarget === parsedTgt ? null : parsedTgt;
-        if (parsedTgt === "split") Modules.Messenger.renderSplitChatView();
-        else Modules.Messenger.renderFloatingChatDock();
+      // Settings Navigation & Instant Theme / Language Actions
+      const settingsTabBtn = e.target.closest("[data-settings-subtab]");
+      if (settingsTabBtn) {
+        s.settingsSubTab = settingsTabBtn.dataset.settingsSubtab;
+        Modules.Settings.renderSettingsView();
         return;
       }
 
-      const insertEmojiBtn = e.target.closest("[data-insert-emoji]");
-      if (insertEmojiBtn) {
-        const [tgt, em] = insertEmojiBtn.dataset.insertEmoji.split(":");
-        const inputEl =
-          tgt === "split"
-            ? document.getElementById("split-chat-text-input")
-            : document.querySelector(`[data-mini-input="${tgt}"]`);
-        if (inputEl) {
-          inputEl.value += em;
-          inputEl.focus();
-          const iconEl =
-            tgt === "split"
-              ? document.getElementById("split-chat-submit-icon")
-              : document.querySelector(`[data-mini-submit-icon="${tgt}"]`);
-          if (iconEl) iconEl.className = "bi bi-send-fill";
-        }
+      const settingsThemeBtn = e.target.closest("[data-settings-theme]");
+      if (settingsThemeBtn) {
+        applyTheme(settingsThemeBtn.dataset.settingsTheme);
+        Modules.Settings.renderSettingsView();
+        return;
+      }
+
+      const settingsLangBtn = e.target.closest("[data-settings-lang]");
+      if (settingsLangBtn) {
+        applyLanguage(settingsLangBtn.dataset.settingsLang);
+        return;
+      }
+
+      if (e.target.closest("[data-settings-logout]")) {
+        Modules.AuthVerification.performLogout(router);
+        return;
+      }
+
+      if (e.target.closest("#settings-avatar-reset-btn")) {
+        const inp = document.getElementById("settings-avatar-input");
+        if (inp) inp.value = "";
+        Modules.Settings.setAvatarDraft("");
+        return;
+      }
+
+      if (e.target.closest("#settings-cover-reset-btn")) {
+        const inp = document.getElementById("settings-cover-input");
+        if (inp) inp.value = "";
+        Modules.Settings.setCoverDraft("");
+        return;
+      }
+
+      // Verification View Natural Actions
+      if (e.target.closest("[data-verif-go-campus]")) {
+        router.switchRoleView("student");
+        router.switchStudentTab("feed");
+        return;
+      }
+
+      if (e.target.closest("[data-verif-switch-account]")) {
+        Modules.AuthVerification.performLogout(router);
+        return;
+      }
+
+      if (e.target.closest("[data-verif-open-login]")) {
+        const loginTabBtn = document.getElementById("tab-auth-login-btn");
+        if (loginTabBtn) bootstrap.Tab.getOrCreateInstance(loginTabBtn).show();
         return;
       }
 
@@ -1028,14 +1089,6 @@
         return;
       }
 
-      // Verification Demo Toggle
-      const verifDemoBtn = e.target.closest("[data-verif-demo]");
-      if (verifDemoBtn) {
-        s.data.currentUser.verification_status = verifDemoBtn.dataset.verifDemo;
-        Modules.AuthVerification.renderVerificationView();
-        return;
-      }
-
       // Admin Dashboard Actions
       if (e.target.closest("#admin-jump-announcements-btn")) {
         bootstrap.Tab.getOrCreateInstance(document.getElementById("admin-tab-announcements")).show();
@@ -1126,21 +1179,31 @@
 
       if (e.target.id === "split-chat-attach-input") {
         const file = e.target.files?.[0];
-        if (file) {
-          s.pendingChatAttachment = formatFileAttachmentMeta(file);
-          Modules.Messenger.updateAttachmentPreviewDOM("split");
+        if (!file) return;
+        const check = validateUploadFile(file, "media");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
           e.target.value = "";
+          return;
         }
+        s.pendingChatAttachment = formatFileAttachmentMeta(file);
+        Modules.Messenger.updateAttachmentPreviewDOM("split");
+        e.target.value = "";
         return;
       }
 
       if (e.target.id === "split-chat-video-input") {
         const file = e.target.files?.[0];
-        if (file) {
-          s.pendingChatAttachment = formatFileAttachmentMeta(file, "video");
-          Modules.Messenger.updateAttachmentPreviewDOM("split");
+        if (!file) return;
+        const check = validateUploadFile(file, "media");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
           e.target.value = "";
+          return;
         }
+        s.pendingChatAttachment = formatFileAttachmentMeta(file, "video");
+        Modules.Messenger.updateAttachmentPreviewDOM("split");
+        e.target.value = "";
         return;
       }
 
@@ -1148,11 +1211,16 @@
       if (miniAttInput) {
         const file = miniAttInput.files?.[0];
         const pid = miniAttInput.dataset.miniAttachInput;
-        if (file && pid) {
-          s.floatingPendingAttachments[pid] = formatFileAttachmentMeta(file);
-          Modules.Messenger.updateAttachmentPreviewDOM(pid);
+        if (!file || !pid) return;
+        const check = validateUploadFile(file, "media");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
           miniAttInput.value = "";
+          return;
         }
+        s.floatingPendingAttachments[pid] = formatFileAttachmentMeta(file);
+        Modules.Messenger.updateAttachmentPreviewDOM(pid);
+        miniAttInput.value = "";
         return;
       }
 
@@ -1160,6 +1228,14 @@
         const file = e.target.files?.[0];
         const preview = document.getElementById("story-media-preview");
         if (!file || !preview) return;
+        const check = validateUploadFile(file, "media");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
+          e.target.value = "";
+          preview.innerHTML = "";
+          preview.classList.add("d-none");
+          return;
+        }
         preview.classList.remove("d-none");
         if (file.type.startsWith("video/")) {
           preview.innerHTML = `<video src="${escapeHtml(
@@ -1167,7 +1243,7 @@
           )}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
         } else {
           readImageFileAsDataUrl(file, (dataUrl) => {
-            preview.innerHTML = `<img src="${UI.escapeHtml(
+            preview.innerHTML = `<img src="${escapeHtml(
               dataUrl
             )}" class="img-fluid rounded" style="max-height:160px" alt="preview" />`;
           });
@@ -1177,11 +1253,55 @@
 
       if (e.target.id === "verif-file-input") {
         const file = e.target.files?.[0];
-        if (file) {
-          readImageFileAsDataUrl(file, (dataUrl) => {
-            s.data.currentUser.uploadedIdPreviewUrl = dataUrl;
-            Modules.AuthVerification.renderVerificationView();
-          });
+        if (!file) return;
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          setFieldInvalid(e.target, t(check.errorKey));
+          showToast(t(check.errorKey), "warning");
+          e.target.value = "";
+          return;
+        }
+        readImageFileAsDataUrl(file, (dataUrl) => {
+          s.data.currentUser.uploadedIdPreviewUrl = dataUrl;
+          Modules.AuthVerification.renderVerificationView();
+        });
+        return;
+      }
+
+      if (e.target.id === "settings-avatar-input") {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
+          e.target.value = "";
+          return;
+        }
+        readImageFileAsDataUrl(file, (dataUrl) => Modules.Settings.setAvatarDraft(dataUrl));
+        return;
+      }
+
+      if (e.target.id === "settings-cover-input") {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          showToast(t(check.errorKey), "warning");
+          e.target.value = "";
+          return;
+        }
+        readImageFileAsDataUrl(file, (dataUrl) => Modules.Settings.setCoverDraft(dataUrl));
+        return;
+      }
+
+      if (e.target.id === "settings-verif-file-input") {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          setFieldInvalid(e.target, t(check.errorKey));
+          showToast(t(check.errorKey), "warning");
+          e.target.value = "";
         }
       }
     });
@@ -1227,8 +1347,11 @@
         e.preventDefault();
         const pid = Number(commentForm.dataset.commentForm);
         const input = commentForm.querySelector("input");
-        const val = input.value.trim();
-        if (!val) return;
+        const val = sanitizeText(input?.value, 1500);
+        if (!val) {
+          setFieldInvalid(input, t("errRequiredField"));
+          return;
+        }
         const u = s.data.currentUser;
         await Services.Feed.addComment(pid, {
           comment_id: Date.now(),
@@ -1250,7 +1373,7 @@
         e.preventDefault();
         const input = document.getElementById("group-post-input");
         const submitBtn = e.target.querySelector('button[type="submit"]');
-        const text = input.value.trim();
+        const text = sanitizeText(input?.value, 3000);
         if (!text || s.activeGroupId === null) {
           setFieldInvalid(input, t("toastPostEmpty"));
           input?.focus();
@@ -1294,7 +1417,13 @@
         const submitBtn = e.target.querySelector('button[type="submit"]');
         const file = fileEl?.files?.[0];
         if (!file || s.activeGroupId === null) {
-          setFieldInvalid(fileEl, t("errRequiredField"));
+          setFieldInvalid(fileEl, t("errPdfFileInvalid"));
+          return;
+        }
+        const check = validateUploadFile(file, "pdf");
+        if (!check.ok) {
+          setFieldInvalid(fileEl, t(check.errorKey));
+          showToast(t(check.errorKey), "warning");
           return;
         }
         const kb = Math.max(1, Math.round(file.size / 1024));
@@ -1304,7 +1433,7 @@
             s.activeGroupId,
             {
               id: Date.now(),
-              title: file.name,
+              title: sanitizeText(file.name, 160),
               size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
               uploader: s.data.currentUser.full_name,
               date: new Date().toISOString().slice(0, 10)
@@ -1323,7 +1452,7 @@
         e.preventDefault();
         const peerId = s.activeChatPeerId;
         const textInput = document.getElementById("split-chat-text-input");
-        const rawText = textInput ? textInput.value.trim() : "";
+        const rawText = sanitizeText(textInput?.value, 2000);
         const attachment = s.pendingChatAttachment;
         const text = !rawText && !attachment ? "👍" : rawText;
 
@@ -1346,7 +1475,7 @@
         const pidStr = miniForm.dataset.miniChatForm;
         const peerId = Number(pidStr);
         const textInput = miniForm.querySelector(`[data-mini-input="${pidStr}"]`);
-        const rawText = textInput ? textInput.value.trim() : "";
+        const rawText = sanitizeText(textInput?.value, 2000);
         const attachment = s.floatingPendingAttachments[pidStr] || null;
         const text = !rawText && !attachment ? "👍" : rawText;
 
@@ -1372,14 +1501,10 @@
           showToast(t("errVerifFileRequired"), "warning");
           return;
         }
-        if (!file.type.startsWith("image/")) {
-          setFieldInvalid(fileInput, t("errSelectImageFile"));
-          showToast(t("errSelectImageFile"), "warning");
-          return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          setFieldInvalid(fileInput, t("errFileTooLarge"));
-          showToast(t("errFileTooLarge"), "warning");
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          setFieldInvalid(fileInput, t(check.errorKey));
+          showToast(t(check.errorKey), "warning");
           return;
         }
 
@@ -1393,6 +1518,103 @@
             setButtonLoading(submitBtn, false);
           }
         });
+        return;
+      }
+
+      if (e.target.id === "settings-profile-form") {
+        e.preventDefault();
+        clearFormValidation(e.target);
+        const nameEl = document.getElementById("settings-name-input");
+        const facEl = document.getElementById("settings-faculty-input");
+        const bioEl = document.getElementById("settings-bio-input");
+        const bdEl = document.getElementById("settings-birthdate-input");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+
+        const fullName = sanitizeText(nameEl?.value, 80);
+        const faculty = sanitizeText(facEl?.value, 120);
+        const bio = sanitizeText(bioEl?.value, 400);
+
+        let valid = true;
+        if (fullName.length < 3) {
+          setFieldInvalid(nameEl, t("errMinNameLength"));
+          valid = false;
+        }
+        if (!faculty) {
+          setFieldInvalid(facEl, t("errRequiredField"));
+          valid = false;
+        }
+        if (!valid) {
+          showToast(t("errFormValidationToast"), "warning");
+          return;
+        }
+
+        const drafts = Modules.Settings.getDrafts();
+        setButtonLoading(submitBtn, true);
+        try {
+          await Services.Profile.updateProfile({
+            full_name: fullName,
+            faculty,
+            bio,
+            birth_date: bdEl?.value || "",
+            avatarData: drafts.avatarData ?? s.data.currentUser.profile_picture,
+            coverData: drafts.coverData ?? s.data.currentUser.cover_picture,
+            avatarFile: document.getElementById("settings-avatar-input")?.files?.[0] || null,
+            coverFile: document.getElementById("settings-cover-input")?.files?.[0] || null
+          });
+          Modules.Settings.resetDrafts();
+          renderAll();
+          showToast(t("toastProfileUpdated"), "success");
+        } finally {
+          setButtonLoading(submitBtn, false);
+        }
+        return;
+      }
+
+      if (e.target.id === "settings-verif-upload-form") {
+        e.preventDefault();
+        const fileInput = document.getElementById("settings-verif-file-input");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const file = fileInput?.files?.[0] || null;
+        if (!file) {
+          setFieldInvalid(fileInput, t("errVerifFileRequired"));
+          showToast(t("errVerifFileRequired"), "warning");
+          return;
+        }
+        const check = validateUploadFile(file, "image");
+        if (!check.ok) {
+          setFieldInvalid(fileInput, t(check.errorKey));
+          showToast(t(check.errorKey), "warning");
+          return;
+        }
+        setButtonLoading(submitBtn, true);
+        readImageFileAsDataUrl(file, async (dataUrl) => {
+          try {
+            await Services.Auth.resubmitIdCard(file, dataUrl);
+            Modules.Settings.renderSettingsView();
+            showToast(t("toastVerifResubmitted"), "success");
+          } finally {
+            setButtonLoading(submitBtn, false);
+          }
+        });
+        return;
+      }
+
+      if (e.target.id === "settings-privacy-form") {
+        e.preventDefault();
+        const prefs = {
+          notifyComments: Boolean(document.getElementById("pref-notify-comments")?.checked),
+          notifyReactions: Boolean(document.getElementById("pref-notify-reactions")?.checked),
+          notifyMessages: Boolean(document.getElementById("pref-notify-messages")?.checked),
+          notifyOfficial: Boolean(document.getElementById("pref-notify-official")?.checked),
+          privacyProfileScope: document.getElementById("pref-profile-scope")?.value || "campus",
+          privacyShowOnline: Boolean(document.getElementById("pref-show-online")?.checked),
+          privacyAllowMessages: Boolean(document.getElementById("pref-allow-messages")?.checked)
+        };
+        s.data.currentUser.preferences = prefs;
+        try {
+          localStorage.setItem(STORAGE_KEYS.USER_PREFS, JSON.stringify(prefs));
+        } catch (_) {}
+        showToast(t("toastPrefsSaved"), "success");
       }
     });
 
@@ -1449,6 +1671,12 @@
     document.getElementById("profile-avatar-input")?.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      const check = validateUploadFile(file, "image");
+      if (!check.ok) {
+        showToast(t(check.errorKey), "warning");
+        e.target.value = "";
+        return;
+      }
       readImageFileAsDataUrl(file, (dataUrl) => {
         s.profileAvatarDraft = dataUrl;
         applyAvatarElement(document.getElementById("profile-avatar-preview"), loc(s.data.currentUser.initials), dataUrl);
@@ -1464,6 +1692,12 @@
     document.getElementById("profile-cover-input")?.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      const check = validateUploadFile(file, "image");
+      if (!check.ok) {
+        showToast(t(check.errorKey), "warning");
+        e.target.value = "";
+        return;
+      }
       readImageFileAsDataUrl(file, (dataUrl) => {
         s.profileCoverDraft = dataUrl;
         applyCoverElement(document.getElementById("profile-cover-preview"), dataUrl);
@@ -1482,8 +1716,8 @@
       const nameEl = document.getElementById("profile-name-input");
       const facEl = document.getElementById("profile-faculty-input");
       const submitBtn = e.target.querySelector('button[type="submit"]');
-      const fullName = nameEl.value.trim();
-      const faculty = facEl.value.trim();
+      const fullName = sanitizeText(nameEl.value, 80);
+      const faculty = sanitizeText(facEl.value, 120);
 
       let valid = true;
       if (fullName.length < 3) {
@@ -1504,7 +1738,7 @@
         await Services.Profile.updateProfile({
           full_name: fullName,
           faculty,
-          bio: document.getElementById("profile-bio-input").value.trim(),
+          bio: sanitizeText(document.getElementById("profile-bio-input").value, 400),
           birth_date: document.getElementById("profile-birthdate-input").value,
           avatarData: s.profileAvatarDraft,
           coverData: s.profileCoverDraft,
@@ -1666,16 +1900,6 @@
         Modules.Messenger.renderFloatingChatDock();
       }
     });
-
-    document.getElementById("demo-reset-btn")?.addEventListener("click", () => {
-      Modules.Messenger.stopVoicePlaybackUI();
-      if (s.voiceRecState) Modules.Messenger.stopVoiceRecording(false);
-      Store.resetData();
-      Modules.Feed.renderComposerAttachmentPreview();
-      if (searchInput) searchInput.value = "";
-      renderAll();
-      showToast(t("toastResetDone"), "info");
-    });
   }
 
   // Application Boot
@@ -1683,10 +1907,11 @@
     bindEvents();
     applyTheme(Store.state.theme);
     applyLanguage(Store.state.lang);
-    syncQaPreviewBar();
     Modules.AuthVerification.syncAuthUI();
-    router.switchRoleView("student");
-    router.switchStudentTab("feed");
+    router.switchRoleView("student", { silent: true });
+    if (Store.state.roleView === "student") {
+      router.switchStudentTab("feed");
+    }
 
     // Optional live WebSocket subscription when connected to live backend
     Services.Chat.connectRealtime((evt) => {
