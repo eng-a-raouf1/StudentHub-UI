@@ -63,7 +63,12 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
           en: "Faculty of Engineering - Cairo University • Junior Year"
         },
-        avatarColor: "#2e4e63"
+        avatarColor: "#2e4e63",
+        bio: {
+          ar: "طالب هندسة حاسبات، مهتم بتطوير الويب والذكاء الاصطناعي وتبادل الملخصات.",
+          en: "Computer Engineering student passionate about web engineering, AI, and open study notes."
+        },
+        birth_date: "2004-05-14"
       },
       {
         user_id: 102,
@@ -77,7 +82,12 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة",
           en: "FCIS - Ain Shams University • Senior"
         },
-        avatarColor: "#2e4e63"
+        avatarColor: "#2e4e63",
+        bio: {
+          ar: "مهتمة بهياكل البيانات والخوارزميات ومساعدة طلاب الكلية في ملخصات الميدتيرم.",
+          en: "Passionate about Data Structures, Algorithms, and helping classmates ace midterms."
+        },
+        birth_date: "2003-09-21"
       },
       {
         user_id: 301,
@@ -328,7 +338,8 @@ window.StudentHub.MockData = function createInitialData() {
         comments: [
           {
             comment_id: 501,
-            author: { ar: "يوسف خالد", en: "Youssef Khaled" },
+            user_id: 203,
+            author: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
             initials: { ar: "يخ", en: "YK" },
             avatarColor: "#4338ca",
             createdAt: { ar: "منذ 15 دقيقة", en: "15m ago" },
@@ -339,6 +350,7 @@ window.StudentHub.MockData = function createInitialData() {
           },
           {
             comment_id: 502,
+            user_id: 101,
             author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
             initials: { ar: "أع", en: "AA" },
             avatarColor: "#0d9488",
@@ -404,6 +416,7 @@ window.StudentHub.MockData = function createInitialData() {
         comments: [
           {
             comment_id: 503,
+            user_id: 105,
             author: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
             initials: { ar: "نم", en: "NM" },
             avatarColor: "#0369a1",
@@ -463,6 +476,32 @@ window.StudentHub.MockData = function createInitialData() {
         reactionCounts: { like: 30, love: 18, haha: 6, fire: 6, clap: 4 },
         sharesCount: 15,
         savesCount: 22,
+        likedByMe: false,
+        savedByMe: false,
+        comments: []
+      },
+      {
+        post_id: 1006,
+        user_id: 203,
+        author: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
+        initials: { ar: "يخ", en: "YK" },
+        avatarColor: "#4338ca",
+        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة", en: "FCIS - Ain Shams University • Junior" },
+        verified: true,
+        post_type: "summary",
+        visibility: "public",
+        group_id: 2,
+        createdAt: { ar: "منذ 3 أيام", en: "3 days ago" },
+        content: {
+          ar: "جمّعت بنك أسئلة لمادة Database Design (Normalization 1NF - BCNF + ERD Scenarios) مع الإجابات النموذجية لمراجعة الميدتيرم.",
+          en: "Compiled a complete Database Design question bank (Normalization 1NF–BCNF + ERD Scenarios) with model answers for midterm prep."
+        },
+        attachment: null,
+        likesCount: 27,
+        myReaction: null,
+        reactionCounts: { like: 14, love: 6, insightful: 7 },
+        sharesCount: 6,
+        savesCount: 15,
         likedByMe: false,
         savedByMe: false,
         comments: []
@@ -545,6 +584,146 @@ window.StudentHub.MockData = function createInitialData() {
         online: false
       }
     ],
+
+    sentFriendRequests: [],
+
+    studentDirectory: [
+      {
+        user_id: 101,
+        full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        initials: { ar: "أع", en: "AA" },
+        avatarColor: "#2e4e63",
+        faculty: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة", en: "Faculty of Engineering - Cairo University • Junior Year" },
+        bio: { ar: "طالب هندسة حاسبات، مهتم بتطوير الويب والذكاء الاصطناعي وتبادل الملخصات.", en: "Computer Engineering student passionate about web engineering, AI, and open study notes." },
+        birth_date: "2004-05-14",
+        online: true
+      },
+      {
+        user_id: 102,
+        full_name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+        initials: { ar: "مط", en: "MT" },
+        avatarColor: "#2e4e63",
+        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة", en: "FCIS - Ain Shams University • Senior" },
+        bio: { ar: "مهتمة بهياكل البيانات والخوارزميات ومساعدة طلاب الكلية في ملخصات الميدتيرم.", en: "Passionate about Data Structures, Algorithms, and helping classmates ace midterms." },
+        birth_date: "2003-09-21",
+        online: true
+      },
+      {
+        user_id: 103,
+        full_name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+        initials: { ar: "عه", en: "OH" },
+        avatarColor: "#7c3aed",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Engineering • Junior" },
+        bio: { ar: "مهندس نظم مدمجة وروبوتات، عضو فريق التخرج للأنظمة الذكية وـ FreeRTOS.", en: "Embedded Systems & Robotics enthusiast working on ESP32 and FreeRTOS telemetry." },
+        birth_date: "2004-02-11",
+        online: true
+      },
+      {
+        user_id: 104,
+        full_name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+        initials: { ar: "سم", en: "SM" },
+        avatarColor: "#db2777",
+        faculty: { ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية", en: "Faculty of Commerce - Alexandria Univ • Sophomore" },
+        bio: { ar: "منسقة أنشطة طلابية وورش كتابة السيرة الذاتية وتأهيل سوق العمل.", en: "Campus career workshops coordinator & Finance student at Alexandria University." },
+        birth_date: "2005-07-19",
+        online: true
+      },
+      {
+        user_id: 105,
+        full_name: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+        initials: { ar: "نم", en: "NM" },
+        avatarColor: "#0369a1",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Engineering • Junior" },
+        bio: { ar: "مطور برمجيات نظم وـ Linux & C++، مهتم ببناء أدوات المصادر المفتوحة للطلاب.", en: "Systems & C++ developer building open-source academic tooling for engineering students." },
+        birth_date: "2004-11-03",
+        online: false
+      },
+      {
+        user_id: 201,
+        full_name: { ar: "كريم أشرف سليمان", en: "Karim Ashraf Soliman" },
+        initials: { ar: "كأ", en: "KA" },
+        avatarColor: "#0284c7",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+        bio: { ar: "شغوف بتطوير تطبيقات الموبايل وهندسة الشبكات.", en: "Focused on mobile engineering & computer networks at Cairo University." },
+        birth_date: "2004-08-25",
+        online: true
+      },
+      {
+        user_id: 202,
+        full_name: { ar: "ندى محمد فؤاد", en: "Nada Mohamed Fouad" },
+        initials: { ar: "نف", en: "NF" },
+        avatarColor: "#9333ea",
+        faculty: { ar: "حاسبات حلوان • الفرقة الثالثة", en: "CS Helwan • Junior" },
+        bio: { ar: "مصممة UI/UX ومهتمة بتحليل البيانات وتجربة المستخدم.", en: "UI/UX designer & data analytics student at Helwan CS." },
+        birth_date: "2004-01-30",
+        online: false
+      },
+      {
+        user_id: 203,
+        full_name: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
+        initials: { ar: "يخ", en: "YK" },
+        avatarColor: "#4338ca",
+        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة", en: "FCIS - Ain Shams University • Junior" },
+        bio: { ar: "باحث في هندسة البرمجيات وقواعد البيانات، أشارك ملخصات الـ DBMS والخوارزميات.", en: "Software Engineering & Database Systems student sharing DBMS & Algorithms prep banks." },
+        birth_date: "2004-03-18",
+        online: true
+      },
+      {
+        user_id: 204,
+        full_name: { ar: "هاجر طارق نبيل", en: "Hagar Tarek Nabil" },
+        initials: { ar: "هط", en: "HN" },
+        avatarColor: "#0f766e",
+        faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+        bio: { ar: "مهتمة بتعلم الآلة ومعالجة اللغات الطبيعية العربية.", en: "Interested in Machine Learning and Arabic NLP research." },
+        birth_date: "2004-06-09",
+        online: true
+      },
+      {
+        user_id: 205,
+        full_name: { ar: "زياد عماد الدسوقي", en: "Ziad Emad El-Desouky" },
+        initials: { ar: "زع", en: "ZD" },
+        avatarColor: "#b45309",
+        faculty: { ar: "حاسبات القاهرة • الفرقة الرابعة", en: "FCAI - Cairo Univ • Senior" },
+        bio: { ar: "مطور Backend وـ Distributed Systems، مشارك في مسابقات البرمجة ICPC.", en: "Backend & Distributed Systems engineer and ICPC competitive programmer." },
+        birth_date: "2003-12-04",
+        online: false
+      },
+      {
+        user_id: 206,
+        full_name: { ar: "رنا محمود عادل", en: "Rana Mahmoud Adel" },
+        initials: { ar: "رم", en: "RA" },
+        avatarColor: "#be185d",
+        faculty: { ar: "تجارة الإسكندرية • الفرقة الثانية", en: "Alexandria Commerce • Sophomore" },
+        bio: { ar: "طالبة نظم معلومات الأعمال وعضو في فريق تنظيم مؤتمرات الطلاب.", en: "BIS student and campus conference organizer at Alexandria University." },
+        birth_date: "2005-04-22",
+        online: true
+      },
+      {
+        user_id: 207,
+        full_name: { ar: "مصطفى سامي إبراهيم", en: "Mostafa Samy Ibrahim" },
+        initials: { ar: "مس", en: "MS" },
+        avatarColor: "#1d4ed8",
+        faculty: { ar: "هندسة عين شمس • الفرقة الثالثة", en: "Ain Shams Eng • Junior" },
+        bio: { ar: "مهتم بالتحكم الآلي والأنظمة الذكية والطاقة المتجددة.", en: "Control systems, smart automation & renewable energy engineering student." },
+        birth_date: "2004-10-12",
+        online: false
+      }
+    ],
+
+    friendshipsGraph: {
+      101: [102, 103, 104, 105],
+      102: [101, 103, 104, 203, 204],
+      103: [101, 102, 105, 205],
+      104: [101, 102, 206],
+      105: [101, 103, 203, 207],
+      201: [102, 204],
+      202: [104, 206],
+      203: [102, 105, 204, 205],
+      204: [102, 201, 203],
+      205: [103, 203, 207],
+      206: [104, 202],
+      207: [105, 205]
+    },
 
     conversations: {
       102: [
@@ -665,6 +844,44 @@ window.StudentHub.MockData = function createInitialData() {
         viewsCount: 28,
         reactions: { "👍": 4, "❤️": 3, "🔥": 2 },
         myReaction: null,
+        viewers: [
+          {
+            user_id: 101,
+            name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+            initials: { ar: "أع", en: "AA" },
+            avatarColor: "#2e4e63",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            viewedAt: { ar: "منذ 15 دقيقة", en: "15m ago" },
+            reaction: "👍"
+          },
+          {
+            user_id: 103,
+            name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            initials: { ar: "عه", en: "OH" },
+            avatarColor: "#7c3aed",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            viewedAt: { ar: "منذ 12 دقيقة", en: "12m ago" },
+            reaction: "🔥"
+          },
+          {
+            user_id: 104,
+            name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+            initials: { ar: "سم", en: "SM" },
+            avatarColor: "#db2777",
+            faculty: { ar: "تجارة الإسكندرية", en: "Alexandria Commerce" },
+            viewedAt: { ar: "منذ 8 دقائق", en: "8m ago" },
+            reaction: "❤️"
+          },
+          {
+            user_id: 203,
+            name: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
+            initials: { ar: "يخ", en: "YK" },
+            avatarColor: "#4338ca",
+            faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
+            viewedAt: { ar: "منذ 4 دقائق", en: "4m ago" },
+            reaction: "❤️"
+          }
+        ],
         comments: [
           {
             id: 1,
@@ -706,6 +923,26 @@ window.StudentHub.MockData = function createInitialData() {
         viewsCount: 21,
         reactions: { "💡": 4, "❤️": 2 },
         myReaction: null,
+        viewers: [
+          {
+            user_id: 105,
+            name: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+            initials: { ar: "نم", en: "NM" },
+            avatarColor: "#0369a1",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            viewedAt: { ar: "منذ 6 دقائق", en: "6m ago" },
+            reaction: "💡"
+          },
+          {
+            user_id: 204,
+            name: { ar: "هاجر طارق نبيل", en: "Hagar Tarek Nabil" },
+            initials: { ar: "هط", en: "HN" },
+            avatarColor: "#0f766e",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            viewedAt: { ar: "منذ 3 دقائق", en: "3m ago" },
+            reaction: "❤️"
+          }
+        ],
         comments: [
           {
             id: 104,
@@ -779,6 +1016,53 @@ window.StudentHub.MockData = function createInitialData() {
         viewsCount: 42,
         reactions: { "👍": 4, "❤️": 5, "🔥": 3 },
         myReaction: null,
+        viewers: [
+          {
+            user_id: 102,
+            name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+            initials: { ar: "مط", en: "MT" },
+            avatarColor: "#2e4e63",
+            faculty: { ar: "حاسبات عين شمس • الفرقة الرابعة", en: "Ain Shams FCIS • Senior" },
+            viewedAt: { ar: "منذ ساعتين", en: "2h ago" },
+            reaction: "❤️"
+          },
+          {
+            user_id: 103,
+            name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            initials: { ar: "عه", en: "OH" },
+            avatarColor: "#7c3aed",
+            faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
+            viewedAt: { ar: "منذ ساعة", en: "1h ago" },
+            reaction: "🔥"
+          },
+          {
+            user_id: 104,
+            name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
+            initials: { ar: "سم", en: "SM" },
+            avatarColor: "#db2777",
+            faculty: { ar: "تجارة الإسكندرية", en: "Alexandria Commerce" },
+            viewedAt: { ar: "منذ 45 دقيقة", en: "45m ago" },
+            reaction: "👍"
+          },
+          {
+            user_id: 203,
+            name: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
+            initials: { ar: "يخ", en: "YK" },
+            avatarColor: "#4338ca",
+            faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
+            viewedAt: { ar: "منذ 30 دقيقة", en: "30m ago" },
+            reaction: "❤️"
+          },
+          {
+            user_id: 105,
+            name: { ar: "نور الدين مصطفى", en: "Nour El-Din Mostafa" },
+            initials: { ar: "نم", en: "NM" },
+            avatarColor: "#0369a1",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            viewedAt: { ar: "منذ 18 دقيقة", en: "18m ago" },
+            reaction: null
+          }
+        ],
         comments: [
           {
             id: 2,
@@ -814,6 +1098,35 @@ window.StudentHub.MockData = function createInitialData() {
         viewsCount: 31,
         reactions: { "🔥": 6, "👏": 4 },
         myReaction: null,
+        viewers: [
+          {
+            user_id: 102,
+            name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
+            initials: { ar: "مط", en: "MT" },
+            avatarColor: "#2e4e63",
+            faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
+            viewedAt: { ar: "منذ ساعة", en: "1h ago" },
+            reaction: "🔥"
+          },
+          {
+            user_id: 103,
+            name: { ar: "عمر هشام عبد الله", en: "Omar Hesham Abdallah" },
+            initials: { ar: "عه", en: "OH" },
+            avatarColor: "#7c3aed",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            viewedAt: { ar: "منذ 50 دقيقة", en: "50m ago" },
+            reaction: "👏"
+          },
+          {
+            user_id: 204,
+            name: { ar: "هاجر طارق نبيل", en: "Hagar Tarek Nabil" },
+            initials: { ar: "هط", en: "HN" },
+            avatarColor: "#0f766e",
+            faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
+            viewedAt: { ar: "منذ 25 دقيقة", en: "25m ago" },
+            reaction: "🔥"
+          }
+        ],
         comments: [],
         viewed: true
       }

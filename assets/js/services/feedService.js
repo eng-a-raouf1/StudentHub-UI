@@ -179,6 +179,25 @@ window.StudentHub.Services.Feed = (() => {
       story.myReaction = emoji;
       story.reactions[emoji] = (story.reactions[emoji] || 0) + 1;
     }
+    const me = store().data.currentUser;
+    if (me && story.user_id !== me.user_id) {
+      story.viewers = story.viewers || [];
+      let vEntry = story.viewers.find((v) => v.user_id === me.user_id);
+      if (!vEntry) {
+        vEntry = {
+          user_id: me.user_id,
+          name: me.full_name,
+          initials: me.initials,
+          avatarColor: me.avatarColor,
+          faculty: me.faculty,
+          viewedAt: { ar: "الآن", en: "Just now" },
+          reaction: story.myReaction || null
+        };
+        story.viewers.unshift(vEntry);
+      } else {
+        vEntry.reaction = story.myReaction || null;
+      }
+    }
     persist();
     return story;
   }

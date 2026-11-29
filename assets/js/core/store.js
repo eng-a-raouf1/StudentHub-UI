@@ -19,12 +19,46 @@ window.StudentHub.Store = (() => {
     }
   };
 
+  const rebuildFriendsForUser = (data, userId) => {
+    if (!data || !userId) return;
+    const graph = data.friendshipsGraph || {};
+    const dir = data.studentDirectory || [];
+    const ids = Array.isArray(graph[userId]) ? graph[userId] : null;
+    if (!ids) {
+      data.friends = (data.friends || []).filter((f) => f.user_id !== userId);
+      return;
+    }
+    const existingById = new Map((data.friends || []).map((f) => [f.user_id, f]));
+    data.friends = ids
+      .filter((id) => id !== userId)
+      .map((id) => {
+        const existing = existingById.get(id);
+        const entry = dir.find((p) => p.user_id === id);
+        if (!entry) return existing || null;
+        return {
+          user_id: entry.user_id,
+          name: entry.full_name,
+          initials: entry.initials,
+          avatarColor: entry.avatarColor,
+          faculty: entry.faculty,
+          online: existing ? existing.online : Boolean(entry.online)
+        };
+      })
+      .filter(Boolean);
+  };
+
   const createInitialData = () => {
     const savedDb = loadJsonStorage(STORAGE_KEYS.MOCK_DB, null);
+    const fresh = window.StudentHub.MockData();
     const data = savedDb && savedDb.currentUser && Array.isArray(savedDb.posts)
       ? savedDb
-      : window.StudentHub.MockData();
+      : fresh;
 
+    if (!Array.isArray(data.studentDirectory)) data.studentDirectory = fresh.studentDirectory || [];
+    if (!data.friendshipsGraph || typeof data.friendshipsGraph !== "object") {
+      data.friendshipsGraph = fresh.friendshipsGraph || {};
+    }
+    if (!Array.isArray(data.sentFriendRequests)) data.sentFriendRequests = [];
     if (!data.authorStatsPrivacy || typeof data.authorStatsPrivacy !== "object") {
       data.authorStatsPrivacy = {};
     }
@@ -58,11 +92,14 @@ window.StudentHub.Store = (() => {
     u.full_name = acct.full_name;
     u.initials = acct.initials;
     u.faculty = acct.faculty;
+    if (acct.bio) u.bio = acct.bio;
+    if (acct.birth_date) u.birth_date = acct.birth_date;
     u.avatarColor = acct.avatarColor || u.avatarColor;
     const verifRecord = (data.verificationsQueue || []).find((v) => v.user_id === acct.user_id);
     u.verification_status =
       verifRecord?.status || acct.verification_status || sess.verification_status || (u.role === "admin" ? "approved" : "pending");
     u.rejection_reason = verifRecord?.rejectionReason || acct.rejection_reason || "";
+    rebuildFriendsForUser(data, acct.user_id);
   };
 
   const createInitialState = () => {
@@ -86,6 +123,8 @@ window.StudentHub.Store = (() => {
       activeGroupSubTab: "posts",
       groupModPreview: false,
       profileSubTab: "posts",
+      viewingProfileUserId: null,
+      peerProfileSubTab: "posts",
       activeChatPeerId: 102,
       mobileShowChat: false,
       chatFilter: "all",
@@ -157,6 +196,9 @@ window.StudentHub.Store = (() => {
     state.feedScope = "all";
     state.postTypeFilter = "all";
     state.settingsSubTab = "appearance";
+    state.profileSubTab = "posts";
+    state.viewingProfileUserId = null;
+    state.peerProfileSubTab = "posts";
     state.searchQuery = "";
     state.pendingChatAttachment = null;
     state.floatingPendingAttachments = {};
@@ -166,5 +208,5 @@ window.StudentHub.Store = (() => {
     saveState();
   }
 
-  return { state, saveState, resetData };
+  return { state, saveState, resetData, rebuildFriendsForUser };
 })();

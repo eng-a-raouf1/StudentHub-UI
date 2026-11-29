@@ -26,7 +26,9 @@ window.StudentHub.Modules.Stories = (() => {
   let isHoldPaused = false;
   let isInputPaused = false;
   let isDrawerPaused = false;
+  let isViewersPaused = false;
   let isAllCommentsOpen = false;
+  let isViewersOpen = false;
   let isReplyOpen = false;
   let holdStartedAt = 0;
   let lastRenderedCommentIdx = -1;
@@ -113,7 +115,7 @@ window.StudentHub.Modules.Stories = (() => {
   }
 
   function isAnyPaused() {
-    return isManualPaused || isHoldPaused || isInputPaused || isDrawerPaused;
+    return isManualPaused || isHoldPaused || isInputPaused || isDrawerPaused || isViewersPaused;
   }
 
   function updatePauseButtonUI() {
@@ -144,22 +146,50 @@ window.StudentHub.Modules.Stories = (() => {
     syncVideoPlayback();
   }
 
-  function toggleAllCommentsDrawer(forceState = null) {
-    isAllCommentsOpen = typeof forceState === "boolean" ? forceState : !isAllCommentsOpen;
-    isDrawerPaused = isAllCommentsOpen;
+  function togglePanelDrawer(panelType, forceState = null) {
+    if (panelType === "viewers") {
+      isViewersOpen = typeof forceState === "boolean" ? forceState : !isViewersOpen;
+      isViewersPaused = isViewersOpen;
+      if (isViewersOpen) {
+        isAllCommentsOpen = false;
+        isDrawerPaused = false;
+      }
+    } else {
+      isAllCommentsOpen = typeof forceState === "boolean" ? forceState : !isAllCommentsOpen;
+      isDrawerPaused = isAllCommentsOpen;
+      if (isAllCommentsOpen) {
+        isViewersOpen = false;
+        isViewersPaused = false;
+      }
+    }
     updatePauseButtonUI();
     syncVideoPlayback();
 
-    const drawer = document.getElementById("story-all-comments-panel");
+    const commentsDrawer = document.getElementById("story-all-comments-panel");
     const settingsBtn = document.getElementById("story-settings-btn");
-    if (drawer) {
-      drawer.classList.toggle("d-none", !isAllCommentsOpen);
-    }
+    if (commentsDrawer) commentsDrawer.classList.toggle("d-none", !isAllCommentsOpen);
     if (settingsBtn) {
       settingsBtn.classList.toggle("active", isAllCommentsOpen);
       settingsBtn.classList.toggle("btn-primary", isAllCommentsOpen);
       settingsBtn.classList.toggle("btn-outline-secondary", !isAllCommentsOpen);
     }
+
+    const viewersDrawer = document.getElementById("story-viewers-panel");
+    const viewsBtn = document.getElementById("story-views-btn");
+    if (viewersDrawer) viewersDrawer.classList.toggle("d-none", !isViewersOpen);
+    if (viewsBtn) {
+      viewsBtn.classList.toggle("active", isViewersOpen);
+      viewsBtn.classList.toggle("btn-primary", isViewersOpen);
+      viewsBtn.classList.toggle("btn-outline-primary", !isViewersOpen);
+    }
+  }
+
+  function toggleAllCommentsDrawer(forceState = null) {
+    togglePanelDrawer("comments", forceState);
+  }
+
+  function toggleViewersDrawer(forceState = null) {
+    togglePanelDrawer("viewers", forceState);
   }
 
   function toggleReplyBar() {
@@ -247,6 +277,13 @@ window.StudentHub.Modules.Stories = (() => {
     }, 60);
   }
 
+  function getUserAvatarUrl(userId, currentUser, state) {
+    if (userId === currentUser.user_id) return sanitizeUrl(currentUser.profile_picture);
+    const peer = (state.data.studentDirectory || []).find((p) => p.user_id === userId)
+      || (state.data.friends || []).find((f) => f.user_id === userId);
+    return sanitizeUrl(peer?.profile_picture);
+  }
+
   function renderStoriesStrip() {
     const card = document.getElementById("stories-strip-card");
     if (!card) return;
@@ -254,19 +291,19 @@ window.StudentHub.Modules.Stories = (() => {
     const u = sState.data.currentUser;
     const mySafeAvatar = sanitizeUrl(u.profile_picture);
 
-    const addTopStyle = mySafeAvatar
-      ? `background-image:url('${escapeHtml(mySafeAvatar)}')`
-      : `background:var(--sh-crest-gradient)`;
+    const addAvatarStyle = mySafeAvatar
+      ? `background-image:url('${escapeHtml(mySafeAvatar)}');background-size:cover;background-position:center`
+      : `background:${sanitizeColor(u.avatarColor, "#2e4e63")}`;
 
     const addCard = `
-      <div class="sh-story-card sh-story-card-add" data-bs-toggle="modal" data-bs-target="#addStoryModal" role="button">
-        <div class="sh-story-add-top" style="${addTopStyle}">
-          ${mySafeAvatar ? "" : escapeHtml(loc(u.initials))}
+      <div class="sh-story-circle-item sh-story-circle-add" data-bs-toggle="modal" data-bs-target="#addStoryModal" role="button" tabindex="0" title="${escapeHtml(t("createStoryText"))}">
+        <div class="sh-story-ring sh-story-ring-add">
+          <div class="sh-story-circle-avatar" style="${addAvatarStyle}">
+            ${mySafeAvatar ? "" : escapeHtml(loc(u.initials))}
+          </div>
+          <span class="sh-story-circle-plus" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
         </div>
-        <div class="sh-story-add-bottom">
-          <span class="sh-story-add-plus"><i class="bi bi-plus-lg"></i></span>
-          <span>${escapeHtml(t("createStoryText"))}</span>
-        </div>
+        <div class="sh-story-circle-name">${escapeHtml(t("createStoryText"))}</div>
       </div>`;
 
     const orderedGroups = buildOrderedStoryGroups();
@@ -278,56 +315,52 @@ window.StudentHub.Modules.Stories = (() => {
         const openIdx = firstUnviewed.rawIdx;
         const allViewed = group.items.every((it) => Boolean(it.story.viewed));
 
-        const peer = sState.data.friends.find((f) => f.user_id === group.userId);
+        const peer = (sState.data.friends || []).find((f) => f.user_id === group.userId);
+        const dirEntry = (sState.data.studentDirectory || []).find((d) => d.user_id === group.userId);
         const isMe = group.userId === u.user_id;
-        const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
-        const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
-        const color = sanitizeColor(isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63"));
-        const avatarUrl = isMe ? mySafeAvatar : "";
-        const captionTxt = loc(s.caption) || loc(s.videoCaption) || "";
-        const safeStoryMedia = sanitizeUrl(s.mediaUrl);
+        const name = isMe
+          ? loc(u.full_name)
+          : loc(s.author) || (peer ? loc(peer.name) : dirEntry ? loc(dirEntry.full_name) : "Student");
+        const initials = isMe
+          ? loc(u.initials)
+          : loc(s.initials) || (peer ? loc(peer.initials) : dirEntry ? loc(dirEntry.initials) : "S");
+        const color = sanitizeColor(
+          isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : dirEntry ? dirEntry.avatarColor : "#2e4e63")
+        );
+        const avatarUrl = getUserAvatarUrl(group.userId, u, sState);
+        const displayName = isMe ? t("yourStoryShortLabel") : name.split(" ").slice(0, 2).join(" ");
 
-        const bgStyle =
-          safeStoryMedia && s.mediaType !== "video"
-            ? `background-image:url('${escapeHtml(safeStoryMedia)}')`
-            : `background:${escapeHtml(sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)"))}`;
+        const circleAvatarStyle = avatarUrl
+          ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
+          : `background:${color}`;
 
-        const countBadgeHtml =
+        const badgeCornerHtml =
           group.items.length > 1
-            ? `<span class="badge rounded-pill bg-dark bg-opacity-75 text-warning border border-warning border-opacity-50 x-small" style="font-size:0.65rem">${group.items.length}</span>`
+            ? `<span class="sh-story-circle-count badge rounded-pill" title="${group.items.length} ${escapeHtml(
+                t("storyCountBadgeLabel")
+              )}">${group.items.length}</span>`
             : s.mediaType === "video"
-            ? `<span class="badge bg-dark bg-opacity-75 text-white x-small"><i class="bi bi-play-fill"></i></span>`
+            ? `<span class="sh-story-circle-count badge rounded-pill"><i class="bi bi-play-fill"></i></span>`
             : s.repostedFrom
-            ? `<span class="badge bg-dark bg-opacity-75 text-warning x-small"><i class="bi bi-repeat"></i></span>`
+            ? `<span class="sh-story-circle-count badge rounded-pill"><i class="bi bi-repeat"></i></span>`
             : "";
 
         return `
-        <div class="sh-story-card ${isMe ? "sh-story-card-owner" : ""}" data-open-story="${openIdx}" data-story-owner-card="${
+        <div class="sh-story-circle-item ${isMe ? "sh-story-card-owner" : ""}" data-open-story="${openIdx}" data-story-owner-card="${
           isMe ? "1" : "0"
-        }" role="button">
-          <div class="sh-story-card-bg" style="${bgStyle}">
-            <div class="d-flex align-items-center justify-content-between position-relative" style="z-index:2">
-              <div class="sh-story-card-avatar ${allViewed ? "viewed" : ""}" style="${
-                avatarUrl
-                  ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
-                  : `background:${color}`
-              }">
-                ${avatarUrl ? "" : escapeHtml(initials)}
-              </div>
-              ${countBadgeHtml}
+        }" role="button" tabindex="0" title="${escapeHtml(name)}">
+          <div class="sh-story-ring ${allViewed ? "viewed" : "unviewed"}">
+            <div class="sh-story-circle-avatar" style="${circleAvatarStyle}">
+              ${avatarUrl ? "" : escapeHtml(initials)}
             </div>
-            ${
-              !s.mediaUrl && captionTxt
-                ? `<div class="sh-story-card-snippet my-auto">${escapeHtml(captionTxt)}</div>`
-                : "<span></span>"
-            }
-            <div class="sh-story-card-name">${escapeHtml(name)}</div>
+            ${badgeCornerHtml}
           </div>
+          <div class="sh-story-circle-name">${escapeHtml(displayName)}</div>
         </div>`;
       })
       .join("");
 
-    // .sh-stories-scroll respects natural dir="rtl" / dir="ltr" so owner card is first at Right (AR) or Left (EN)
+    // .sh-stories-scroll respects natural dir="rtl" / dir="ltr" so owner circle is first at Right (AR) or Left (EN)
     card.innerHTML = `<div class="sh-stories-scroll">${addCard}${storyCards}</div>`;
   }
 
@@ -479,8 +512,10 @@ window.StudentHub.Modules.Stories = (() => {
       </button>`;
 
     const reactionsMap = s.reactions || {};
+    const viewersList = Array.isArray(s.viewers) ? s.viewers : [];
+    const totalViewsDisplay = isMe ? Math.max(Number(s.viewsCount || 0), viewersList.length) : 0;
 
-    // Owner-Only Views & Reactions Insights. Non-owners see ZERO counts!
+    // Owner-Only Views & Reactions Insights + Viewers List Drawer. Non-owners see ZERO counts!
     const totalReactionCount = Object.values(reactionsMap).reduce((sum, n) => sum + Number(n || 0), 0);
     const reactionBreakdownHtml = Object.entries(reactionsMap)
       .filter(([, count]) => count > 0)
@@ -490,15 +525,74 @@ window.StudentHub.Modules.Stories = (() => {
     const ownerInsightsHtml = isMe
       ? `<div class="sh-story-owner-insights mb-2" title="${escapeHtml(t("storyOwnerInsightsTitle"))}">
            <div class="d-flex align-items-center gap-2 fw-semibold">
-             <span><i class="bi bi-eye-fill text-primary me-1"></i>${Number(s.viewsCount || 0)} ${escapeHtml(
-          t("storyViewsLabel")
-        )}</span>
+             <button type="button" id="story-views-btn" class="btn btn-sm ${
+               isViewersOpen ? "btn-primary active" : "btn-outline-primary"
+             } rounded-pill py-0 px-2 fw-semibold d-inline-flex align-items-center gap-1" data-toggle-story-viewers="1" title="${escapeHtml(
+          t("storyViewersBtnTitle")
+        )}">
+               <i class="bi bi-eye-fill"></i>
+               <span>${totalViewsDisplay} ${escapeHtml(t("storyViewsLabel"))}</span>
+               <i class="bi bi-chevron-${isViewersOpen ? "down" : "up"} x-small"></i>
+             </button>
              <span class="opacity-50">•</span>
              <span><i class="bi bi-hand-thumbs-up-fill text-primary me-1"></i>${totalReactionCount} ${escapeHtml(
           t("storyReactionsLabel")
         )}</span>
            </div>
            <div class="d-flex flex-wrap gap-1">${reactionBreakdownHtml}</div>
+         </div>`
+      : "";
+
+    const viewersListHtml =
+      isMe && viewersList.length
+        ? viewersList
+            .map((v) => {
+              const vAvatarUrl = getUserAvatarUrl(v.user_id, u, sState);
+              const vColor = sanitizeColor(v.avatarColor, "#2e4e63");
+              return `
+              <div class="p-2 px-3 rounded-3 border bg-body-tertiary mb-2 d-flex align-items-center justify-content-between gap-2 sh-clickable-author" data-view-peer-profile="${
+                v.user_id
+              }">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <span class="sh-avatar sh-avatar-sm text-white fw-bold flex-shrink-0" style="${
+                    vAvatarUrl
+                      ? `background-image:url('${escapeHtml(vAvatarUrl)}');background-size:cover;background-position:center`
+                      : `background:${vColor}`
+                  }">
+                    ${vAvatarUrl ? "" : escapeHtml(loc(v.initials))}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="fw-bold small text-truncate">${escapeHtml(loc(v.name))}</div>
+                    <div class="x-small text-body-secondary text-truncate">
+                      ${escapeHtml(loc(v.faculty) || "")}${v.viewedAt ? ` • ${escapeHtml(loc(v.viewedAt))}` : ""}
+                    </div>
+                  </div>
+                </div>
+                ${
+                  v.reaction
+                    ? `<span class="badge rounded-pill text-bg-light border fs-6 flex-shrink-0">${escapeHtml(v.reaction)}</span>`
+                    : ""
+                }
+              </div>`;
+            })
+            .join("")
+        : `<div class="text-center text-body-secondary py-4 small">
+             <i class="bi bi-eye-slash fs-3 d-block mb-2 opacity-50"></i>
+             <div>${escapeHtml(t("storyNoViewersYet"))}</div>
+           </div>`;
+
+    const viewersPanelHtml = isMe
+      ? `<div id="story-viewers-panel" class="sh-story-all-comments-panel ${isViewersOpen ? "" : "d-none"}">
+           <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
+             <h6 class="mb-0 fw-bold small">
+               <i class="bi bi-eye-fill text-primary me-1"></i>
+               ${escapeHtml(t("storyViewersTitle"))} (${viewersList.length})
+             </h6>
+             <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill x-small fw-semibold" data-toggle-story-viewers="1">
+               <i class="bi bi-play-fill me-1"></i>${escapeHtml(t("storyResumeBackBtn"))}
+             </button>
+           </div>
+           <div class="flex-grow-1 overflow-auto pe-1">${viewersListHtml}</div>
          </div>`
       : "";
 
@@ -552,7 +646,9 @@ window.StudentHub.Modules.Stories = (() => {
       <div class="sh-story-viewer-header border-bottom">
         <div class="sh-story-progress-row">${progressBars}</div>
         <div class="px-3 py-2 d-flex align-items-center gap-2">
-          <div class="sh-avatar sh-avatar-sm text-white fw-bold" style="${
+          <div class="sh-avatar sh-avatar-sm text-white fw-bold sh-clickable-author flex-shrink-0" data-view-peer-profile="${
+            s.user_id
+          }" style="${
             avatarUrl
               ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
               : `background:${color}`
@@ -560,7 +656,7 @@ window.StudentHub.Modules.Stories = (() => {
             ${avatarUrl ? "" : escapeHtml(initials)}
           </div>
           <div class="flex-grow-1 min-w-0">
-            <div class="fw-bold small text-truncate">${escapeHtml(name)}</div>
+            <div class="fw-bold small text-truncate sh-clickable-author" data-view-peer-profile="${s.user_id}">${escapeHtml(name)}</div>
             <div class="x-small text-body-secondary">${escapeHtml(timeTxt)} • ${itemIdx + 1}/${groupItems.length}</div>
             ${repostedTagHtml}
           </div>
@@ -580,6 +676,7 @@ window.StudentHub.Modules.Stories = (() => {
         ${activeCommentSlotHtml}
         ${videoCaptionBar}
         ${allCommentsPanelHtml}
+        ${viewersPanelHtml}
       </div>
 
       <div class="sh-story-viewer-footer p-2 px-3 border-top">
@@ -665,18 +762,34 @@ window.StudentHub.Modules.Stories = (() => {
     isHoldPaused = false;
     isInputPaused = false;
     isDrawerPaused = false;
+    isViewersPaused = false;
     isAllCommentsOpen = false;
+    isViewersOpen = false;
     isReplyOpen = false;
     forcedCommentIdx = null;
     lastRenderedCommentIdx = -1;
 
     const s = rawStories[safeRawIdx];
     const u = sState.data.currentUser;
-    if (s && !s.viewed) {
-      s.viewed = true;
-      if (s.user_id !== u.user_id) {
-        s.viewsCount = (s.viewsCount || 0) + 1;
+    if (s && s.user_id !== u.user_id) {
+      s.viewers = s.viewers || [];
+      const alreadyRecorded = s.viewers.some((v) => v.user_id === u.user_id);
+      if (!alreadyRecorded) {
+        s.viewers.unshift({
+          user_id: u.user_id,
+          name: u.full_name,
+          initials: u.initials,
+          avatarColor: u.avatarColor,
+          faculty: u.faculty,
+          viewedAt: { ar: "الآن", en: "Just now" },
+          reaction: s.myReaction || null
+        });
+        s.viewsCount = Math.max(Number(s.viewsCount || 0) + 1, s.viewers.length);
       }
+      if (!s.viewed) s.viewed = true;
+      persist();
+    } else if (s && !s.viewed) {
+      s.viewed = true;
       persist();
     }
     renderStoriesStrip();
@@ -693,7 +806,9 @@ window.StudentHub.Modules.Stories = (() => {
         isHoldPaused = false;
         isInputPaused = false;
         isDrawerPaused = false;
+        isViewersPaused = false;
         isAllCommentsOpen = false;
+        isViewersOpen = false;
       });
       modalEl.addEventListener("focusin", (e) => {
         if (e.target.matches("input, textarea")) setInputPaused(true);
@@ -734,6 +849,7 @@ window.StudentHub.Modules.Stories = (() => {
     refreshCurrentStoryUI,
     toggleManualPause,
     toggleAllCommentsDrawer,
+    toggleViewersDrawer,
     toggleReplyBar,
     stopStoryTimer
   };

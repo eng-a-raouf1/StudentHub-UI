@@ -85,6 +85,7 @@ window.StudentHub.Modules.AuthVerification = (() => {
       ar: "طالب جامعي موثق في شبكة StudentHub الأكاديمية.",
       en: "University student on StudentHub Academic Network."
     };
+    if (account.birth_date) u.birth_date = account.birth_date;
 
     const verifRecord = s.data.verificationsQueue.find((v) => v.user_id === account.user_id);
     u.verification_status =
@@ -92,6 +93,8 @@ window.StudentHub.Modules.AuthVerification = (() => {
     u.rejection_reason = verifRecord?.rejectionReason || account.rejection_reason || "";
     u.uploadedIdPreviewUrl = verifRecord?.uploadedImageUrl || "";
     if (verifRecord?.academic_id) u.academic_id = verifRecord.academic_id;
+
+    window.StudentHub.Store.rebuildFriendsForUser?.(s.data, account.user_id);
 
     // Sync saved privacy preference per author
     const statsPrivacyMap = s.data.authorStatsPrivacy || {};

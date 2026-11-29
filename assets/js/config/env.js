@@ -19,7 +19,7 @@ window.StudentHub.Config = {
     THEME: "sh_theme",
     TOKEN: "sh_access_token",
     SESSION: "sh_session",
-    MOCK_DB: "sh_mock_db_v3",
+    MOCK_DB: "sh_mock_db_v4",
     RECENT_EMOJIS: "sh_recent_emojis",
     USER_PREFS: "sh_user_prefs"
   },

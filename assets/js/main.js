@@ -170,7 +170,8 @@
         if (
           btn.classList.contains("dropdown-item") ||
           btn.classList.contains("list-group-item") ||
-          btn.id === "sidebar-user-name"
+          btn.id === "sidebar-user-name" ||
+          btn.id === "sidebar-avatar"
         ) {
           return;
         }
@@ -225,6 +226,9 @@
       if (navTabLink && getCurrentPageName() === "student") {
         e.preventDefault();
         closeMobileNavbarCollapse();
+        if (navTabLink.dataset.navStudentTab === "profile") {
+          s.viewingProfileUserId = null;
+        }
         router.switchStudentTab(navTabLink.dataset.navStudentTab);
         return;
       }
@@ -596,7 +600,28 @@
         const nextTab = tabBtn.dataset.studentTab;
         if (nextTab === "groups") s.activeGroupId = null;
         else if (nextTab === "chat") s.mobileShowChat = false;
+        else if (nextTab === "profile") s.viewingProfileUserId = null;
         router.switchStudentTab(nextTab);
+        return;
+      }
+
+      if (e.target.closest("[data-open-discover-people]")) {
+        s.viewingProfileUserId = null;
+        s.profileSubTab = "discover";
+        router.switchStudentTab("profile");
+        return;
+      }
+
+      if (e.target.closest("[data-back-feed]")) {
+        s.viewingProfileUserId = null;
+        router.switchStudentTab("feed");
+        return;
+      }
+
+      if (e.target.closest("[data-back-my-profile]")) {
+        s.viewingProfileUserId = null;
+        s.profileSubTab = "posts";
+        Modules.Profile.renderProfileView();
         return;
       }
 
@@ -689,8 +714,32 @@
 
       const profSubTab = e.target.closest("[data-profile-subtab]");
       if (profSubTab) {
+        s.viewingProfileUserId = null;
         s.profileSubTab = profSubTab.dataset.profileSubtab;
         Modules.Profile.renderProfileView();
+        return;
+      }
+
+      const peerSubTab = e.target.closest("[data-peer-profile-subtab]");
+      if (peerSubTab) {
+        s.peerProfileSubTab = peerSubTab.dataset.peerProfileSubtab;
+        Modules.Profile.renderProfileView();
+        return;
+      }
+
+      const sendFriendBtn = e.target.closest("[data-send-friend-req]");
+      if (sendFriendBtn) {
+        await Services.Profile.sendFriendRequest(Number(sendFriendBtn.dataset.sendFriendReq));
+        renderAll();
+        showToast(t("toastFriendReqSent"), "success");
+        return;
+      }
+
+      const cancelFriendBtn = e.target.closest("[data-cancel-friend-req]");
+      if (cancelFriendBtn) {
+        await Services.Profile.cancelFriendRequest(Number(cancelFriendBtn.dataset.cancelFriendReq));
+        renderAll();
+        showToast(t("toastFriendReqCanceled"), "secondary");
         return;
       }
 
@@ -942,6 +991,11 @@
 
       if (e.target.closest("[data-toggle-story-all-comments]")) {
         Modules.Stories.toggleAllCommentsDrawer();
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-story-viewers]")) {
+        Modules.Stories.toggleViewersDrawer();
         return;
       }
 
@@ -1442,6 +1496,7 @@
         const u = s.data.currentUser;
         await Services.Feed.addComment(pid, {
           comment_id: Date.now(),
+          user_id: u.user_id,
           author: u.full_name,
           initials: u.initials,
           avatarColor: u.avatarColor,
@@ -1468,6 +1523,7 @@
         const u = s.data.currentUser;
         await Services.Feed.addStoryComment(idx, {
           id: Date.now(),
+          user_id: u.user_id,
           author: u.full_name,
           text: { ar: val, en: val },
           time: { ar: "الآن", en: "Just now" }

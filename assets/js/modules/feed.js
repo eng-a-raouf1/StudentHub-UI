@@ -285,13 +285,21 @@ window.StudentHub.Modules.Feed = (() => {
                 .map(
                   (c) => `
                 <div class="d-flex gap-2 align-items-start">
-                  <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${c.avatarColor}">
+                  <span class="sh-avatar sh-avatar-sm text-white fw-bold ${
+                    c.user_id && c.user_id !== 1 ? "sh-clickable-author" : ""
+                  }" style="background:${sanitizeColor(c.avatarColor)}" ${
+                    c.user_id && c.user_id !== 1 ? `data-view-peer-profile="${c.user_id}"` : ""
+                  }>
                     ${escapeHtml(loc(c.initials))}
                   </span>
                   <div class="flex-grow-1">
                     <div class="sh-comment-bubble">
                       <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-bold x-small">${escapeHtml(loc(c.author))}</span>
+                        <span class="fw-bold x-small ${
+                          c.user_id && c.user_id !== 1 ? "sh-clickable-author" : ""
+                        }" ${c.user_id && c.user_id !== 1 ? `data-view-peer-profile="${c.user_id}"` : ""}>${escapeHtml(
+                    loc(c.author)
+                  )}</span>
                         <span class="x-small text-body-secondary">${escapeHtml(loc(c.createdAt))}</span>
                       </div>
                       <div class="small mt-1">${escapeHtml(loc(c.content))}</div>
@@ -461,6 +469,109 @@ window.StudentHub.Modules.Feed = (() => {
     }
 
     window.StudentHub.Modules.Stories.renderStoriesStrip();
+    renderPeopleYouMayKnowWidgets();
+  }
+
+  function renderPeopleYouMayKnowWidgets() {
+    const profMod = window.StudentHub.Modules.Profile;
+    if (!profMod || !profMod.getPeopleYouMayKnow) return;
+    const suggestions = profMod.getPeopleYouMayKnow();
+
+    const sidebarEl = document.getElementById("people-may-know-sidebar-list");
+    if (sidebarEl) {
+      if (!suggestions.length) {
+        sidebarEl.innerHTML = `<div class="small text-body-secondary text-center py-2">${escapeHtml(
+          t("noDiscoverPeople")
+        )}</div>`;
+      } else {
+        sidebarEl.innerHTML = suggestions
+          .slice(0, 4)
+          .map((p) => {
+            const mutualStr = profMod.renderMutualText(p.mutualCount);
+            const sent = p.status === "sent";
+            return `
+            <div class="d-flex align-items-start gap-2">
+              <span class="sh-avatar sh-avatar-md text-white fw-bold sh-clickable-author flex-shrink-0" data-view-peer-profile="${
+                p.user_id
+              }" style="background:${sanitizeColor(p.avatarColor)}">
+                ${escapeHtml(loc(p.initials))}
+              </span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="small fw-bold text-truncate sh-clickable-author" data-view-peer-profile="${
+                  p.user_id
+                }">${escapeHtml(loc(p.full_name))}</div>
+                <div class="x-small text-body-secondary text-truncate">${escapeHtml(loc(p.faculty))}</div>
+                ${mutualStr ? `<div class="x-small text-primary mb-1">${escapeHtml(mutualStr)}</div>` : ""}
+                <div class="mt-1">
+                  ${
+                    sent
+                      ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-cancel-friend-req="${p.user_id}">
+                           <i class="bi bi-x-circle me-1"></i>${escapeHtml(t("cancelRequestBtn"))}
+                         </button>`
+                      : `<button type="button" class="btn btn-primary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-send-friend-req="${p.user_id}">
+                           <i class="bi bi-person-plus-fill me-1"></i>${escapeHtml(t("addFriendBtn"))}
+                         </button>`
+                  }
+                </div>
+              </div>
+            </div>`;
+          })
+          .join("");
+      }
+    }
+
+    const mobileCard = document.getElementById("mobile-people-may-know-card");
+    if (mobileCard) {
+      if (!suggestions.length) {
+        mobileCard.innerHTML = "";
+        return;
+      }
+      mobileCard.innerHTML = `
+        <div class="card sh-card p-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="mb-0 fw-bold small">
+              <i class="bi bi-person-plus-fill text-primary me-1"></i>${escapeHtml(t("peopleMayKnowTitle"))}
+            </h6>
+            <button type="button" class="btn btn-link btn-sm p-0 x-small text-decoration-none fw-semibold" data-open-discover-people="1">
+              ${escapeHtml(t("seeAllFriendsBtn"))}
+            </button>
+          </div>
+          <div class="sh-pymk-scroll">
+            ${suggestions
+              .slice(0, 6)
+              .map((p) => {
+                const mutualStr = profMod.renderMutualText(p.mutualCount);
+                const sent = p.status === "sent";
+                return `
+                <div class="sh-pymk-mini-card border rounded-3 p-2 bg-body-tertiary d-flex flex-column justify-content-between">
+                  <div class="text-center sh-clickable-author" data-view-peer-profile="${p.user_id}">
+                    <span class="sh-avatar sh-avatar-md text-white fw-bold mx-auto mb-1" style="background:${sanitizeColor(
+                      p.avatarColor
+                    )}">
+                      ${escapeHtml(loc(p.initials))}
+                    </span>
+                    <div class="x-small fw-bold text-truncate">${escapeHtml(loc(p.full_name))}</div>
+                    <div class="text-body-secondary text-truncate" style="font-size:0.68rem">${escapeHtml(
+                      mutualStr || loc(p.faculty)
+                    )}</div>
+                  </div>
+                  <div class="mt-2">
+                    ${
+                      sent
+                        ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-cancel-friend-req="${p.user_id}">
+                             ${escapeHtml(t("cancelRequestBtn"))}
+                           </button>`
+                        : `<button type="button" class="btn btn-primary btn-sm py-0 px-2 w-100 x-small fw-semibold" data-send-friend-req="${p.user_id}">
+                             ${escapeHtml(t("addFriendBtn"))}
+                           </button>`
+                    }
+                  </div>
+                </div>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+    }
   }
 
   function renderRightSidebar() {
@@ -497,12 +608,16 @@ window.StudentHub.Modules.Feed = (() => {
           .map(
             (r) => `
           <div class="d-flex align-items-start gap-2">
-            <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${r.avatarColor}">
+            <span class="sh-avatar sh-avatar-md text-white fw-bold sh-clickable-author" data-view-peer-profile="${
+              r.user_id
+            }" style="background:${sanitizeColor(r.avatarColor)}">
               ${escapeHtml(loc(r.initials))}
             </span>
-            <div class="flex-grow-1">
-              <div class="small fw-bold">${escapeHtml(loc(r.name))}</div>
-              <div class="x-small text-body-secondary mb-2">${escapeHtml(loc(r.faculty))}</div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="small fw-bold text-truncate sh-clickable-author" data-view-peer-profile="${r.user_id}">${escapeHtml(
+              loc(r.name)
+            )}</div>
+              <div class="x-small text-body-secondary mb-2 text-truncate">${escapeHtml(loc(r.faculty))}</div>
               <div class="d-flex gap-2">
                 <button type="button" class="btn btn-primary btn-sm py-0 px-2 flex-grow-1 x-small fw-semibold" data-accept-friend="${
                   r.user_id
@@ -522,30 +637,37 @@ window.StudentHub.Modules.Feed = (() => {
       }
     }
 
+    renderPeopleYouMayKnowWidgets();
+
     const onlineEl = document.getElementById("online-friends-list");
     if (onlineEl) {
       onlineEl.innerHTML = s.data.friends
+        .filter((f) => f.user_id !== s.data.currentUser.user_id)
         .map(
           (f) => `
-        <button type="button" class="btn btn-link text-decoration-none w-100 text-start sh-group-item p-2 d-flex align-items-center justify-content-between" data-open-chat="${
-          f.user_id
-        }">
-          <span class="d-flex align-items-center gap-2">
-            <span class="position-relative">
-              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+        <div class="sh-group-item p-2 d-flex align-items-center justify-content-between gap-2">
+          <button type="button" class="btn btn-link text-decoration-none p-0 text-start flex-grow-1 min-w-0 d-flex align-items-center gap-2" data-view-peer-profile="${
+            f.user_id
+          }">
+            <span class="position-relative flex-shrink-0">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${sanitizeColor(f.avatarColor)}">
                 ${escapeHtml(loc(f.initials))}
               </span>
               <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
                 f.online ? "bg-success sh-online-pulse" : "bg-secondary"
               }"></span>
             </span>
-            <span>
-              <span class="d-block small fw-semibold text-body">${escapeHtml(loc(f.name))}</span>
-              <span class="d-block x-small text-body-secondary">${escapeHtml(loc(f.faculty))}</span>
+            <span class="min-w-0">
+              <span class="d-block small fw-semibold text-body text-truncate">${escapeHtml(loc(f.name))}</span>
+              <span class="d-block x-small text-body-secondary text-truncate">${escapeHtml(loc(f.faculty))}</span>
             </span>
-          </span>
-          <i class="bi bi-chat-dots text-primary"></i>
-        </button>`
+          </button>
+          <button type="button" class="btn btn-sm btn-link p-1 text-primary flex-shrink-0" data-open-chat="${
+            f.user_id
+          }" title="${escapeHtml(t("messageFriendBtn"))}">
+            <i class="bi bi-chat-dots-fill"></i>
+          </button>
+        </div>`
         )
         .join("");
     }

@@ -186,7 +186,9 @@ window.StudentHub.Modules.Groups = (() => {
                   .map(
                     (m) => `
                   <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-3 ${m.user_id ? "sh-clickable-author" : ""}" ${
+                      m.user_id ? `data-view-peer-profile="${m.user_id}"` : ""
+                    }>
                       <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${m.avatarColor}">
                         ${escapeHtml(loc(m.initials))}
                       </span>

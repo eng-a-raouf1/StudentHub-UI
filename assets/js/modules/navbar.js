@@ -102,7 +102,8 @@ window.StudentHub.Modules.Navbar = (() => {
     const badge = document.getElementById("msg-badge");
     if (!list || !badge) return;
 
-    const friends = store().data.friends;
+    const u = store().data.currentUser;
+    const friends = (store().data.friends || []).filter((f) => f.user_id !== u.user_id);
     const totalUnread = getTotalUnreadMessages();
     const displayCount = totalUnread > 0 ? totalUnread : friends.filter((f) => f.online).length;
 
