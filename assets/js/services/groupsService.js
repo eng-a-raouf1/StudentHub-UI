@@ -18,6 +18,7 @@ window.StudentHub.Services.Groups = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   async function toggleJoin(groupId) {
     if (!cfg().USE_MOCK_API) return http().post(`/groups/${groupId}/join`);
@@ -25,6 +26,7 @@ window.StudentHub.Services.Groups = (() => {
     if (grp) {
       grp.joined = !grp.joined;
       grp.membersCount += grp.joined ? 1 : -1;
+      persist();
     }
     return grp;
   }
@@ -36,7 +38,10 @@ window.StudentHub.Services.Groups = (() => {
       return http().upload(`/groups/${groupId}/pdfs`, fd);
     }
     const grp = store().data.groups.find((g) => g.group_id === groupId);
-    if (grp) grp.pdfs.unshift(pdfRecord);
+    if (grp) {
+      grp.pdfs.unshift(pdfRecord);
+      persist();
+    }
     return grp;
   }
 
@@ -49,6 +54,7 @@ window.StudentHub.Services.Groups = (() => {
       await http().patch(`/groups/${groupId}/members/${userId}`, { role: nextRole });
     }
     mem.role = nextRole;
+    persist();
     return mem;
   }
 
@@ -58,6 +64,7 @@ window.StudentHub.Services.Groups = (() => {
     if (grp) {
       grp.members = grp.members.filter((m) => m.user_id !== userId);
       grp.membersCount = Math.max(0, grp.membersCount - 1);
+      persist();
     }
     return grp;
   }

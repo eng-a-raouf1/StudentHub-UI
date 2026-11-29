@@ -1,5 +1,7 @@
 /* =========================================================
    Auth (Sign In / Sign Out / Sign Up) & ID Verification Module
+   Multi-Page Ready: coordinates login.html, register.html,
+   verification-status.html, index.html, and admin.html
    ========================================================= */
 
 window.StudentHub = window.StudentHub || {};
@@ -8,8 +10,10 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.AuthVerification = (() => {
   "use strict";
 
+  const { ROUTES } = window.StudentHub.Config;
   const { t, loc, escapeHtml, showToast } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
   const authService = () => window.StudentHub.Services.Auth;
 
   function syncAuthUI() {
@@ -33,7 +37,72 @@ window.StudentHub.Modules.AuthVerification = (() => {
     if (navLoginBtn) navLoginBtn.classList.toggle("d-none", loggedIn);
   }
 
-  async function performLogin(email, password, router) {
+  function renderSignedInNoticeOnAuthPages() {
+    const banner = document.getElementById("auth-already-signed-in-banner");
+    if (!banner) return;
+    const s = store();
+    if (!s.isAuthenticated) {
+      banner.classList.add("d-none");
+      banner.innerHTML = "";
+      return;
+    }
+    const u = s.data.currentUser;
+    const isAdmin = u.role === "admin";
+    const isApproved = isAdmin || u.verification_status === "approved";
+    const targetHref = isAdmin ? ROUTES.ADMIN : isApproved ? ROUTES.STUDENT : ROUTES.VERIFICATION;
+    const targetLabel = isAdmin ? t("goToAdminConsoleBtn") : isApproved ? t("goToCampusBtn") : t("idCardStatusNav");
+
+    banner.classList.remove("d-none");
+    banner.innerHTML = `
+      <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="small">
+          <strong>${escapeHtml(t("alreadySignedInTitle"))}</strong>
+          <span>${escapeHtml(loc(u.full_name))}</span>
+          <span class="text-body-secondary">(${escapeHtml(u.email)})</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="${escapeHtml(targetHref)}" class="btn btn-primary btn-sm fw-semibold">${escapeHtml(targetLabel)}</a>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="banner-logout-btn">${escapeHtml(
+            t("logoutBtn")
+          )}</button>
+        </div>
+      </div>`;
+  }
+
+  function applyAccountToCurrentUser(account) {
+    const s = store();
+    const u = s.data.currentUser;
+    u.user_id = account.user_id;
+    u.email = account.email;
+    u.role = account.role || "student";
+    u.full_name = account.full_name;
+    u.initials = account.initials;
+    u.faculty = account.faculty;
+    u.avatarColor = account.avatarColor || u.avatarColor;
+    u.profile_picture = account.profile_picture || "";
+    u.cover_picture = account.cover_picture || "";
+    u.bio = account.bio || {
+      ar: "طالب جامعي موثق في شبكة StudentHub الأكاديمية.",
+      en: "University student on StudentHub Academic Network."
+    };
+
+    const verifRecord = s.data.verificationsQueue.find((v) => v.user_id === account.user_id);
+    u.verification_status =
+      verifRecord?.status || account.verification_status || (u.role === "admin" ? "approved" : "pending");
+    u.rejection_reason = verifRecord?.rejectionReason || account.rejection_reason || "";
+    u.uploadedIdPreviewUrl = verifRecord?.uploadedImageUrl || "";
+    if (verifRecord?.academic_id) u.academic_id = verifRecord.academic_id;
+
+    // Sync saved privacy preference per author
+    const statsPrivacyMap = s.data.authorStatsPrivacy || {};
+    u.preferences = u.preferences || {};
+    u.preferences.privacyShowPostStats =
+      Object.prototype.hasOwnProperty.call(statsPrivacyMap, u.user_id)
+        ? statsPrivacyMap[u.user_id] !== false
+        : true;
+  }
+
+  async function performLogin(email, password) {
     const alertEl = document.getElementById("login-error-alert");
     const remember = document.getElementById("login-remember")?.checked ?? true;
     const s = store();
@@ -53,33 +122,22 @@ window.StudentHub.Modules.AuthVerification = (() => {
       s.isAuthenticated = true;
 
       const account = result.account || result.user;
-      if (account) {
-        const u = s.data.currentUser;
-        u.user_id = account.user_id;
-        u.email = account.email;
-        u.role = account.role || "student";
-        u.full_name = account.full_name;
-        u.initials = account.initials;
-        u.faculty = account.faculty;
-        u.avatarColor = account.avatarColor || u.avatarColor;
-        const verifRecord = s.data.verificationsQueue.find((v) => v.user_id === account.user_id);
-        u.verification_status =
-          verifRecord?.status || account.verification_status || (u.role === "admin" ? "approved" : "pending");
-        u.rejection_reason = verifRecord?.rejectionReason || account.rejection_reason || "";
-      }
+      if (account) applyAccountToCurrentUser(account);
 
+      persist();
       syncAuthUI();
-      if (account?.role === "admin") {
-        router.switchRoleView("admin");
-      } else if (s.data.currentUser.verification_status === "approved") {
-        router.switchRoleView("student");
-        router.switchStudentTab("feed");
-      } else {
-        router.switchRoleView("verification");
-        const stTab = document.getElementById("tab-verif-status-btn");
-        if (stTab) bootstrap.Tab.getOrCreateInstance(stTab).show();
-      }
+
+      const dest =
+        s.data.currentUser.role === "admin"
+          ? ROUTES.ADMIN
+          : s.data.currentUser.verification_status === "approved"
+          ? ROUTES.STUDENT
+          : ROUTES.VERIFICATION;
+
       showToast(t("toastLoginSuccess"), "success");
+      if (typeof window !== "undefined" && window.location) {
+        window.location.href = dest;
+      }
       return true;
     } catch (err) {
       if (alertEl) {
@@ -90,7 +148,7 @@ window.StudentHub.Modules.AuthVerification = (() => {
     }
   }
 
-  async function performLogout(router) {
+  async function performLogout() {
     await authService().logout();
     const s = store();
     s.isAuthenticated = false;
@@ -98,13 +156,13 @@ window.StudentHub.Modules.AuthVerification = (() => {
     s.minimizedChatHeads = [];
     s.mobileShowChat = false;
     s.activeEmojiTarget = null;
+    persist();
     syncAuthUI();
-    window.StudentHub.Modules.Messenger.renderFloatingChatDock();
-    router.switchRoleView("verification");
-    const loginTabBtn = document.getElementById("tab-auth-login-btn");
-    if (loginTabBtn) bootstrap.Tab.getOrCreateInstance(loginTabBtn).show();
-    document.getElementById("login-error-alert")?.classList.add("d-none");
+    window.StudentHub.Modules.Messenger?.renderFloatingChatDock();
     showToast(t("toastLogoutSuccess"), "info");
+    if (typeof window !== "undefined" && window.location) {
+      window.location.href = ROUTES.LOGIN;
+    }
   }
 
   function renderVerificationView() {
@@ -136,10 +194,15 @@ window.StudentHub.Modules.AuthVerification = (() => {
         desc: t("verifRejectedDesc"),
         step4Done: false
       }
-    }[status];
+    }[status] || {
+      alertCls: "alert-warning",
+      icon: "bi-hourglass-split",
+      title: t("verifPendingTitle"),
+      desc: t("verifPendingDesc"),
+      step4Done: false
+    };
 
     const rejectionText = u.rejection_reason || t("verifRejectionSample");
-
     const safeUploadPreview = window.StudentHub.UI.sanitizeUrl(u.uploadedIdPreviewUrl);
 
     body.innerHTML = `
@@ -241,9 +304,9 @@ window.StudentHub.Modules.AuthVerification = (() => {
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
         ${
           s.isAuthenticated && (u.role === "admin" || status === "approved")
-            ? `<button type="button" class="btn btn-primary btn-sm fw-semibold" data-verif-go-campus="1">
+            ? `<a href="${ROUTES.STUDENT}" class="btn btn-primary btn-sm fw-semibold">
                  <i class="bi bi-house-door-fill me-1"></i>${escapeHtml(t("goToCampusBtn"))}
-               </button>`
+               </a>`
             : `<span class="small text-body-secondary">
                  <i class="bi bi-shield-lock me-1"></i>${escapeHtml(t("verifGateHint"))}
                </span>`
@@ -253,12 +316,18 @@ window.StudentHub.Modules.AuthVerification = (() => {
             ? `<button type="button" class="btn btn-outline-secondary btn-sm" data-verif-switch-account="1">
                  <i class="bi bi-box-arrow-right me-1"></i>${escapeHtml(t("switchAccountBtn"))}
                </button>`
-            : `<button type="button" class="btn btn-outline-primary btn-sm" data-verif-open-login="1">
+            : `<a href="${ROUTES.LOGIN}" class="btn btn-outline-primary btn-sm">
                  <i class="bi bi-box-arrow-in-right me-1"></i>${escapeHtml(t("loginBtn"))}
-               </button>`
+               </a>`
         }
       </div>`;
   }
 
-  return { syncAuthUI, performLogin, performLogout, renderVerificationView };
+  return {
+    syncAuthUI,
+    renderSignedInNoticeOnAuthPages,
+    performLogin,
+    performLogout,
+    renderVerificationView
+  };
 })();

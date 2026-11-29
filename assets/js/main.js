@@ -7,7 +7,7 @@
   "use strict";
 
   const { Config, Store, UI, Services, Modules } = window.StudentHub;
-  const { STORAGE_KEYS, CDN } = Config;
+  const { ROUTES, STORAGE_KEYS, CDN } = Config;
   const {
     t,
     loc,
@@ -30,16 +30,22 @@
 
   // Hook 401 unauthorized globally for Backend JWT integration
   window.StudentHub.onUnauthorized = () => {
-    Modules.AuthVerification.performLogout(router);
+    Modules.AuthVerification?.performLogout();
   };
+
+  function getCurrentPageName() {
+    return document.documentElement.getAttribute("data-sh-page") || Store.state.pageName || "student";
+  }
 
   function canAccessRoleView(viewName) {
     const s = Store.state;
     const u = s.data.currentUser;
-    if (!s.isAuthenticated) return viewName === "verification";
-    if (viewName === "admin") return u.role === "admin";
-    if (viewName === "student") return u.role === "admin" || u.verification_status === "approved";
-    return true;
+    const verdict = window.StudentHub.Guard?.evaluateRouteAccess(viewName, {
+      isAuthenticated: s.isAuthenticated,
+      role: u.role,
+      verification_status: u.verification_status
+    });
+    return verdict ? verdict.allow : true;
   }
 
   function applyTheme(theme) {
@@ -50,6 +56,9 @@
     const icon = document.getElementById("theme-toggle-icon");
     if (icon) {
       icon.className = theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
+    }
+    if (Modules.Stories && document.getElementById("storyViewerModal")?.classList.contains("show")) {
+      Modules.Stories.refreshCurrentStoryUI();
     }
   }
 
@@ -89,90 +98,63 @@
   }
 
   function renderAll() {
-    Modules.Navbar.renderNavbarUser();
-    Modules.Navbar.renderNotifications();
-    Modules.Navbar.renderMessagesDropdown();
+    const page = getCurrentPageName();
+    Modules.Navbar?.renderNavbarUser();
+    Modules.Navbar?.renderNotifications();
+    Modules.Navbar?.renderMessagesDropdown();
 
     const s = Store.state;
-    // Lazy View Rendering with Strict Route Guard
-    if (s.roleView === "student" && canAccessRoleView("student")) {
+    if (page === "student" && canAccessRoleView("student")) {
       if (s.studentTab === "feed") {
-        Modules.Feed.renderGroupsSidebar();
-        Modules.Feed.renderNewsFeed();
-        Modules.Feed.renderRightSidebar();
+        Modules.Feed?.renderGroupsSidebar();
+        Modules.Feed?.renderNewsFeed();
+        Modules.Feed?.renderRightSidebar();
       } else if (s.studentTab === "groups") {
-        Modules.Groups.renderGroupsView();
+        Modules.Groups?.renderGroupsView();
       } else if (s.studentTab === "profile") {
-        Modules.Profile.renderProfileView();
+        Modules.Profile?.renderProfileView();
       } else if (s.studentTab === "chat") {
-        Modules.Messenger.renderSplitChatView();
+        Modules.Messenger?.renderSplitChatView();
       } else if (s.studentTab === "settings") {
-        Modules.Settings.renderSettingsView();
+        Modules.Settings?.renderSettingsView();
       }
-    } else if (s.roleView === "verification") {
-      Modules.AuthVerification.renderVerificationView();
-    } else if (s.roleView === "admin" && canAccessRoleView("admin")) {
-      Modules.Admin.renderAdminView();
+    } else if (page === "verification") {
+      Modules.AuthVerification?.renderVerificationView();
+    } else if (page === "admin" && canAccessRoleView("admin")) {
+      Modules.Admin?.renderAdminView();
+    } else if (page === "login" || page === "register") {
+      Modules.AuthVerification?.renderSignedInNoticeOnAuthPages();
     }
 
-    Modules.Messenger.renderFloatingChatDock();
+    Modules.Messenger?.renderFloatingChatDock();
   }
 
   const router = {
-    switchRoleView(viewName, { silent = false } = {}) {
-      const s = Store.state;
-      let target = viewName;
-
-      if (!canAccessRoleView(target)) {
-        if (!s.isAuthenticated) {
-          target = "verification";
-          if (!silent) showToast(t("loginFormTitle"), "info");
-        } else if (target === "admin") {
-          target = canAccessRoleView("student") ? "student" : "verification";
-          if (!silent) showToast(t("errAccessDenied"), "danger");
-        } else if (target === "student") {
-          target = "verification";
-          if (!silent) showToast(t("errVerifGateBlocked"), "warning");
-        }
-      }
-
-      s.roleView = target;
-      Modules.EmojiPicker.close();
-      document.querySelectorAll(".role-view").forEach((sec) => sec.classList.add("d-none"));
-      document.getElementById(`view-${target}`)?.classList.remove("d-none");
-
-      if (target === "verification") {
-        const tabBtn = s.isAuthenticated
-          ? document.getElementById("tab-verif-status-btn")
-          : document.getElementById("tab-auth-login-btn");
-        if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
-      }
-
-      // Clear protected Admin tables from DOM whenever user is not Admin
-      if (s.data.currentUser.role !== "admin") {
-        ["admin-verifications-tbody", "admin-reports-tbody", "admin-announcements-list", "admin-users-tbody"].forEach(
-          (id) => {
-            const el = document.getElementById(id);
-            if (el) el.innerHTML = "";
-          }
-        );
-      }
-
-      Modules.AuthVerification.syncAuthUI();
-      renderAll();
+    switchRoleView(viewName) {
+      const routeMap = {
+        student: ROUTES.STUDENT,
+        verification: ROUTES.VERIFICATION,
+        admin: ROUTES.ADMIN,
+        login: ROUTES.LOGIN,
+        register: ROUTES.REGISTER
+      };
+      const dest = routeMap[viewName] || ROUTES.STUDENT;
+      window.location.href = dest;
     },
 
     switchStudentTab(tabName) {
       const s = Store.state;
-      if (!canAccessRoleView("student")) {
-        router.switchRoleView("verification");
+      if (getCurrentPageName() !== "student") {
+        window.location.href = `${ROUTES.STUDENT}?tab=${encodeURIComponent(tabName)}`;
         return;
       }
-      if (s.roleView !== "student") {
-        router.switchRoleView("student", { silent: true });
+      if (!canAccessRoleView("student")) {
+        window.location.replace(ROUTES.VERIFICATION);
+        return;
       }
+      s.roleView = "student";
       s.studentTab = tabName;
-      Modules.EmojiPicker.close();
+      Modules.EmojiPicker?.close();
 
       document.querySelectorAll(".student-subview").forEach((el) => el.classList.add("d-none"));
       document.getElementById(`student-subview-${tabName}`)?.classList.remove("d-none");
@@ -194,34 +176,41 @@
 
   function bindEvents() {
     const s = Store.state;
-    Modules.EmojiPicker.bindEvents();
+    Modules.EmojiPicker?.bindEvents();
 
-    document.querySelectorAll("[data-role-jump]").forEach((btn) => {
-      btn.addEventListener("click", () => router.switchRoleView(btn.dataset.roleJump));
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#lang-toggle-btn")) {
+        applyLanguage(s.lang === "ar" ? "en" : "ar");
+        return;
+      }
+      if (e.target.closest("#theme-toggle-btn")) {
+        applyTheme(s.theme === "light" ? "dark" : "light");
+        if (getCurrentPageName() === "student" && s.studentTab === "settings") {
+          Modules.Settings?.renderSettingsView();
+        }
+        return;
+      }
+      if (e.target.closest("#logout-btn") || e.target.closest("#banner-logout-btn")) {
+        Modules.AuthVerification?.performLogout();
+        return;
+      }
+      const navTabLink = e.target.closest("[data-nav-student-tab]");
+      if (navTabLink && getCurrentPageName() === "student") {
+        e.preventDefault();
+        router.switchStudentTab(navTabLink.dataset.navStudentTab);
+        return;
+      }
+      if (e.target.closest("#open-full-chat-btn") && getCurrentPageName() === "student") {
+        e.preventDefault();
+        router.switchStudentTab("chat");
+      }
     });
 
     document.getElementById("brand-home-link")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (!canAccessRoleView("student")) {
-        router.switchRoleView("verification");
-        return;
-      }
-      s.activeGroupId = null;
-      router.switchStudentTab("feed");
-    });
-
-    document.getElementById("open-full-chat-btn")?.addEventListener("click", () => {
-      router.switchStudentTab("chat");
-    });
-
-    document.getElementById("lang-toggle-btn")?.addEventListener("click", () => {
-      applyLanguage(s.lang === "ar" ? "en" : "ar");
-    });
-
-    document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
-      applyTheme(s.theme === "light" ? "dark" : "light");
-      if (s.roleView === "student" && s.studentTab === "settings") {
-        Modules.Settings.renderSettingsView();
+      if (getCurrentPageName() === "student" && canAccessRoleView("student")) {
+        e.preventDefault();
+        s.activeGroupId = null;
+        router.switchStudentTab("feed");
       }
     });
 
@@ -373,6 +362,9 @@
                 ? { type: compAtt.type, url: compAtt.url }
                 : null,
             likesCount: 0,
+            reactionCounts: {},
+            sharesCount: 0,
+            savesCount: 0,
             likedByMe: false,
             myReaction: null,
             savedByMe: false,
@@ -397,7 +389,8 @@
 
     document.getElementById("mark-all-read-btn")?.addEventListener("click", () => {
       s.data.notifications.forEach((n) => (n.unread = false));
-      Modules.Navbar.renderNotifications();
+      Store.saveState?.();
+      Modules.Navbar?.renderNotifications();
     });
 
     document.getElementById("notifications-list")?.addEventListener("click", (e) => {
@@ -406,7 +399,8 @@
       const n = s.data.notifications.find((x) => x.id === Number(item.dataset.notifId));
       if (n) {
         n.unread = false;
-        Modules.Navbar.renderNotifications();
+        Store.saveState?.();
+        Modules.Navbar?.renderNotifications();
       }
     });
 
@@ -459,23 +453,15 @@
     document.querySelectorAll("[data-quick-login]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mode = btn.dataset.quickLogin;
-        const email =
-          mode === "admin"
-            ? "admin@cu.edu.eg"
-            : mode === "pending"
-            ? "ziad.tarek@cis.asu.edu.eg"
-            : "ahmed.alaa@eng.cu.edu.eg";
-        Modules.AuthVerification.performLogin(email, "123456", router);
+        const emailMap = {
+          admin: "admin@cu.edu.eg",
+          pending: "ziad.tarek@cis.asu.edu.eg",
+          rejected: "layla.hassan@eng.cu.edu.eg",
+          mariam: "mariam.tarek@cis.asu.edu.eg",
+          student: "ahmed.alaa@eng.cu.edu.eg"
+        };
+        Modules.AuthVerification.performLogin(emailMap[mode] || emailMap.student, "123456");
       });
-    });
-
-    document.getElementById("logout-btn")?.addEventListener("click", () => {
-      Modules.AuthVerification.performLogout(router);
-    });
-
-    document.getElementById("nav-login-btn")?.addEventListener("click", () => {
-      router.switchRoleView("verification");
-      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-auth-login-btn")).show();
     });
 
     // Registration ID Preview & Submit
@@ -546,15 +532,17 @@
       try {
         s.isAuthenticated = true;
         await Services.Auth.register({ full_name: name, email, password, faculty, idCardFile: idFile, previewImg });
+        Store.saveState?.();
 
         e.target.reset();
-        document.getElementById("reg-id-preview-img").classList.add("d-none");
-        document.getElementById("reg-id-preview-placeholder").classList.remove("d-none");
+        const regImg = document.getElementById("reg-id-preview-img");
+        const regPh = document.getElementById("reg-id-preview-placeholder");
+        if (regImg) regImg.classList.add("d-none");
+        if (regPh) regPh.classList.remove("d-none");
 
         Modules.AuthVerification.syncAuthUI();
-        router.switchRoleView("verification", { silent: true });
-        bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-verif-status-btn")).show();
         showToast(t("toastRegSubmitted"), "success");
+        window.location.href = ROUTES.VERIFICATION;
       } finally {
         setButtonLoading(submitBtn, false);
       }
@@ -982,13 +970,16 @@
       const shareToFriendBtn = e.target.closest("[data-share-to-friend]");
       if (shareToFriendBtn) {
         const [pidStr, fidStr] = shareToFriendBtn.dataset.shareToFriend.split(":");
-        const post = s.data.posts.find((p) => p.post_id === Number(pidStr));
+        const pid = Number(pidStr);
+        const post = s.data.posts.find((p) => p.post_id === pid);
         const fid = Number(fidStr);
         if (post) {
+          await Services.Feed.recordShare(pid);
           Modules.Messenger.sendChatMessage(fid, "", null, {
             extraProps: { sharedPost: { author: post.author, content: post.content } }
           });
           bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+          renderAll();
           showToast(t("toastPostSharedChat"), "success");
           Modules.Messenger.openFloatingChat(fid, router.switchStudentTab);
         }
@@ -997,8 +988,10 @@
 
       const repostBtn = e.target.closest("[data-repost-feed]");
       if (repostBtn) {
-        const orig = s.data.posts.find((p) => p.post_id === Number(repostBtn.dataset.repostFeed));
+        const origPid = Number(repostBtn.dataset.repostFeed);
+        const orig = s.data.posts.find((p) => p.post_id === origPid);
         if (orig) {
+          await Services.Feed.recordShare(origPid);
           const u = s.data.currentUser;
           await Services.Feed.createPost({
             post_id: Date.now(),
@@ -1016,6 +1009,9 @@
             repostedFrom: { author: orig.author, content: orig.content },
             attachment: null,
             likesCount: 0,
+            reactionCounts: {},
+            sharesCount: 0,
+            savesCount: 0,
             likedByMe: false,
             myReaction: null,
             savedByMe: false,
@@ -1030,9 +1026,12 @@
 
       const copyLinkBtn = e.target.closest("[data-copy-post-link]");
       if (copyLinkBtn) {
-        const url = `${location.origin}${location.pathname}#post-${copyLinkBtn.dataset.copyPostLink}`;
+        const pid = Number(copyLinkBtn.dataset.copyPostLink);
+        const url = `${location.origin}${location.pathname}#post-${pid}`;
         navigator.clipboard?.writeText(url).catch(() => {});
+        await Services.Feed.recordShare(pid);
         bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+        renderAll();
         showToast(t("toastLinkCopied"), "info");
         return;
       }
@@ -1110,7 +1109,12 @@
 
       const chatBtn = e.target.closest("[data-open-chat]");
       if (chatBtn) {
-        Modules.Messenger.openFloatingChat(Number(chatBtn.dataset.openChat), router.switchStudentTab);
+        const pid = Number(chatBtn.dataset.openChat);
+        if (Modules.Messenger && getCurrentPageName() === "student") {
+          Modules.Messenger.openFloatingChat(pid, router.switchStudentTab);
+        } else {
+          window.location.href = `${ROUTES.STUDENT}?tab=chat&peer=${encodeURIComponent(pid)}`;
+        }
         return;
       }
 
@@ -1491,6 +1495,9 @@
             content: { ar: text, en: text },
             attachment: null,
             likesCount: 0,
+            reactionCounts: {},
+            sharesCount: 0,
+            savesCount: 0,
             likedByMe: false,
             myReaction: null,
             savedByMe: false,
@@ -1701,12 +1708,16 @@
           notifyOfficial: Boolean(document.getElementById("pref-notify-official")?.checked),
           privacyProfileScope: document.getElementById("pref-profile-scope")?.value || "campus",
           privacyShowOnline: Boolean(document.getElementById("pref-show-online")?.checked),
-          privacyAllowMessages: Boolean(document.getElementById("pref-allow-messages")?.checked)
+          privacyAllowMessages: Boolean(document.getElementById("pref-allow-messages")?.checked),
+          privacyShowPostStats: Boolean(document.getElementById("pref-show-post-stats")?.checked)
         };
         s.data.currentUser.preferences = prefs;
+        s.data.authorStatsPrivacy = s.data.authorStatsPrivacy || {};
+        s.data.authorStatsPrivacy[s.data.currentUser.user_id] = prefs.privacyShowPostStats;
         try {
           localStorage.setItem(STORAGE_KEYS.USER_PREFS, JSON.stringify(prefs));
         } catch (_) {}
+        Store.saveState?.();
         showToast(t("toastPrefsSaved"), "success");
       }
     });
@@ -1999,30 +2010,64 @@
       const nowMobile = window.innerWidth < 768;
       if (nowMobile !== lastWasMobile) {
         lastWasMobile = nowMobile;
-        if (s.roleView === "student" && s.studentTab === "chat") {
-          Modules.Messenger.renderSplitChatView();
+        if (getCurrentPageName() === "student" && s.studentTab === "chat") {
+          Modules.Messenger?.renderSplitChatView();
         }
-        Modules.Messenger.renderFloatingChatDock();
+        Modules.Messenger?.renderFloatingChatDock();
       }
     });
   }
 
   // Application Boot
   document.addEventListener("DOMContentLoaded", () => {
+    const page = getCurrentPageName();
+    const s = Store.state;
+    const u = s.data.currentUser;
+
+    // Enforce route & role guard cleanly on multi-page entry
+    const verdict = window.StudentHub.Guard?.evaluateRouteAccess(page, {
+      isAuthenticated: s.isAuthenticated,
+      role: u.role,
+      verification_status: u.verification_status
+    });
+    if (verdict && !verdict.allow && verdict.redirect) {
+      window.location.replace(verdict.redirect);
+      return;
+    }
+
+    document.documentElement.classList.remove("sh-guard-pending");
+    Modules.Layout?.renderSharedChrome();
     bindEvents();
-    applyTheme(Store.state.theme);
-    applyLanguage(Store.state.lang);
+    applyTheme(s.theme);
+    applyLanguage(s.lang);
     Modules.AuthVerification.syncAuthUI();
-    router.switchRoleView("student", { silent: true });
-    if (Store.state.roleView === "student") {
-      router.switchStudentTab("feed");
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("denied") === "admin") {
+      showToast(t("errAccessDenied"), "danger");
+    } else if (params.get("gate") === "blocked") {
+      showToast(t("errVerifGateBlocked"), "warning");
+    }
+
+    if (page === "student") {
+      const requestedTab = params.get("tab") || "feed";
+      const validTabs = ["feed", "groups", "profile", "chat", "settings"];
+      const peerParam = Number(params.get("peer"));
+      if (peerParam && s.data.friends.some((f) => f.user_id === peerParam)) {
+        s.activeChatPeerId = peerParam;
+      }
+      router.switchStudentTab(validTabs.includes(requestedTab) ? requestedTab : "feed");
+    } else {
+      renderAll();
     }
 
     // Optional live WebSocket subscription when connected to live backend
-    Services.Chat.connectRealtime((evt) => {
-      if (evt?.type === "message.created" && evt.peerId) {
-        Modules.Messenger.updateChatPanesForPeer(evt.peerId);
-      }
-    });
+    if (Services.Chat && canAccessRoleView("student")) {
+      Services.Chat.connectRealtime((evt) => {
+        if (evt?.type === "message.created" && evt.peerId) {
+          Modules.Messenger?.updateChatPanesForPeer(evt.peerId);
+        }
+      });
+    }
   });
 })();

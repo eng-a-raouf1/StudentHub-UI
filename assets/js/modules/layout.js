@@ -1,0 +1,272 @@
+/* =========================================================
+   StudentHub Shared Multi-Page Layout Module
+   Mounts the unified Navbar & Toast container across all pages
+   without duplicating HTML markup across separate files.
+   ========================================================= */
+
+window.StudentHub = window.StudentHub || {};
+window.StudentHub.Modules = window.StudentHub.Modules || {};
+
+window.StudentHub.Modules.Layout = (() => {
+  "use strict";
+
+  const { ROUTES } = window.StudentHub.Config;
+  const { t, escapeHtml } = window.StudentHub.UI;
+  const store = () => window.StudentHub.Store.state;
+
+  function renderSharedChrome() {
+    const mount = document.getElementById("sh-shared-navbar");
+    if (mount) {
+      const s = store();
+      const page = s.pageName || document.documentElement.getAttribute("data-sh-page") || "student";
+      const u = s.data.currentUser;
+      const isAuth = s.isAuthenticated;
+      const isAdmin = isAuth && u.role === "admin";
+      const isApproved = isAuth && (isAdmin || u.verification_status === "approved");
+      const homeHref = isAdmin ? ROUTES.ADMIN : isApproved ? ROUTES.STUDENT : isAuth ? ROUTES.VERIFICATION : ROUTES.LOGIN;
+
+      mount.innerHTML = `
+      <nav id="main-navbar" class="navbar navbar-expand-lg sticky-top border-bottom sh-navbar">
+        <div class="container-xxl">
+          <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="${escapeHtml(homeHref)}" id="brand-home-link">
+            <span class="sh-logo-mark d-inline-flex align-items-center justify-content-center rounded-3">
+              <i class="bi bi-mortarboard-fill"></i>
+            </span>
+            <span class="d-flex flex-column lh-1">
+              <span class="fs-5 tracking-tight">Student<span class="text-primary">Hub</span></span>
+              <small class="text-body-secondary fw-normal sh-brand-sub" data-i18n="brandSubtitle">
+                ${escapeHtml(t("brandSubtitle"))}
+              </small>
+            </span>
+          </a>
+
+          <button
+            class="navbar-toggler border-0"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarContent"
+            aria-controls="navbarContent"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span class="navbar-toggler-icon"></span>
+          </button>
+
+          <div class="collapse navbar-collapse gap-3" id="navbarContent">
+            ${
+              page === "student"
+                ? `<form class="flex-grow-1 mx-lg-4 my-2 my-lg-0 sh-search-form sh-verified-only" role="search" onsubmit="return false;">
+                    <div class="input-group">
+                      <span class="input-group-text bg-body-tertiary border-end-0">
+                        <i class="bi bi-search text-body-secondary"></i>
+                      </span>
+                      <input
+                        id="global-search-input"
+                        type="search"
+                        class="form-control bg-body-tertiary border-start-0"
+                        data-i18n-placeholder="searchPlaceholder"
+                        placeholder="${escapeHtml(t("searchPlaceholder"))}"
+                        aria-label="Search"
+                      />
+                      <button
+                        type="button"
+                        id="clear-search-btn"
+                        class="btn btn-outline-secondary d-none"
+                        title="Clear"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  </form>`
+                : `<div class="flex-grow-1"></div>`
+            }
+
+            <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+              ${
+                isApproved && page !== "student"
+                  ? `<a href="${ROUTES.STUDENT}" class="btn btn-outline-primary btn-sm fw-semibold">
+                       <i class="bi bi-house-door-fill me-1"></i><span data-i18n="tabFeed">${escapeHtml(t("tabFeed"))}</span>
+                     </a>`
+                  : ""
+              }
+              ${
+                isAdmin && page !== "admin"
+                  ? `<a href="${ROUTES.ADMIN}" class="btn btn-outline-warning btn-sm fw-semibold">
+                       <i class="bi bi-shield-lock-fill me-1"></i><span data-i18n="adminPanelNav">${escapeHtml(t("adminPanelNav"))}</span>
+                     </a>`
+                  : ""
+              }
+
+              <!-- Notifications Dropdown -->
+              <div id="nav-notif-wrap" class="dropdown sh-auth-only sh-verified-only">
+                <button
+                  class="btn sh-icon-btn position-relative"
+                  type="button"
+                  id="notificationsDropdownBtn"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  data-i18n-title="notificationsTitle"
+                  title="${escapeHtml(t("notificationsTitle"))}"
+                >
+                  <i class="bi bi-bell-fill"></i>
+                  <span
+                    id="notif-badge"
+                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger sh-badge-dot"
+                  >0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="notificationsDropdownBtn">
+                  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                    <h6 class="mb-0 fw-bold" data-i18n="notificationsTitle">${escapeHtml(t("notificationsTitle"))}</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="mark-all-read-btn" data-i18n="markAllRead">
+                      ${escapeHtml(t("markAllRead"))}
+                    </button>
+                  </div>
+                  <div id="notifications-list" class="sh-dropdown-scroll"></div>
+                </div>
+              </div>
+
+              <!-- Messages Dropdown -->
+              <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only">
+                <button
+                  class="btn sh-icon-btn position-relative"
+                  type="button"
+                  id="messagesDropdownBtn"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  data-i18n-title="messagesTitle"
+                  title="${escapeHtml(t("messagesTitle"))}"
+                >
+                  <i class="bi bi-chat-dots-fill"></i>
+                  <span
+                    id="msg-badge"
+                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary sh-badge-dot"
+                  >0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end sh-dropdown-menu p-0 shadow-lg" aria-labelledby="messagesDropdownBtn">
+                  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                    <h6 class="mb-0 fw-bold" data-i18n="messagesTitle">${escapeHtml(t("messagesTitle"))}</h6>
+                    <a class="btn btn-link btn-sm p-0 text-decoration-none" href="${ROUTES.STUDENT}?tab=chat" id="open-full-chat-btn" data-i18n="openFullChat">
+                      ${escapeHtml(t("openFullChat"))}
+                    </a>
+                  </div>
+                  <div id="messages-dropdown-list" class="sh-dropdown-scroll"></div>
+                </div>
+              </div>
+
+              <div class="vr d-none d-lg-block mx-1 opacity-25"></div>
+
+              <!-- Language Switcher -->
+              <button
+                type="button"
+                id="lang-toggle-btn"
+                class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 fw-semibold px-2 px-md-3"
+              >
+                <i class="bi bi-translate"></i>
+                <span id="lang-toggle-label">${s.lang === "ar" ? "English" : "العربية"}</span>
+              </button>
+
+              <!-- Theme Switcher -->
+              <button
+                type="button"
+                id="theme-toggle-btn"
+                class="btn sh-icon-btn"
+                aria-label="Toggle theme"
+                data-i18n-title="toggleTheme"
+                title="${escapeHtml(t("toggleTheme"))}"
+              >
+                <i class="bi ${s.theme === "dark" ? "bi-sun-fill text-warning" : "bi-moon-stars-fill"}" id="theme-toggle-icon"></i>
+              </button>
+
+              ${
+                !isAuth
+                  ? `<a href="${ROUTES.LOGIN}" class="btn ${
+                      page === "login" ? "btn-primary" : "btn-outline-primary"
+                    } btn-sm fw-semibold px-3">
+                       <i class="bi bi-box-arrow-in-right me-1"></i>
+                       <span data-i18n="loginBtn">${escapeHtml(t("loginBtn"))}</span>
+                     </a>
+                     <a href="${ROUTES.REGISTER}" class="btn ${
+                      page === "register" ? "btn-primary" : "btn-outline-secondary"
+                    } btn-sm fw-semibold px-3">
+                       <i class="bi bi-person-plus-fill me-1"></i>
+                       <span data-i18n="navCreateAccountLink">${escapeHtml(t("navCreateAccountLink"))}</span>
+                     </a>`
+                  : ""
+              }
+
+              <!-- User Profile Dropdown -->
+              <div id="nav-profile-wrap" class="dropdown sh-auth-only">
+                <button
+                  class="btn sh-profile-pill d-flex align-items-center gap-2 dropdown-toggle"
+                  type="button"
+                  id="profileDropdownBtn"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                >
+                  <span class="sh-avatar sh-avatar-sm bg-primary text-white fw-bold" id="nav-user-avatar"></span>
+                  <span class="d-none d-xl-inline fw-semibold small" id="nav-user-name"></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg" aria-labelledby="profileDropdownBtn">
+                  <li class="px-3 py-2 border-bottom">
+                    <div class="fw-bold small" id="dropdown-user-name"></div>
+                    <div class="text-body-secondary x-small" id="dropdown-user-meta"></div>
+                  </li>
+                  <li class="sh-verified-only">
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="${ROUTES.STUDENT}?tab=profile" data-nav-student-tab="profile">
+                      <i class="bi bi-person-circle text-primary"></i>
+                      <span data-i18n="viewMyProfile">${escapeHtml(t("viewMyProfile"))}</span>
+                    </a>
+                  </li>
+                  ${
+                    page === "student"
+                      ? `<li class="sh-verified-only">
+                          <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="open-profile-modal-btn">
+                            <i class="bi bi-person-gear text-primary"></i>
+                            <span data-i18n="editProfile">${escapeHtml(t("editProfile"))}</span>
+                          </button>
+                        </li>`
+                      : ""
+                  }
+                  <li class="sh-verified-only">
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="${ROUTES.STUDENT}?tab=settings" data-nav-student-tab="settings">
+                      <i class="bi bi-gear-fill text-primary"></i>
+                      <span data-i18n="tabSettings">${escapeHtml(t("tabSettings"))}</span>
+                    </a>
+                  </li>
+                  <li class="sh-admin-only">
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2 fw-semibold" href="${ROUTES.ADMIN}">
+                      <i class="bi bi-shield-lock-fill text-sh-gold"></i>
+                      <span data-i18n="adminPanelNav">${escapeHtml(t("adminPanelNav"))}</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="${ROUTES.VERIFICATION}">
+                      <i class="bi bi-patch-check text-success"></i>
+                      <span data-i18n="idCardStatusNav">${escapeHtml(t("idCardStatusNav"))}</span>
+                    </a>
+                  </li>
+                  <li><hr class="dropdown-divider my-1" /></li>
+                  <li>
+                    <button class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger fw-semibold" type="button" id="logout-btn">
+                      <i class="bi bi-box-arrow-right"></i>
+                      <span data-i18n="logoutBtn">${escapeHtml(t("logoutBtn"))}</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>`;
+    }
+
+    if (!document.getElementById("toast-container")) {
+      const tc = document.createElement("div");
+      tc.id = "toast-container";
+      tc.className = "toast-container position-fixed bottom-0 end-0 p-3";
+      document.body.appendChild(tc);
+    }
+  }
+
+  return { renderSharedChrome };
+})();

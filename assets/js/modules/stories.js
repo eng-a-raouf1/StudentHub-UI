@@ -1,8 +1,11 @@
 /* =========================================================
    Campus Stories Strip & Viewer Module
-   Supports Auto-Timed Progress, Hold/Input Pause, Tap Halves,
-   Centered Prev/Next Arrows, Reactions, Comments, Reply in Chat,
-   Repost Permission, Video Captions, & Light/Dark Contrast
+   - Full-Screen Mobile (100vw / 100dvh) + Desktop Modal
+   - Auto-Timed Progress, Hold/Input Pause, Tap Halves
+   - Desktop-Only Centered Prev/Next Arrows (hidden on mobile/touch)
+   - Owner-Only Views & Reactions Insights (zero counts for viewers)
+   - Instagram-Style Comments Overlay directly on the Story
+   - Minimal Streamlined Controls, Conditional Repost, Video Caption
    ========================================================= */
 
 window.StudentHub = window.StudentHub || {};
@@ -13,6 +16,7 @@ window.StudentHub.Modules.Stories = (() => {
 
   const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   const STORY_DURATION_MS = 5500;
   let timerInterval = null;
@@ -62,14 +66,17 @@ window.StudentHub.Modules.Stories = (() => {
 
   function toggleReplyBar() {
     isReplyOpen = !isReplyOpen;
-    const form = document.getElementById("story-chat-reply-form");
-    if (form) {
-      form.classList.toggle("d-none", !isReplyOpen);
+    const chatForm = document.getElementById("story-chat-reply-form");
+    const commentForm = document.getElementById("story-comment-form");
+    if (chatForm && commentForm) {
+      chatForm.classList.toggle("d-none", !isReplyOpen);
+      commentForm.classList.toggle("d-none", isReplyOpen);
       if (isReplyOpen) {
         setInputPaused(true);
         document.getElementById("story-chat-reply-input")?.focus();
       } else {
         setInputPaused(false);
+        document.getElementById("story-comment-input")?.focus();
       }
     }
   }
@@ -256,6 +263,23 @@ window.StudentHub.Modules.Stories = (() => {
     const tapZonesHtml = `<div class="sh-story-tap-zone sh-story-tap-prev ${tapVideoCls}" data-story-tap="-1"></div>
                           <div class="sh-story-tap-zone sh-story-tap-next ${tapVideoCls}" data-story-tap="1"></div>`;
 
+    // Instagram-style comments overlay rendered directly ON the story canvas
+    const comments = s.comments || [];
+    const igCommentsOverlay = comments.length
+      ? `<div class="sh-story-ig-comments-overlay">
+           ${comments
+             .map(
+               (c) => `
+             <div class="sh-story-ig-comment-pill">
+               <span class="fw-bold">${escapeHtml(loc(c.author))}</span>
+               <span class="mx-1 opacity-75">•</span>
+               <span>${escapeHtml(loc(c.text))}</span>
+             </div>`
+             )
+             .join("")}
+         </div>`
+      : "";
+
     const repostedTagHtml = s.repostedFrom
       ? `<div class="x-small text-primary fw-semibold mt-1">
            <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostedFrom"))} ${escapeHtml(
@@ -280,58 +304,75 @@ window.StudentHub.Modules.Stories = (() => {
       </button>`;
 
     const reactionsMap = s.reactions || {};
-    const reactionButtonsHtml = ["👍", "❤️", "🔥", "💡", "👏"]
-      .map((em) => {
-        const count = reactionsMap[em] || 0;
-        const active = s.myReaction === em;
-        return `
-          <button
-            type="button"
-            class="btn btn-sm ${
-              active ? "btn-primary" : "btn-outline-secondary"
-            } rounded-pill px-2 py-0 d-inline-flex align-items-center gap-1"
-            data-story-react="${em}"
-          >
-            <span>${em}</span>
-            ${count > 0 ? `<span class="x-small fw-bold">${count}</span>` : ""}
-          </button>`;
-      })
-      .join("");
 
-    const canRepost = !isMe && s.allowRepost !== false;
-    const repostControlHtml = isMe
-      ? ""
-      : canRepost
-      ? `<button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold" data-repost-story="${idx}">
-           <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostBtn"))}
-         </button>`
-      : `<button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 opacity-75" disabled title="${escapeHtml(
-          t("storyRepostDisabledLabel")
-        )}">
-           <i class="bi bi-lock-fill me-1"></i>${escapeHtml(t("storyRepostDisabledLabel"))}
-         </button>`;
+    // Owner-Only Views & Reactions Insights (Facebook style). Viewers see ZERO counts!
+    const totalReactionCount = Object.values(reactionsMap).reduce((sum, n) => sum + Number(n || 0), 0);
+    const reactionBreakdownHtml = Object.entries(reactionsMap)
+      .filter(([, count]) => count > 0)
+      .map(([em, count]) => `<span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-body fw-semibold">${em} ${count}</span>`)
+      .join(" ");
+
+    const ownerInsightsHtml = isMe
+      ? `<div class="sh-story-owner-insights mb-2" title="${escapeHtml(t("storyOwnerInsightsTitle"))}">
+           <div class="d-flex align-items-center gap-2 fw-semibold">
+             <span><i class="bi bi-eye-fill text-primary me-1"></i>${Number(s.viewsCount || 0)} ${escapeHtml(
+          t("storyViewsLabel")
+        )}</span>
+             <span class="opacity-50">•</span>
+             <span><i class="bi bi-hand-thumbs-up-fill text-primary me-1"></i>${totalReactionCount} ${escapeHtml(
+          t("storyReactionsLabel")
+        )}</span>
+           </div>
+           <div class="d-flex flex-wrap gap-1">${reactionBreakdownHtml}</div>
+         </div>`
+      : "";
+
+    // For viewers: quick reaction buttons with NO likes/reaction counts shown
+    const quickReactionsHtml = !isMe
+      ? `<div class="d-flex align-items-center gap-1 flex-wrap">
+           ${["👍", "❤️", "🔥", "💡", "👏"]
+             .map((em) => {
+               const active = s.myReaction === em;
+               return `
+                 <button
+                   type="button"
+                   class="btn btn-sm ${active ? "btn-primary" : "btn-outline-secondary"} rounded-pill px-2 py-0"
+                   data-story-react="${em}"
+                 >
+                   <span>${em}</span>
+                 </button>`;
+             })
+             .join("")}
+         </div>`
+      : "";
+
+    // Conditional Repost: completely hidden if disabled (allowRepost === false) or owner
+    const repostControlHtml =
+      !isMe && s.allowRepost !== false
+        ? `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold rounded-pill" data-repost-story="${idx}">
+             <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostBtn"))}
+           </button>`
+        : "";
 
     const replyChatBtnHtml = !isMe
-      ? `<button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold" data-toggle-story-chat-reply="1">
+      ? `<button type="button" class="btn btn-sm ${
+          isReplyOpen ? "btn-primary" : "btn-outline-primary"
+        } py-0 px-2 fw-semibold rounded-pill" data-toggle-story-chat-reply="1">
            <i class="bi bi-chat-dots-fill me-1"></i>${escapeHtml(t("storyReplyChatBtn"))}
          </button>`
       : "";
 
-    const comments = s.comments || [];
-    const commentsHtml = comments.length
-      ? `<div class="sh-story-comments-scroll d-flex flex-column gap-1 mb-2 px-1">
-           ${comments
-             .map(
-               (c) => `
-             <div class="p-2 rounded-3 bg-body-tertiary border x-small">
-               <span class="fw-bold">${escapeHtml(loc(c.author))}</span>
-               <span class="mx-1 opacity-75">•</span>
-               <span>${escapeHtml(loc(c.text))}</span>
-             </div>`
-             )
-             .join("")}
+    const topFooterActionsRow = !isMe
+      ? `<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+           ${quickReactionsHtml}
+           <div class="d-flex align-items-center gap-1">
+             ${repostControlHtml}
+             ${replyChatBtnHtml}
+           </div>
          </div>`
-      : "";
+      : ownerInsightsHtml;
+
+    const hasVideoCapClass = videoCaptionBar ? "has-video-caption" : "";
 
     document.getElementById("story-viewer-body").innerHTML = `
       <div class="sh-story-viewer-header border-bottom">
@@ -357,40 +398,35 @@ window.StudentHub.Modules.Stories = (() => {
         </div>
       </div>
 
-      <div class="sh-story-stage-wrap" id="story-stage-hold-zone">
+      <div class="sh-story-stage-wrap ${hasVideoCapClass}" id="story-stage-hold-zone">
         ${tapZonesHtml}
         ${navArrowsHtml}
         ${mediaHtml}
+        ${igCommentsOverlay}
         ${videoCaptionBar}
       </div>
 
-      <div class="sh-story-viewer-footer p-3 border-top">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-          <div class="d-flex flex-wrap gap-1">${reactionButtonsHtml}</div>
-          <div class="d-flex flex-wrap gap-1">
-            ${repostControlHtml}
-            ${replyChatBtnHtml}
-          </div>
-        </div>
+      <div class="sh-story-viewer-footer p-2 px-3 border-top">
+        ${topFooterActionsRow}
 
-        <form id="story-chat-reply-form" class="mb-2 ${isReplyOpen ? "" : "d-none"}" data-story-reply-idx="${idx}">
+        <form id="story-chat-reply-form" class="${isReplyOpen ? "" : "d-none"}" data-story-reply-idx="${idx}">
           <div id="story-chat-reply-wrap" class="input-group input-group-sm">
             <input
               type="text"
               id="story-chat-reply-input"
-              class="form-control"
+              class="form-control rounded-start-pill px-3"
               placeholder="${escapeHtml(t("storyReplyChatPlaceholder"))}"
               required
             />
-            <button type="submit" class="btn btn-primary fw-semibold">
+            <button type="submit" class="btn btn-primary rounded-end-pill px-3 fw-semibold" title="${escapeHtml(
+              t("storyReplyChatBtn")
+            )}">
               <i class="bi bi-send-fill"></i>
             </button>
           </div>
         </form>
 
-        ${commentsHtml}
-
-        <form id="story-comment-form" class="d-flex gap-2" data-story-comment-idx="${idx}">
+        <form id="story-comment-form" class="d-flex gap-2 ${isReplyOpen ? "d-none" : ""}" data-story-comment-idx="${idx}">
           <input
             type="text"
             id="story-comment-input"
@@ -398,8 +434,10 @@ window.StudentHub.Modules.Stories = (() => {
             placeholder="${escapeHtml(t("storyAddCommentPlaceholder"))}"
             required
           />
-          <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold flex-shrink-0">
-            ${escapeHtml(t("sendCommentBtn"))}
+          <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold flex-shrink-0" title="${escapeHtml(
+            t("sendCommentBtn")
+          )}">
+            <i class="bi bi-send-fill"></i>
           </button>
         </form>
       </div>`;
@@ -407,7 +445,7 @@ window.StudentHub.Modules.Stories = (() => {
     const stage = document.getElementById("story-stage-hold-zone");
     if (stage) {
       const startHold = (ev) => {
-        if (ev.target.closest("button, video")) return;
+        if (ev.target.closest("button, video, input, form, .sh-story-ig-comments-overlay")) return;
         holdStartedAt = Date.now();
         isHoldPaused = true;
         updatePauseButtonUI();
@@ -452,7 +490,14 @@ window.StudentHub.Modules.Stories = (() => {
     isReplyOpen = false;
 
     const s = stories[idx];
-    s.viewed = true;
+    const u = sState.data.currentUser;
+    if (!s.viewed) {
+      s.viewed = true;
+      if (s.user_id !== u.user_id) {
+        s.viewsCount = (s.viewsCount || 0) + 1;
+      }
+      persist();
+    }
     renderStoriesStrip();
     elapsedMs = 0;
     totalDurationMs = s.mediaType === "video" ? 14000 : STORY_DURATION_MS;
@@ -468,6 +513,9 @@ window.StudentHub.Modules.Stories = (() => {
         isInputPaused = false;
       });
       modalEl.addEventListener("focusin", (e) => {
+        if (e.target.matches("input, textarea")) setInputPaused(true);
+      });
+      modalEl.addEventListener("input", (e) => {
         if (e.target.matches("input, textarea")) setInputPaused(true);
       });
       modalEl.addEventListener("focusout", (e) => {

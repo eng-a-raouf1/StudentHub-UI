@@ -6,10 +6,14 @@
    - DELETE /posts/:postId
    - POST   /posts/:postId/react
    - POST   /posts/:postId/save
+   - POST   /posts/:postId/share
    - POST   /posts/:postId/comments
    - POST   /posts/:postId/comments/:commentId/like
    - POST   /posts/:postId/report
    - POST   /stories (multipart FormData)
+   - POST   /stories/:storyId/react
+   - POST   /stories/:storyId/comments
+   - POST   /stories/:storyId/repost
    - DELETE /stories/:storyId
    ========================================================= */
 
@@ -22,6 +26,7 @@ window.StudentHub.Services.Feed = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   async function createPost(postObj, rawAttachment) {
     if (!cfg().USE_MOCK_API) {
@@ -33,13 +38,21 @@ window.StudentHub.Services.Feed = (() => {
       if (rawAttachment?.file) fd.append("attachment", rawAttachment.file);
       return http().upload("/posts", fd);
     }
-    store().data.posts.unshift(postObj);
-    return { ok: true, post: postObj };
+    const normalized = {
+      reactionCounts: {},
+      sharesCount: 0,
+      savesCount: 0,
+      ...postObj
+    };
+    store().data.posts.unshift(normalized);
+    persist();
+    return { ok: true, post: normalized };
   }
 
   async function deletePost(postId) {
     if (!cfg().USE_MOCK_API) return http().delete(`/posts/${postId}`);
     store().data.posts = store().data.posts.filter((p) => p.post_id !== postId);
+    persist();
     return { ok: true };
   }
 
@@ -47,23 +60,53 @@ window.StudentHub.Services.Feed = (() => {
     if (!cfg().USE_MOCK_API) return http().post(`/posts/${postId}/react`, { reaction: reactionKey });
     const post = store().data.posts.find((p) => p.post_id === postId);
     if (!post) return null;
+
+    if (!post.reactionCounts || typeof post.reactionCounts !== "object") {
+      post.reactionCounts = {};
+      if (post.likesCount > 0) {
+        post.reactionCounts[post.myReaction || "like"] = post.likesCount;
+      }
+    }
+
     const prev = post.myReaction || (post.likedByMe ? "like" : null);
+    if (prev && post.reactionCounts[prev]) {
+      post.reactionCounts[prev] = Math.max(0, post.reactionCounts[prev] - 1);
+      if (post.reactionCounts[prev] === 0) delete post.reactionCounts[prev];
+    }
+
     if (prev === reactionKey) {
       post.myReaction = null;
       post.likedByMe = false;
-      post.likesCount = Math.max(0, post.likesCount - 1);
     } else {
-      if (!prev) post.likesCount += 1;
       post.myReaction = reactionKey;
       post.likedByMe = true;
+      post.reactionCounts[reactionKey] = (post.reactionCounts[reactionKey] || 0) + 1;
     }
+
+    post.likesCount = Object.values(post.reactionCounts).reduce((sum, n) => sum + Number(n || 0), 0);
+    persist();
     return post;
   }
 
   async function toggleSave(postId) {
     if (!cfg().USE_MOCK_API) return http().post(`/posts/${postId}/save`);
     const post = store().data.posts.find((p) => p.post_id === postId);
-    if (post) post.savedByMe = !post.savedByMe;
+    if (post) {
+      if (typeof post.savesCount !== "number") post.savesCount = post.savedByMe ? 1 : 0;
+      post.savedByMe = !post.savedByMe;
+      post.savesCount = Math.max(0, post.savesCount + (post.savedByMe ? 1 : -1));
+      persist();
+    }
+    return post;
+  }
+
+  async function recordShare(postId) {
+    if (!cfg().USE_MOCK_API) return http().post(`/posts/${postId}/share`);
+    const post = store().data.posts.find((p) => p.post_id === postId);
+    if (post) {
+      post.sharesCount = (post.sharesCount || 0) + 1;
+      persist();
+    }
     return post;
   }
 
@@ -72,7 +115,10 @@ window.StudentHub.Services.Feed = (() => {
       return http().post(`/posts/${postId}/comments`, { content: commentObj.content.ar });
     }
     const post = store().data.posts.find((p) => p.post_id === postId);
-    if (post) post.comments.push(commentObj);
+    if (post) {
+      post.comments.push(commentObj);
+      persist();
+    }
     return post;
   }
 
@@ -83,6 +129,7 @@ window.StudentHub.Services.Feed = (() => {
     if (cmt) {
       cmt.likedByMe = !cmt.likedByMe;
       cmt.likesCount = Math.max(0, (cmt.likesCount || 0) + (cmt.likedByMe ? 1 : -1));
+      persist();
     }
     return cmt;
   }
@@ -95,6 +142,7 @@ window.StudentHub.Services.Feed = (() => {
       });
     }
     store().data.reportsQueue.unshift(reportObj);
+    persist();
     return { ok: true };
   }
 
@@ -107,8 +155,10 @@ window.StudentHub.Services.Feed = (() => {
       if (mediaFile) fd.append("media", mediaFile);
       return http().upload("/stories", fd);
     }
-    store().data.stories.unshift(storyObj);
-    return { ok: true, story: storyObj };
+    const normalized = { viewsCount: 0, ...storyObj };
+    store().data.stories.unshift(normalized);
+    persist();
+    return { ok: true, story: normalized };
   }
 
   async function reactToStory(idx, emoji) {
@@ -129,6 +179,7 @@ window.StudentHub.Services.Feed = (() => {
       story.myReaction = emoji;
       story.reactions[emoji] = (story.reactions[emoji] || 0) + 1;
     }
+    persist();
     return story;
   }
 
@@ -140,6 +191,7 @@ window.StudentHub.Services.Feed = (() => {
     }
     story.comments = story.comments || [];
     story.comments.push(commentObj);
+    persist();
     return story;
   }
 
@@ -164,6 +216,7 @@ window.StudentHub.Services.Feed = (() => {
         user_id: orig.user_id,
         author: orig.author
       },
+      viewsCount: 0,
       reactions: {},
       myReaction: null,
       comments: [],
@@ -174,6 +227,7 @@ window.StudentHub.Services.Feed = (() => {
       await http().post(`/stories/${orig.story_id}/repost`);
     }
     store().data.stories.unshift(newStory);
+    persist();
     return newStory;
   }
 
@@ -183,6 +237,7 @@ window.StudentHub.Services.Feed = (() => {
       return http().delete(`/stories/${story.story_id}`);
     }
     store().data.stories.splice(idx, 1);
+    persist();
     return { ok: true };
   }
 
@@ -191,6 +246,7 @@ window.StudentHub.Services.Feed = (() => {
     deletePost,
     reactToPost,
     toggleSave,
+    recordShare,
     addComment,
     toggleCommentLike,
     reportPost,

@@ -21,6 +21,7 @@ window.StudentHub.Services.Admin = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   async function approveVerification(vid) {
     if (!cfg().USE_MOCK_API) await http().post(`/admin/verifications/${vid}/approve`);
@@ -46,6 +47,7 @@ window.StudentHub.Services.Admin = (() => {
       d.currentUser.verification_status = "approved";
       d.currentUser.rejection_reason = "";
     }
+    persist();
     return item;
   }
 
@@ -60,6 +62,7 @@ window.StudentHub.Services.Admin = (() => {
       d.currentUser.verification_status = "rejected";
       d.currentUser.rejection_reason = reason;
     }
+    persist();
     return item;
   }
 
@@ -70,6 +73,7 @@ window.StudentHub.Services.Admin = (() => {
     if (rep) {
       rep.status = "resolved";
       d.posts = d.posts.filter((p) => p.post_id !== rep.post_id);
+      persist();
     }
     return rep;
   }
@@ -95,6 +99,7 @@ window.StudentHub.Services.Admin = (() => {
         }
       }
       d.posts = d.posts.filter((p) => p.post_id !== rep.post_id);
+      persist();
     }
     return rep;
   }
@@ -102,7 +107,10 @@ window.StudentHub.Services.Admin = (() => {
   async function dismissReport(rid) {
     if (!cfg().USE_MOCK_API) await http().post(`/admin/reports/${rid}/dismiss`);
     const rep = store().data.reportsQueue.find((r) => r.report_id === rid);
-    if (rep) rep.status = "dismissed";
+    if (rep) {
+      rep.status = "dismissed";
+      persist();
+    }
     return rep;
   }
 
@@ -134,17 +142,22 @@ window.StudentHub.Services.Admin = (() => {
       content: { ar: `${title} — ${body}`, en: `${title} — ${body}` },
       attachment: null,
       likesCount: 0,
+      reactionCounts: {},
+      sharesCount: 0,
+      savesCount: 0,
       likedByMe: false,
       myReaction: null,
       savedByMe: false,
       comments: []
     });
+    persist();
     return { ok: true };
   }
 
   async function deleteAnnouncement(aid) {
     if (!cfg().USE_MOCK_API) await http().delete(`/admin/announcements/${aid}`);
     store().data.officialAnnouncements = store().data.officialAnnouncements.filter((a) => a.id !== aid);
+    persist();
     return { ok: true };
   }
 
@@ -154,6 +167,7 @@ window.StudentHub.Services.Admin = (() => {
     const next = usr.status === "active" ? "suspended" : "active";
     if (!cfg().USE_MOCK_API) await http().patch(`/admin/users/${uid}/status`, { status: next });
     usr.status = next;
+    persist();
     return usr;
   }
 

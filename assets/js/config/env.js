@@ -18,8 +18,17 @@ window.StudentHub.Config = {
     LANG: "sh_lang",
     THEME: "sh_theme",
     TOKEN: "sh_access_token",
+    SESSION: "sh_session",
+    MOCK_DB: "sh_mock_db_v2",
     RECENT_EMOJIS: "sh_recent_emojis",
     USER_PREFS: "sh_user_prefs"
+  },
+  ROUTES: {
+    LOGIN: "login.html",
+    REGISTER: "register.html",
+    VERIFICATION: "verification-status.html",
+    STUDENT: "index.html",
+    ADMIN: "admin.html"
   },
   CDN: {
     BOOTSTRAP_RTL: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css",
@@ -28,6 +37,7 @@ window.StudentHub.Config = {
   REACTION_MAP: {
     like: { emoji: "👍", labelKey: "reactLike", cls: "liked" },
     love: { emoji: "❤️", labelKey: "reactLove", cls: "reaction-love" },
+    haha: { emoji: "😂", labelKey: "reactHaha", cls: "reaction-haha" },
     insightful: { emoji: "💡", labelKey: "reactInsightful", cls: "reaction-insightful" },
     clap: { emoji: "👏", labelKey: "reactClap", cls: "liked" },
     fire: { emoji: "🔥", labelKey: "reactFire", cls: "reaction-fire" }

@@ -23,6 +23,40 @@ window.StudentHub.Modules.Feed = (() => {
     return map[type] || map.academic;
   }
 
+  function canViewPostStats(post) {
+    const s = store();
+    const u = s.data.currentUser;
+    if (post.user_id === u.user_id) return true;
+    const map = s.data.authorStatsPrivacy || {};
+    if (Object.prototype.hasOwnProperty.call(map, post.user_id)) {
+      return map[post.user_id] !== false;
+    }
+    return true;
+  }
+
+  function renderPostReactionStackHtml(post) {
+    const counts = post.reactionCounts && typeof post.reactionCounts === "object" ? post.reactionCounts : {};
+    const activeEntries = Object.entries(counts)
+      .filter(([k, count]) => Number(count) > 0 && Boolean(REACTION_MAP[k]))
+      .sort((a, b) => Number(b[1]) - Number(a[1]));
+
+    let emojis = activeEntries.map(([k]) => REACTION_MAP[k].emoji);
+
+    if (!emojis.length && (post.myReaction || post.likedByMe)) {
+      const k = post.myReaction || "like";
+      if (REACTION_MAP[k]?.emoji) emojis = [REACTION_MAP[k].emoji];
+    }
+
+    if (!emojis.length) {
+      return `<span class="sh-reaction-emoji-stack"><span class="sh-reaction-emoji-chip"><i class="bi bi-hand-thumbs-up x-small"></i></span></span>`;
+    }
+
+    const uniqueEmojis = [...new Set(emojis)].slice(0, 5);
+    return `<span class="sh-reaction-emoji-stack">${uniqueEmojis
+      .map((em) => `<span class="sh-reaction-emoji-chip">${em}</span>`)
+      .join("")}</span>`;
+  }
+
   function renderPostCard(post, { allowModeratorDelete = false } = {}) {
     const s = store();
     const badge = getPostBadge(post.post_type);
@@ -74,7 +108,7 @@ window.StudentHub.Modules.Feed = (() => {
             <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
               <span class="sh-avatar sh-avatar-md text-white fw-bold flex-shrink-0 ${
                 post.user_id !== 1 ? "sh-clickable-author" : ""
-              }" style="background:${post.avatarColor}" ${authorAttr}>
+              }" style="background:${sanitizeColor(post.avatarColor)}" ${authorAttr}>
                 ${getPostAvatarHtml(post.user_id, loc(post.initials))}
               </span>
               <div class="min-w-0 flex-grow-1">
@@ -159,19 +193,43 @@ window.StudentHub.Modules.Feed = (() => {
           ${mediaHtml}
           ${attachHtml}
 
-          <div class="d-flex justify-content-between align-items-center x-small text-body-secondary pb-2 mb-2 border-bottom">
-            <span class="sh-reaction-stack-badge">
-              <span>${reactMeta ? reactMeta.emoji : "👍"}</span>
-              ${post.likesCount > 3 && !myReaction ? "<span>❤️💡</span>" : ""}
-              <span class="fw-semibold ms-1">${post.likesCount}</span>
-            </span>
-            <span>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 x-small text-body-secondary pb-2 mb-2 border-bottom">
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              ${
+                canViewPostStats(post)
+                  ? `<span class="sh-reaction-stack-badge d-inline-flex align-items-center gap-1">
+                       ${renderPostReactionStackHtml(post)}
+                       <span class="fw-semibold">${Number(post.likesCount || 0)}</span>
+                     </span>
+                     ${
+                       post.user_id === s.data.currentUser.user_id && s.data.currentUser.preferences?.privacyShowPostStats === false
+                         ? `<span class="badge text-bg-secondary bg-opacity-25 text-body-secondary border ms-1 x-small">
+                              <i class="bi bi-lock-fill me-1"></i>${escapeHtml(t("statsOnlyYouBadge"))}
+                            </span>`
+                         : ""
+                     }`
+                  : renderPostReactionStackHtml(post)
+              }
+            </div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
               <button type="button" class="btn btn-link p-0 x-small text-body-secondary text-decoration-none" data-toggle-comments="${
                 post.post_id
               }">
                 ${post.comments.length} ${escapeHtml(t("commentsLabel"))}
               </button>
-            </span>
+              ${
+                canViewPostStats(post)
+                  ? `<span class="d-inline-flex align-items-center gap-1">
+                       <i class="bi bi-share"></i>
+                       <span>${Number(post.sharesCount || 0)} ${escapeHtml(t("sharesWord"))}</span>
+                     </span>
+                     <span class="d-inline-flex align-items-center gap-1">
+                       <i class="bi bi-bookmark"></i>
+                       <span>${Number(post.savesCount || 0)} ${escapeHtml(t("savesWord"))}</span>
+                     </span>`
+                  : ""
+              }
+            </div>
           </div>
 
           <div class="row g-1 text-center">

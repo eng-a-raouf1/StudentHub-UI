@@ -16,6 +16,7 @@ window.StudentHub.Services.Profile = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   async function updateProfile({ full_name, faculty, bio, birth_date, avatarData, coverData, avatarFile, coverFile }) {
     const s = store();
@@ -40,6 +41,7 @@ window.StudentHub.Services.Profile = (() => {
     u.birth_date = birth_date;
     u.profile_picture = avatarData;
     u.cover_picture = coverData;
+    persist();
     return u;
   }
 
@@ -58,6 +60,7 @@ window.StudentHub.Services.Profile = (() => {
       online: true
     });
     if (!s.data.conversations[req.user_id]) s.data.conversations[req.user_id] = [];
+    persist();
     return req;
   }
 
@@ -65,6 +68,7 @@ window.StudentHub.Services.Profile = (() => {
     if (!cfg().USE_MOCK_API) await http().post(`/friend-requests/${userId}/decline`);
     const s = store();
     s.data.friendRequests = s.data.friendRequests.filter((r) => r.user_id !== userId);
+    persist();
     return { ok: true };
   }
 
@@ -74,6 +78,7 @@ window.StudentHub.Services.Profile = (() => {
     s.data.friends = s.data.friends.filter((f) => f.user_id !== userId);
     s.openFloatingChats = s.openFloatingChats.filter((id) => id !== userId);
     s.minimizedChatHeads = s.minimizedChatHeads.filter((id) => id !== userId);
+    persist();
     return { ok: true };
   }
 

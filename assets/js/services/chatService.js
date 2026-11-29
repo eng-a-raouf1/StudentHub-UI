@@ -17,6 +17,7 @@ window.StudentHub.Services.Chat = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
   let socket = null;
 
   function markConversationRead(peerId) {
@@ -24,9 +25,14 @@ window.StudentHub.Services.Chat = (() => {
       http().post(`/conversations/${peerId}/read`).catch(() => {});
     }
     const msgs = store().data.conversations[peerId] || [];
+    let changed = false;
     msgs.forEach((m) => {
-      if (m.sender === "peer") m.is_read = true;
+      if (m.sender === "peer" && !m.is_read) {
+        m.is_read = true;
+        changed = true;
+      }
     });
+    if (changed) persist();
   }
 
   async function dispatchMessage(peerId, messageObj) {
@@ -42,6 +48,7 @@ window.StudentHub.Services.Chat = (() => {
     const s = store();
     if (!s.data.conversations[peerId]) s.data.conversations[peerId] = [];
     s.data.conversations[peerId].push(messageObj);
+    persist();
     return messageObj;
   }
 

@@ -16,6 +16,7 @@ window.StudentHub.Services.Auth = (() => {
   const cfg = () => window.StudentHub.Config;
   const http = () => window.StudentHub.Http;
   const store = () => window.StudentHub.Store.state;
+  const persist = () => window.StudentHub.Store.saveState?.();
 
   async function login({ email, password, remember = true }) {
     if (!cfg().USE_MOCK_API) {
@@ -86,6 +87,7 @@ window.StudentHub.Services.Auth = (() => {
       rejectionReason: "",
       uploadedImageUrl: previewImg
     });
+    persist();
 
     return { ok: true, user: u };
   }
@@ -132,6 +134,7 @@ window.StudentHub.Services.Auth = (() => {
         uploadedImageUrl: previewUrl
       });
     }
+    persist();
     return { ok: true };
   }
 

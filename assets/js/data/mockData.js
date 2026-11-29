@@ -37,8 +37,17 @@ window.StudentHub.MockData = function createInitialData() {
         notifyOfficial: true,
         privacyProfileScope: "campus", // campus | friends
         privacyShowOnline: true,
-        privacyAllowMessages: true
+        privacyAllowMessages: true,
+        privacyShowPostStats: true
       }
+    },
+
+    authorStatsPrivacy: {
+      101: true,
+      102: true,
+      103: true,
+      104: true,
+      1: true
     },
 
     authAccounts: [
@@ -83,6 +92,21 @@ window.StudentHub.MockData = function createInitialData() {
           en: "Ain Shams Univ • Faculty of CS"
         },
         avatarColor: "#0e7490"
+      },
+      {
+        user_id: 304,
+        email: "layla.hassan@eng.cu.edu.eg",
+        password: "123456",
+        role: "student",
+        verification_status: "rejected",
+        rejection_reason: "الصورة المرفوعة غير واضحة عند منطقة الرقم الأكاديمي والسنة الدراسية 2026/2027.",
+        full_name: { ar: "ليلى حسن عبد الرحمن", en: "Layla Hassan Abdelrahman" },
+        initials: { ar: "لح", en: "LH" },
+        faculty: {
+          ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثانية",
+          en: "Cairo Engineering • Sophomore"
+        },
+        avatarColor: "#be123c"
       },
       {
         user_id: 1,
@@ -295,6 +319,10 @@ window.StudentHub.MockData = function createInitialData() {
           size: "2.4 MB"
         },
         likesCount: 48,
+        myReaction: "like",
+        reactionCounts: { like: 26, love: 12, haha: 2, insightful: 6, clap: 2 },
+        sharesCount: 9,
+        savesCount: 18,
         likedByMe: true,
         savedByMe: true,
         comments: [
@@ -341,6 +369,10 @@ window.StudentHub.MockData = function createInitialData() {
         },
         attachment: null,
         likesCount: 134,
+        myReaction: null,
+        reactionCounts: { like: 74, love: 28, insightful: 20, clap: 12 },
+        sharesCount: 41,
+        savesCount: 63,
         likedByMe: false,
         savedByMe: false,
         comments: []
@@ -363,6 +395,10 @@ window.StudentHub.MockData = function createInitialData() {
         },
         attachment: null,
         likesCount: 19,
+        myReaction: null,
+        reactionCounts: { like: 9, haha: 3, insightful: 5, fire: 2 },
+        sharesCount: 4,
+        savesCount: 7,
         likedByMe: false,
         savedByMe: false,
         comments: [
@@ -397,6 +433,10 @@ window.StudentHub.MockData = function createInitialData() {
         },
         attachment: null,
         likesCount: 31,
+        myReaction: "like",
+        reactionCounts: { like: 15, love: 8, fire: 5, clap: 3 },
+        sharesCount: 11,
+        savesCount: 14,
         likedByMe: true,
         savedByMe: false,
         comments: []
@@ -419,6 +459,10 @@ window.StudentHub.MockData = function createInitialData() {
         },
         attachment: null,
         likesCount: 64,
+        myReaction: null,
+        reactionCounts: { like: 30, love: 18, haha: 6, fire: 6, clap: 4 },
+        sharesCount: 15,
+        savesCount: 22,
         likedByMe: false,
         savedByMe: false,
         comments: []
@@ -618,6 +662,7 @@ window.StudentHub.MockData = function createInitialData() {
         },
         allowRepost: true,
         repostedFrom: null,
+        viewsCount: 28,
         reactions: { "👍": 4, "❤️": 3, "🔥": 2 },
         myReaction: null,
         comments: [
@@ -646,6 +691,7 @@ window.StudentHub.MockData = function createInitialData() {
         },
         allowRepost: false,
         repostedFrom: null,
+        viewsCount: 19,
         reactions: { "🔥": 5, "💡": 2 },
         myReaction: null,
         comments: [],
@@ -667,9 +713,39 @@ window.StudentHub.MockData = function createInitialData() {
         },
         allowRepost: true,
         repostedFrom: null,
+        viewsCount: 37,
         reactions: { "❤️": 6 },
         myReaction: null,
         comments: [],
+        viewed: true
+      },
+      {
+        story_id: 4,
+        user_id: 101,
+        author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        initials: { ar: "أع", en: "AA" },
+        avatarColor: "#2e4e63",
+        createdAt: { ar: "منذ 4 ساعات", en: "4h ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#1f3646,#d49b2b)",
+        caption: {
+          ar: "تجهيز برزنتيشن مشروع التخرج قبل مناقشة السيمنار غداً 🎓💻",
+          en: "Polishing our graduation project slides before tomorrow's seminar 🎓💻"
+        },
+        allowRepost: true,
+        repostedFrom: null,
+        viewsCount: 42,
+        reactions: { "👍": 4, "❤️": 5, "🔥": 3 },
+        myReaction: null,
+        comments: [
+          {
+            id: 2,
+            author: { ar: "مريم طارق", en: "Mariam Tarek" },
+            text: { ar: "موفقين إن شاء الله يا أحمد! 🌟", en: "Best of luck Ahmed! 🌟" },
+            time: { ar: "منذ ساعة", en: "1h ago" }
+          }
+        ],
         viewed: true
       }
     ],
@@ -707,6 +783,17 @@ window.StudentHub.MockData = function createInitialData() {
         submittedAt: "2026-11-26 21:10",
         status: "approved",
         rejectionReason: ""
+      },
+      {
+        verification_id: 904,
+        user_id: 304,
+        studentName: { ar: "ليلى حسن عبد الرحمن", en: "Layla Hassan Abdelrahman" },
+        email: "layla.hassan@eng.cu.edu.eg",
+        university: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثانية", en: "Cairo Engineering • Sophomore" },
+        academic_id: "202409812",
+        submittedAt: "2026-11-26 16:20",
+        status: "rejected",
+        rejectionReason: "الصورة المرفوعة غير واضحة عند منطقة الرقم الأكاديمي والسنة الدراسية 2026/2027."
       }
     ],
 

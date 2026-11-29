@@ -336,12 +336,23 @@ window.StudentHub.Modules.Settings = (() => {
               prefs.privacyShowOnline !== false ? "checked" : ""
             } />
           </div>
-          <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0 mb-3">
+          <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0 border-bottom pb-2 mb-3">
             <label class="form-check-label small fw-semibold" for="pref-allow-messages">${escapeHtml(
               t("prefAllowMessages")
             )}</label>
             <input class="form-check-input ms-0" type="checkbox" id="pref-allow-messages" ${
               prefs.privacyAllowMessages !== false ? "checked" : ""
+            } />
+          </div>
+          <div class="form-check form-switch d-flex justify-content-between align-items-start ps-0 mb-3 gap-3">
+            <div>
+              <label class="form-check-label small fw-semibold d-block" for="pref-show-post-stats">${escapeHtml(
+                t("prefShowPostStats")
+              )}</label>
+              <div class="x-small text-body-secondary">${escapeHtml(t("prefShowPostStatsHint"))}</div>
+            </div>
+            <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" id="pref-show-post-stats" ${
+              prefs.privacyShowPostStats !== false ? "checked" : ""
             } />
           </div>
           <div class="text-end">

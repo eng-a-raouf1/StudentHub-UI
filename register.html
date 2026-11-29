@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-bs-theme="light" data-sh-page="register">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2e4e63" />
+  <title>StudentHub | تسجيل حساب طالب جديد</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    id="bootstrap-css"
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+  />
+  <script src="assets/js/core/boot-guard.js"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+  />
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/animations.css" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <!-- Unified Navbar Mount -->
+  <header id="sh-shared-navbar"></header>
+
+  <main class="container-xxl py-4">
+    <section id="view-register" class="row justify-content-center">
+      <div class="col-lg-10">
+        <div id="auth-already-signed-in-banner" class="d-none"></div>
+
+        <div class="card sh-card overflow-hidden">
+          <div class="row g-0">
+            <div class="col-md-5 sh-auth-aside p-4 text-white d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-4">
+                  <span class="sh-avatar sh-avatar-md bg-white text-primary fw-bold">
+                    <i class="bi bi-mortarboard-fill"></i>
+                  </span>
+                  <span class="fs-4 fw-bold">StudentHub</span>
+                </div>
+                <h5 class="fw-bold mb-2" data-i18n="regHeroTitle">انضم لمجتمعك الجامعي الموثق</h5>
+                <p class="small opacity-75 mb-4" data-i18n="regHeroDesc">
+                  التسجيل متاح لطلاب الجامعات المصرية عبر البريد الجامعي وصورة الكارنيه لضمان بيئة أكاديمية آمنة.
+                </p>
+              </div>
+              <div class="small opacity-90 d-flex flex-column gap-2">
+                <div><i class="bi bi-check-circle-fill me-2"></i><span data-i18n="regFeat1">تبادل المحاضرات والملخصات المعتمدة</span></div>
+                <div><i class="bi bi-check-circle-fill me-2"></i><span data-i18n="regFeat2">جروبات خاصة بكل كلية وفرقة وقسم</span></div>
+                <div><i class="bi bi-check-circle-fill me-2"></i><span data-i18n="regFeat3">محادثات مباشرة مع الزملاء الموثقين</span></div>
+              </div>
+            </div>
+
+            <div class="col-md-7 p-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0" data-i18n="regFormTitle">إنشاء حساب طالب جديد</h5>
+                <a href="login.html" class="btn btn-link btn-sm p-0 text-decoration-none" data-i18n="alreadyHaveAccountLink">
+                  لديك حساب بالفعل؟ سجّل الدخول الآن
+                </a>
+              </div>
+
+              <form id="student-register-form" novalidate>
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label for="reg-fullname" class="form-label small fw-semibold" data-i18n="fullNameLabel">الاسم الكامل</label>
+                    <input
+                      type="text"
+                      id="reg-fullname"
+                      class="form-control"
+                      data-i18n-placeholder="regNamePlaceholder"
+                      placeholder="مثال: سيف الدين محمد علي"
+                      required
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="reg-email" class="form-label small fw-semibold" data-i18n="colEmail">البريد الجامعي</label>
+                    <input
+                      type="email"
+                      id="reg-email"
+                      class="form-control"
+                      placeholder="student@eng.cu.edu.eg"
+                      required
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="reg-password" class="form-label small fw-semibold" data-i18n="passwordLabel">كلمة المرور</label>
+                    <input
+                      type="password"
+                      id="reg-password"
+                      class="form-control"
+                      placeholder="••••••••"
+                      minlength="6"
+                      required
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="reg-faculty" class="form-label small fw-semibold" data-i18n="facultyLabel">الكلية والفرقة</label>
+                    <input
+                      type="text"
+                      id="reg-faculty"
+                      class="form-control"
+                      data-i18n-placeholder="regFacultyPlaceholder"
+                      placeholder="هندسة القاهرة • الفرقة الثانية"
+                      required
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="reg-id-upload" class="form-label small fw-semibold" data-i18n="uploadIdCardLabel">صورة الكارنيه الجامعي</label>
+                    <input
+                      type="file"
+                      id="reg-id-upload"
+                      class="form-control"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      required
+                    />
+                  </div>
+
+                  <!-- Live Image Preview Box -->
+                  <div class="col-12">
+                    <div id="reg-id-preview-box" class="sh-upload-preview rounded-3 p-3 text-center">
+                      <div id="reg-id-preview-placeholder" class="text-body-secondary small">
+                        <i class="bi bi-image fs-2 d-block mb-1 opacity-50"></i>
+                        <span data-i18n="idPreviewHint">ستظهر معاينة صورة الكارنيه هنا فور اختيارها</span>
+                      </div>
+                      <img id="reg-id-preview-img" src="" alt="University ID Preview" class="img-fluid rounded-2 d-none sh-preview-img" />
+                    </div>
+                  </div>
+
+                  <div class="col-12">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                      <i class="bi bi-person-check-fill me-1"></i>
+                      <span data-i18n="regSubmitBtn">تسجيل الحساب وإرسال الكارنيه للمراجعة</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script defer src="assets/js/config/env.js"></script>
+  <script defer src="assets/js/core/i18n.js"></script>
+  <script defer src="assets/js/core/http.js"></script>
+  <script defer src="assets/js/data/mockData.js"></script>
+  <script defer src="assets/js/core/store.js"></script>
+  <script defer src="assets/js/core/ui-utils.js"></script>
+  <script defer src="assets/js/services/authService.js"></script>
+  <script defer src="assets/js/modules/layout.js"></script>
+  <script defer src="assets/js/modules/navbar.js"></script>
+  <script defer src="assets/js/modules/authVerification.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</body>
+</html>
