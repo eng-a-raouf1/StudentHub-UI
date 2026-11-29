@@ -591,7 +591,55 @@
   </div>
 
   <!-- Toast Container -->
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container"></div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- =========================================================
+       A1: Mobile Bottom Navigation Bar (<576px only)
+       ========================================================= -->
+  <nav id="sh-bottom-nav" class="sh-bottom-nav d-flex d-sm-none" role="navigation" aria-label="التنقل السفلي">
+    <button type="button" class="sh-bottom-nav-item active" data-student-tab="feed" aria-current="page" data-i18n-aria-label="tabFeed">
+      <i class="bi bi-house-door-fill"></i>
+      <span data-i18n="tabFeed">الرئيسية</span>
+    </button>
+    <button type="button" class="sh-bottom-nav-item" data-student-tab="groups" data-i18n-aria-label="tabGroups">
+      <i class="bi bi-collection-fill"></i>
+      <span data-i18n="tabGroups">الجروبات</span>
+    </button>
+    <button type="button" class="sh-bottom-nav-item position-relative" data-student-tab="chat" data-i18n-aria-label="tabChat">
+      <i class="bi bi-chat-dots-fill"></i>
+      <span data-i18n="tabChat">الشات</span>
+      <span id="chat-bottom-badge" class="badge rounded-pill bg-danger position-absolute d-none" style="font-size:0.6rem; top:4px; right:calc(50% - 18px);">0</span>
+    </button>
+    <button type="button" class="sh-bottom-nav-item" data-student-tab="profile" data-i18n-aria-label="tabProfile">
+      <i class="bi bi-person-fill"></i>
+      <span data-i18n="tabProfile">الملف</span>
+    </button>
+    <button type="button" class="sh-bottom-nav-item" data-student-tab="settings" data-i18n-aria-label="tabSettings">
+      <i class="bi bi-gear-fill"></i>
+      <span data-i18n="tabSettings">الإعدادات</span>
+    </button>
+  </nav>
+
+  <!-- A1: Mobile Search Bottom Sheet (Offcanvas) -->
+  <div class="offcanvas offcanvas-bottom sh-search-sheet" tabindex="-1" id="mobileSearchSheet" aria-labelledby="mobileSearchSheetLabel" style="height:auto;max-height:80dvh;border-radius:1.25rem 1.25rem 0 0;">
+    <div class="offcanvas-header pb-2 border-bottom">
+      <h6 class="offcanvas-title fw-bold" id="mobileSearchSheetLabel">
+        <i class="bi bi-search text-primary me-2"></i>
+        <span data-i18n="searchLabel">بحث</span>
+      </h6>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="إغلاق"></button>
+    </div>
+    <div class="offcanvas-body pt-3">
+      <div class="input-group mb-3">
+        <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search text-body-secondary"></i></span>
+        <input type="search" class="form-control border-start-0 ps-0" id="mobile-search-input" data-i18n-placeholder="searchPlaceholder" placeholder="بحث..." autocomplete="off" aria-label="بحث">
+        <button class="btn btn-link text-body-secondary d-none px-2" id="mobile-search-clear" type="button" aria-label="مسح البحث">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div id="mobile-search-results" class="small text-body-secondary text-center py-3" data-i18n="searchHint">ابحث عن منشورات أو أشخاص أو مجموعات…</div>
+    </div>
+  </div>
 
   <!-- Bootstrap 5.3.3 Bundle JS -->
   <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

@@ -118,6 +118,13 @@ window.StudentHub.Modules.Navbar = (() => {
       tabBadge.classList.toggle("sh-badge-pulse", totalUnread > 0);
     }
 
+    const bottomBadge = document.getElementById("chat-bottom-badge");
+    if (bottomBadge) {
+      bottomBadge.textContent = totalUnread;
+      bottomBadge.classList.toggle("d-none", totalUnread === 0);
+      bottomBadge.classList.toggle("sh-badge-pulse", totalUnread > 0);
+    }
+
     list.innerHTML = friends
       .map((f) => {
         const msgs = store().data.conversations[f.user_id] || [];

@@ -174,7 +174,15 @@
         ) {
           return;
         }
-        btn.classList.toggle("active", btn.dataset.studentTab === tabName);
+        const isActive = btn.dataset.studentTab === tabName;
+        btn.classList.toggle("active", isActive);
+        if (btn.classList.contains("sh-bottom-nav-item")) {
+          if (isActive) {
+            btn.setAttribute("aria-current", "page");
+          } else {
+            btn.removeAttribute("aria-current");
+          }
+        }
       });
 
       renderAll();
@@ -286,17 +294,24 @@
     // Global Search
     const searchInput = document.getElementById("global-search-input");
     const clearSearchBtn = document.getElementById("clear-search-btn");
-    searchInput?.addEventListener("input", (e) => {
-      s.searchQuery = e.target.value;
-      clearSearchBtn?.classList.toggle("d-none", !s.searchQuery.trim());
+    const mobileSearchInput = document.getElementById("mobile-search-input");
+    const mobileClearSearchBtn = document.getElementById("mobile-search-clear");
+
+    const updateSearchQuery = (val) => {
+      s.searchQuery = val;
+      const hasText = Boolean(val.trim());
+      clearSearchBtn?.classList.toggle("d-none", !hasText);
+      mobileClearSearchBtn?.classList.toggle("d-none", !hasText);
+      if (searchInput && searchInput.value !== val) searchInput.value = val;
+      if (mobileSearchInput && mobileSearchInput.value !== val) mobileSearchInput.value = val;
       renderAll();
-    });
-    clearSearchBtn?.addEventListener("click", () => {
-      s.searchQuery = "";
-      if (searchInput) searchInput.value = "";
-      clearSearchBtn.classList.add("d-none");
-      renderAll();
-    });
+    };
+
+    searchInput?.addEventListener("input", (e) => updateSearchQuery(e.target.value));
+    mobileSearchInput?.addEventListener("input", (e) => updateSearchQuery(e.target.value));
+
+    clearSearchBtn?.addEventListener("click", () => updateSearchQuery(""));
+    mobileClearSearchBtn?.addEventListener("click", () => updateSearchQuery(""));
 
     document.getElementById("reset-feed-filter-btn")?.addEventListener("click", resetFeedFilters);
 

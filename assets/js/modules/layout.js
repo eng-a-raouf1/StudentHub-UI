@@ -47,6 +47,21 @@ window.StudentHub.Modules.Layout = (() => {
           <!-- 2. Always-Visible Comms Bar (Notifications + Chat) & Mobile ☰ Toggler -->
           <div id="nav-quick-comms" class="sh-nav-comms-bar d-flex align-items-center order-2 order-lg-3 flex-shrink-0 ms-auto ms-lg-0">
             <div class="sh-nav-comms-icons d-flex align-items-center">
+              <!-- Mobile Search Icon (<576px only) -->
+              <button
+                class="btn sh-icon-btn d-sm-none"
+                type="button"
+                id="mobile-search-trigger-btn"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#mobileSearchSheet"
+                aria-controls="mobileSearchSheet"
+                aria-label="${escapeHtml(t("searchLabel"))}"
+                data-i18n-title="searchLabel"
+                title="${escapeHtml(t("searchLabel"))}"
+              >
+                <i class="bi bi-search"></i>
+              </button>
+
               <!-- Notifications Dropdown -->
               <div id="nav-notif-wrap" class="dropdown sh-auth-only sh-verified-only">
                 <button
@@ -75,8 +90,8 @@ window.StudentHub.Modules.Layout = (() => {
                 </div>
               </div>
 
-              <!-- Messages Dropdown -->
-              <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only">
+              <!-- Messages Dropdown (Hidden on <576px since it is in bottom bar) -->
+              <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only d-none d-sm-block">
                 <button
                   class="btn sh-icon-btn position-relative"
                   type="button"
