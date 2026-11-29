@@ -1,0 +1,34 @@
+/* =========================================================
+   StudentHub Environment & Backend Integration Configuration
+   ---------------------------------------------------------
+   BACKEND HANDOFF INSTRUCTIONS:
+   1. Set USE_MOCK_API = false when connecting live REST API.
+   2. Point API_BASE_URL to your backend base path (Laravel/Node/Django/etc.).
+   3. Point WS_URL to your WebSocket / Socket.io endpoint for real-time Messenger.
+   ========================================================= */
+
+window.StudentHub = window.StudentHub || {};
+
+window.StudentHub.Config = {
+  APP_NAME: "StudentHub",
+  USE_MOCK_API: true, // Flip to `false` to route all Services through live HTTP API
+  API_BASE_URL: "http://localhost:8000/api/v1",
+  WS_URL: "ws://localhost:8000/ws",
+  STORAGE_KEYS: {
+    LANG: "sh_lang",
+    THEME: "sh_theme",
+    TOKEN: "sh_access_token"
+  },
+  CDN: {
+    BOOTSTRAP_RTL: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css",
+    BOOTSTRAP_LTR: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  },
+  REACTION_MAP: {
+    like: { emoji: "👍", labelKey: "reactLike", cls: "liked" },
+    love: { emoji: "❤️", labelKey: "reactLove", cls: "reaction-love" },
+    insightful: { emoji: "💡", labelKey: "reactInsightful", cls: "reaction-insightful" },
+    clap: { emoji: "👏", labelKey: "reactClap", cls: "liked" },
+    fire: { emoji: "🔥", labelKey: "reactFire", cls: "reaction-fire" }
+  },
+  CHAT_EMOJIS: ["👍", "❤️", "😂", "🔥", "📚", "🎓", "💡", "👏", "😊", "✅"]
+};

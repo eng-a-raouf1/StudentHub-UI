@@ -1,0 +1,198 @@
+/* =========================================================
+   StudentHub Motion & Live Micro-Interactions
+   GPU-composited transforms & opacity only for 60fps & zero jank
+   ========================================================= */
+
+/* Staggered Card & Subview Entrance */
+@keyframes shFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shViewFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tactile Spring Pop (Likes, Saves, Emoji reactions) */
+@keyframes shSpringPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  75% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Live Classmate Online Ripple */
+@keyframes shOnlineRipple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+/* Gentle Unread Badge Pulse */
+@keyframes shBadgeGlow {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* Floating Mini Chat Entrance */
+@keyframes shMiniWinSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Incoming Message Slide */
+@keyframes shMsgSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Voice Waveform Pulse */
+@keyframes shWavePulse {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.25);
+  }
+}
+
+/* Messenger Typing Dots */
+@keyframes shTypingBounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* Active Study Call Avatar Ring */
+@keyframes shCallPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+/* Animated Utility Classes */
+.role-view:not(.d-none),
+.student-subview:not(.d-none) {
+  animation: shViewFade 0.22s var(--sh-ease-out);
+}
+
+.sh-post-card {
+  animation: shFadeSlideIn 0.28s var(--sh-ease-out) both;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.sh-post-card:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.sh-post-card:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.sh-post-card:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.sh-online-pulse {
+  animation: shOnlineRipple 2.2s infinite;
+}
+
+.sh-badge-pulse {
+  animation: shBadgeGlow 2.4s ease-in-out infinite;
+}
+
+.sh-mini-chat-win {
+  animation: shMiniWinSlideUp 0.24s var(--sh-ease-spring);
+}
+
+.sh-chat-msg-row {
+  animation: shMsgSlideIn 0.18s var(--sh-ease-out);
+}
+
+.sh-call-ring-pulse {
+  animation: shCallPulse 1.8s infinite;
+}
+
+.sh-pop-animate {
+  animation: shSpringPop 0.34s var(--sh-ease-spring);
+}
+
+/* Tactile Press Feedback across Interactive Controls */
+.btn,
+.sh-story-card,
+.sh-chat-thread-item,
+.sh-active-now-pill {
+  transition: transform 0.16s var(--sh-ease-out), background-color 0.16s ease, box-shadow 0.2s ease, border-color 0.16s ease;
+}
+
+.btn:active:not(:disabled),
+.sh-story-card:active {
+  transform: scale(0.97);
+}
+
+/* Respect user OS Reduced Motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

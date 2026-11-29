@@ -5,7 +5,8 @@
    reports, conversations, messages
    ========================================================= */
 
-window.StudentHubInitialData = function createInitialData() {
+window.StudentHub = window.StudentHub || {};
+window.StudentHub.MockData = function createInitialData() {
   return {
     currentUser: {
       user_id: 101,
@@ -27,7 +28,7 @@ window.StudentHubInitialData = function createInitialData() {
       uploadedIdPreviewUrl: "",
       profile_picture: "",
       cover_picture: "",
-      avatarColor: "#4f46e5"
+      avatarColor: "#0f766e"
     },
 
     authAccounts: [
@@ -42,7 +43,7 @@ window.StudentHubInitialData = function createInitialData() {
           ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
           en: "Faculty of Engineering - Cairo University • Junior Year"
         },
-        avatarColor: "#4f46e5"
+        avatarColor: "#0f766e"
       },
       {
         user_id: 102,
@@ -107,7 +108,7 @@ window.StudentHubInitialData = function createInitialData() {
             user_id: 101,
             name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
             initials: { ar: "أع", en: "AA" },
-            avatarColor: "#1d4ed8",
+            avatarColor: "#0d9488",
             faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
             role: "moderator"
           },
@@ -171,7 +172,7 @@ window.StudentHubInitialData = function createInitialData() {
             user_id: 101,
             name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
             initials: { ar: "أع", en: "AA" },
-            avatarColor: "#1d4ed8",
+            avatarColor: "#0d9488",
             faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
             role: "member"
           }
@@ -204,7 +205,7 @@ window.StudentHubInitialData = function createInitialData() {
             user_id: 101,
             name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
             initials: { ar: "أع", en: "AA" },
-            avatarColor: "#1d4ed8",
+            avatarColor: "#0d9488",
             faculty: { ar: "هندسة القاهرة", en: "Cairo Eng" },
             role: "member"
           },
@@ -285,7 +286,7 @@ window.StudentHubInitialData = function createInitialData() {
             comment_id: 502,
             author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
             initials: { ar: "أع", en: "AA" },
-            avatarColor: "#1d4ed8",
+            avatarColor: "#0d9488",
             createdAt: { ar: "منذ 8 دقائق", en: "8m ago" },
             content: {
               ar: "مجهود ممتاز، هل الشيت الخامس داخل معانا في الميدتيرم ولا لحد الرابع بس؟",
@@ -356,7 +357,7 @@ window.StudentHubInitialData = function createInitialData() {
         user_id: 101,
         author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
         initials: { ar: "أع", en: "AA" },
-        avatarColor: "#1d4ed8",
+        avatarColor: "#0d9488",
         faculty: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة", en: "Faculty of Engineering - Cairo University • Junior Year" },
         verified: true,
         post_type: "academic",
@@ -615,7 +616,7 @@ window.StudentHubInitialData = function createInitialData() {
         createdAt: { ar: "منذ 3 ساعات", en: "3h ago" },
         mediaUrl: "",
         mediaType: "text",
-        bg: "linear-gradient(135deg,#1d4ed8,#0284c7)",
+        bg: "linear-gradient(135deg,#0f766e,#f59e0b)",
         caption: {
           ar: "قهوة الصباح في المكتبة المركزية قبل محاضرة الساعة 10 ☕📖",
           en: "Morning coffee at the Central Library before the 10 AM lecture ☕📖"

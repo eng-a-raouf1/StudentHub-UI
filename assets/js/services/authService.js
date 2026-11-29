@@ -1,0 +1,117 @@
+/* =========================================================
+   Auth & Verification API Service
+   Endpoints:
+   - POST /auth/login
+   - POST /auth/register (multipart/form-data)
+   - POST /auth/logout
+   - POST /auth/verification/resubmit (multipart/form-data)
+   ========================================================= */
+
+window.StudentHub = window.StudentHub || {};
+window.StudentHub.Services = window.StudentHub.Services || {};
+
+window.StudentHub.Services.Auth = (() => {
+  "use strict";
+
+  const cfg = () => window.StudentHub.Config;
+  const http = () => window.StudentHub.Http;
+  const store = () => window.StudentHub.Store.state;
+
+  async function login({ email, password, remember = true }) {
+    if (!cfg().USE_MOCK_API) {
+      const res = await http().post("/auth/login", { email, password });
+      http().setToken(res.token, remember);
+      return res; // Expected: { token, user, verification_status }
+    }
+
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const account = store().data.authAccounts.find(
+      (a) => a.email.toLowerCase() === cleanEmail && a.password === password
+    );
+    if (!account) return { ok: false, reason: "invalid" };
+
+    const managed = store().data.managedUsers.find((u) => u.user_id === account.user_id);
+    if (managed && managed.status === "suspended") {
+      return { ok: false, reason: "suspended" };
+    }
+    return { ok: true, account };
+  }
+
+  async function register({ full_name, email, password, faculty, idCardFile, previewImg }) {
+    if (!cfg().USE_MOCK_API) {
+      const fd = new FormData();
+      fd.append("full_name", full_name);
+      fd.append("email", email);
+      fd.append("password", password);
+      fd.append("faculty", faculty);
+      if (idCardFile) fd.append("id_card_image", idCardFile);
+      return http().upload("/auth/register", fd);
+    }
+
+    const s = store();
+    const u = s.data.currentUser;
+    const parts = full_name.split(/\s+/);
+    const initials = (parts[0]?.[0] || "S") + (parts[1]?.[0] || "");
+    const newUserId = Date.now();
+
+    u.user_id = newUserId;
+    u.full_name = { ar: full_name, en: full_name };
+    u.email = email;
+    u.faculty = { ar: faculty, en: faculty };
+    u.initials = { ar: initials, en: initials.toUpperCase() };
+    u.verification_status = "pending";
+    u.rejection_reason = "";
+    u.uploadedIdPreviewUrl = previewImg;
+
+    s.data.authAccounts.unshift({
+      user_id: newUserId,
+      email,
+      password,
+      role: "student",
+      full_name: u.full_name,
+      initials: u.initials,
+      faculty: u.faculty,
+      avatarColor: u.avatarColor
+    });
+
+    s.data.verificationsQueue.unshift({
+      verification_id: Date.now(),
+      user_id: u.user_id,
+      studentName: { ar: full_name, en: full_name },
+      email,
+      university: { ar: faculty, en: faculty },
+      academic_id: String(Math.floor(202400000 + Math.random() * 90000)),
+      submittedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+      status: "pending",
+      rejectionReason: "",
+      uploadedImageUrl: previewImg
+    });
+
+    return { ok: true, user: u };
+  }
+
+  async function logout() {
+    if (!cfg().USE_MOCK_API) {
+      try {
+        await http().post("/auth/logout");
+      } finally {
+        http().setToken(null);
+      }
+    }
+    return { ok: true };
+  }
+
+  async function resubmitIdCard(file) {
+    if (!cfg().USE_MOCK_API) {
+      const fd = new FormData();
+      if (file) fd.append("id_card_image", file);
+      return http().upload("/auth/verification/resubmit", fd);
+    }
+    const u = store().data.currentUser;
+    u.verification_status = "pending";
+    u.rejection_reason = "";
+    return { ok: true };
+  }
+
+  return { login, register, logout, resubmitIdCard };
+})();

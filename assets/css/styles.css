@@ -1,29 +1,9 @@
 /* =========================================================
-   StudentHub - Campus Social Network Theme (Bootstrap 5.3)
-   Signature Brand: Academic Indigo (#4f46e5) + Campus Teal (#0d9488)
-   Facebook-grade UX with StudentHub's Own Unique Identity
-   Supports RTL (Cairo) & LTR (Inter), Light & Dark modes
+   StudentHub - Campus Academic Social Network Styles
+   Modular Layout & Components CSS (pairs with tokens.css & animations.css)
    ========================================================= */
 
-:root {
-  --sh-primary: #4f46e5;
-  --sh-primary-hover: #4338ca;
-  --sh-accent: #0d9488;
-  --sh-gradient: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #0d9488 100%);
-  --sh-primary-soft: rgba(79, 70, 229, 0.12);
-  --sh-bg-light: #eef0f6;
-  --sh-surface-light: #ffffff;
-  --sh-surface-elevated-light: #f1f4f9;
-  --sh-border-light: rgba(15, 23, 42, 0.08);
-  --sh-bg-dark: #0e131d;
-  --sh-surface-dark: #172030;
-  --sh-surface-elevated-dark: #212c40;
-  --sh-border-dark: rgba(148, 163, 184, 0.14);
-  --bs-primary: #4f46e5;
-  --bs-primary-rgb: 79, 70, 229;
-}
-
-/* Font switching by document direction */
+/* Typography by document direction */
 html[dir="rtl"] body {
   font-family: "Cairo", system-ui, -apple-system, sans-serif;
 }
@@ -32,24 +12,24 @@ html[dir="ltr"] body {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
 }
 
-/* Light & Dark Theme Surfaces */
+/* Light & Dark Canvas */
 html[data-bs-theme="light"] body {
   background-color: var(--sh-bg-light);
-  color: #0f172a;
+  color: #0f241f;
 }
 
 html[data-bs-theme="dark"] body {
   background-color: var(--sh-bg-dark);
-  color: #e2e8f0;
+  color: #e2efea;
 }
 
-/* Bootstrap primary tokens aligned with Academic Indigo */
+/* Primary Buttons, Pills & Links Bridged to Campus Emerald + Scholar Amber */
 .text-primary {
   color: var(--sh-primary) !important;
 }
 
 html[data-bs-theme="dark"] .text-primary {
-  color: #818cf8 !important;
+  color: #34d399 !important;
 }
 
 .btn-primary {
@@ -59,6 +39,14 @@ html[data-bs-theme="dark"] .text-primary {
   --bs-btn-hover-border-color: var(--sh-primary-hover);
   --bs-btn-active-bg: var(--sh-primary-hover);
   --bs-btn-active-border-color: var(--sh-primary-hover);
+  background: var(--sh-gradient);
+  border-color: var(--sh-primary);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
 }
 
 .btn-outline-primary {
@@ -66,6 +54,19 @@ html[data-bs-theme="dark"] .text-primary {
   --bs-btn-border-color: var(--sh-primary);
   --bs-btn-hover-bg: var(--sh-primary);
   --bs-btn-hover-border-color: var(--sh-primary);
+}
+
+html[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: #6ee7b7;
+  --bs-btn-border-color: #10b981;
+}
+
+html[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: #cbd5e1;
+  --bs-btn-border-color: #334e45;
+  --bs-btn-hover-bg: #1e312b;
+  --bs-btn-hover-border-color: #4d7367;
+  --bs-btn-hover-color: #ffffff;
 }
 
 .nav-pills {
@@ -81,26 +82,27 @@ html[data-bs-theme="dark"] .text-primary {
   color: var(--sh-primary);
 }
 
-html[data-bs-theme="dark"] .btn-outline-primary {
-  --bs-btn-color: #a5b4fc;
-  --bs-btn-border-color: #6366f1;
+html[data-bs-theme="dark"] .btn-link {
+  color: #34d399;
 }
 
-html[data-bs-theme="dark"] .btn-outline-secondary {
-  --bs-btn-color: #cbd5e1;
-  --bs-btn-border-color: #475569;
-  --bs-btn-hover-bg: #334155;
-  --bs-btn-hover-border-color: #64748b;
-  --bs-btn-hover-color: #ffffff;
+.bg-primary {
+  background-color: var(--sh-primary) !important;
 }
 
-/* Ensure modals remain completely opaque in both themes */
+.border-primary-subtle {
+  border-color: rgba(15, 118, 110, 0.25) !important;
+}
+
+/* Modals (Always 100% opaque with fast crisp transition) */
 .modal.fade {
   transition: opacity 0.08s linear;
 }
+
 .modal.fade .modal-dialog {
-  transition: transform 0.1s ease-out;
+  transition: transform 0.12s var(--sh-ease-out);
 }
+
 html[data-bs-theme="light"] .modal-content {
   --bs-modal-bg: #ffffff;
   background-color: #ffffff !important;
@@ -108,11 +110,12 @@ html[data-bs-theme="light"] .modal-content {
 }
 
 html[data-bs-theme="dark"] .modal-content {
-  --bs-modal-bg: #172030;
-  background-color: #172030 !important;
+  --bs-modal-bg: #111b18;
+  background-color: #111b18 !important;
   border-color: var(--sh-border-dark);
 }
 
+/* Native Select Arrow & Overflow Fix */
 .form-select {
   appearance: none;
   -webkit-appearance: none;
@@ -139,7 +142,7 @@ html[data-bs-theme="dark"] .modal-content {
   overflow: hidden !important;
 }
 
-/* Overflow & long filename protection on small screens */
+/* Overflow & Long Filename Safety on Small Mobile Screens */
 .min-w-0 {
   min-width: 0 !important;
 }
@@ -161,19 +164,29 @@ html[data-bs-theme="dark"] .modal-content {
 }
 
 html[data-bs-theme="dark"] .text-bg-primary-soft {
-  background-color: rgba(99, 102, 241, 0.22);
-  color: #c7d2fe;
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
 }
 
-/* Demo Role Switcher Top Bar */
+.text-bg-amber-soft {
+  background-color: var(--sh-accent-soft);
+  color: #b45309;
+}
+
+html[data-bs-theme="dark"] .text-bg-amber-soft {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+/* Demo Role Switcher Top Utility Bar */
 .demo-role-bar {
-  background-color: #0d1220;
-  color: #f8fafc;
-  border-color: #1e293b !important;
+  background-color: #091310;
+  color: #f0fdf9;
+  border-color: #162923 !important;
 }
 
 .demo-role-bar .text-body-secondary {
-  color: #94a3b8 !important;
+  color: #94a3a0 !important;
 }
 
 .role-switcher-group .btn-role {
@@ -181,7 +194,6 @@ html[data-bs-theme="dark"] .text-bg-primary-soft {
   background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
   font-weight: 600;
-  transition: all 0.2s ease;
 }
 
 .role-switcher-group .btn-role:hover {
@@ -191,12 +203,12 @@ html[data-bs-theme="dark"] .text-bg-primary-soft {
 
 .role-switcher-group .btn-role.active {
   background: var(--sh-gradient);
-  border-color: var(--sh-primary);
+  border-color: var(--sh-primary-bright);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.45);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
 }
 
-/* Navbar (Facebook 3-Zone Inspired Top Bar with StudentHub Identity) */
+/* Main Navbar */
 .sh-navbar {
   backdrop-filter: blur(14px);
   z-index: 1020;
@@ -205,22 +217,22 @@ html[data-bs-theme="dark"] .text-bg-primary-soft {
 html[data-bs-theme="light"] .sh-navbar {
   background-color: rgba(255, 255, 255, 0.96);
   border-color: var(--sh-border-light) !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 4px rgba(15, 45, 38, 0.06);
 }
 
 html[data-bs-theme="dark"] .sh-navbar {
-  background-color: rgba(23, 32, 48, 0.96);
+  background-color: rgba(17, 27, 24, 0.96);
   border-color: var(--sh-border-dark) !important;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
 .sh-logo-mark {
   width: 40px;
   height: 40px;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
   color: #fff;
   font-size: 1.25rem;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.34);
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.34);
 }
 
 .sh-brand-sub {
@@ -235,6 +247,12 @@ html[data-bs-theme="dark"] .sh-navbar {
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid transparent;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sh-search-form .input-group:focus-within {
+  border-color: var(--sh-primary-bright);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 
 html[data-bs-theme="light"] .sh-search-form .input-group {
@@ -261,25 +279,26 @@ html[data-bs-theme="dark"] .sh-search-form .input-group {
   justify-content: center;
   border-radius: 50%;
   border: 1px solid transparent;
-  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 html[data-bs-theme="light"] .sh-icon-btn {
-  background-color: #eef1f7;
-  color: #1e293b;
+  background-color: var(--sh-surface-elevated-light);
+  color: #133029;
 }
 
 html[data-bs-theme="light"] .sh-icon-btn:hover {
-  background-color: #e2e6f0;
+  background-color: #dbe6e2;
+  transform: translateY(-1px);
 }
 
 html[data-bs-theme="dark"] .sh-icon-btn {
-  background-color: #232d42;
-  color: #e2e8f0;
+  background-color: var(--sh-surface-elevated-dark);
+  color: #d6ebe3;
 }
 
 html[data-bs-theme="dark"] .sh-icon-btn:hover {
-  background-color: #303d58;
+  background-color: #243932;
+  transform: translateY(-1px);
 }
 
 .sh-badge-dot {
@@ -293,16 +312,15 @@ html[data-bs-theme="dark"] .sh-icon-btn:hover {
   border: 1px solid var(--bs-border-color);
 }
 
-/* Unified Navigation Tabs (Facebook Bottom-Underline Tab Feel) */
+/* Unified Tabs Bar */
 .sh-fb-tabs-card {
-  border-radius: 0.9rem !important;
+  border-radius: 0.95rem !important;
 }
 
 .sh-fb-tabs .nav-link {
-  border-radius: 0.65rem;
+  border-radius: 0.7rem;
   color: var(--bs-secondary-color);
   position: relative;
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sh-fb-tabs .nav-link:hover:not(.active) {
@@ -316,8 +334,8 @@ html[data-bs-theme="dark"] .sh-icon-btn:hover {
 }
 
 html[data-bs-theme="dark"] .sh-fb-tabs .nav-link.active {
-  background-color: rgba(99, 102, 241, 0.22);
-  color: #c7d2fe;
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
 }
 
 .sh-fb-tabs .nav-link.active::after {
@@ -328,25 +346,25 @@ html[data-bs-theme="dark"] .sh-fb-tabs .nav-link.active {
   right: 16%;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
 }
 
 /* Cards & Sticky Sidebars */
 .sh-card {
   border-radius: 0.95rem;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 html[data-bs-theme="light"] .sh-card {
   background-color: var(--sh-surface-light);
   border: 1px solid var(--sh-border-light);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 3px rgba(15, 45, 38, 0.06);
 }
 
 html[data-bs-theme="dark"] .sh-card {
   background-color: var(--sh-surface-dark);
   border: 1px solid var(--sh-border-dark);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 @media (min-width: 992px) {
@@ -403,18 +421,19 @@ html[data-bs-theme="dark"] .sh-card {
   border: 4px solid var(--bs-body-bg);
 }
 
-.sh-profile-cover {
-  height: 68px;
-  background: var(--sh-gradient);
+.sh-profile-cover,
+.sh-modal-cover-preview {
+  background: var(--sh-crest-gradient);
   background-size: cover;
   background-position: center;
 }
 
+.sh-profile-cover {
+  height: 68px;
+}
+
 .sh-modal-cover-preview {
   height: 96px;
-  background: var(--sh-gradient);
-  background-size: cover;
-  background-position: center;
 }
 
 /* Left Nav List */
@@ -437,8 +456,8 @@ html[data-bs-theme="dark"] .sh-card {
 }
 
 html[data-bs-theme="dark"] .sh-nav-list .list-group-item.active {
-  background-color: rgba(99, 102, 241, 0.22);
-  color: #c7d2fe;
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
 }
 
 /* Composer & Filter Pills */
@@ -463,7 +482,6 @@ html[data-bs-theme="dark"] .sh-composer-input {
   background: transparent;
   border: 0;
   padding: 0.35rem 0.65rem;
-  transition: background-color 0.15s ease;
 }
 
 .sh-composer-tool:hover {
@@ -490,9 +508,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   color: #ffffff;
 }
 
-/* =========================================================
-   FACEBOOK-STYLE PORTRAIT STORIES STRIP & VIEWER
-   ========================================================= */
+/* Portrait Stories Strip & Viewer */
 .sh-stories-scroll {
   display: flex;
   gap: 0.65rem;
@@ -510,8 +526,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   position: relative;
   cursor: pointer;
   user-select: none;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 2px 8px rgba(15, 45, 38, 0.12);
   border: 1px solid var(--bs-border-color);
 }
 
@@ -523,8 +538,8 @@ html[data-bs-theme="dark"] .sh-composer-input {
 }
 
 .sh-story-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 10px 20px rgba(15, 118, 110, 0.2);
 }
 
 .sh-story-card-bg {
@@ -543,7 +558,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, transparent 45%, rgba(0, 0, 0, 0.68) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, transparent 45%, rgba(0, 0, 0, 0.72) 100%);
   pointer-events: none;
 }
 
@@ -551,7 +566,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 3px solid var(--sh-primary);
+  border: 3px solid var(--sh-accent);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -572,7 +587,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
 .sh-story-card-snippet {
   position: relative;
   z-index: 2;
-  color: rgba(255, 255, 255, 0.94);
+  color: rgba(255, 255, 255, 0.95);
   font-size: 0.72rem;
   line-height: 1.25;
   display: -webkit-box;
@@ -595,7 +610,6 @@ html[data-bs-theme="dark"] .sh-composer-input {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
-/* Create Story Card */
 .sh-story-card-add {
   display: flex;
   flex-direction: column;
@@ -605,7 +619,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
 .sh-story-add-top {
   height: 68%;
   width: 100%;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
   background-size: cover;
   background-position: center;
   display: flex;
@@ -637,7 +651,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
   color: #fff;
   border: 3px solid var(--bs-body-bg);
   display: flex;
@@ -655,7 +669,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
 
 .sh-story-swatch.active {
   border-color: var(--bs-body-color);
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
 
 .sh-story-viewer-stage {
@@ -687,24 +701,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
   background: #ffffff;
 }
 
-/* =========================================================
-   POST CARDS & FACEBOOK REACTIONS TRAY
-   ========================================================= */
-.sh-post-card {
-  animation: fadeSlideIn 0.22s ease-out;
-}
-
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
+/* Post Cards & Multi-Reactions */
 .sh-post-media {
   max-height: 440px;
   width: 100%;
@@ -720,7 +717,6 @@ html[data-bs-theme="dark"] .sh-composer-input {
   padding-inline: 0.35rem;
   white-space: nowrap;
   color: var(--bs-secondary-color);
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sh-post-action-btn:hover {
@@ -740,7 +736,7 @@ html[data-bs-theme="dark"] .sh-composer-input {
 
 .sh-post-action-btn.reaction-insightful {
   color: #d97706;
-  background-color: rgba(217, 119, 6, 0.12);
+  background-color: var(--sh-accent-soft);
 }
 
 .sh-post-action-btn.reaction-fire {
@@ -750,10 +746,9 @@ html[data-bs-theme="dark"] .sh-composer-input {
 
 .sh-post-action-btn.saved {
   color: var(--sh-accent);
-  background-color: rgba(13, 148, 136, 0.12);
+  background-color: var(--sh-accent-soft);
 }
 
-/* Reactions Tray (Hover on Desktop + Click trigger support) */
 .sh-reaction-wrap {
   position: relative;
 }
@@ -770,9 +765,9 @@ html[data-bs-theme="dark"] .sh-composer-input {
   z-index: 30;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(6px) scale(0.95);
-  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+  transform: translateY(8px) scale(0.92);
+  transition: opacity 0.16s ease, transform 0.2s var(--sh-ease-spring), visibility 0.16s;
+  box-shadow: 0 10px 26px rgba(15, 45, 38, 0.22);
 }
 
 html[data-bs-theme="light"] .sh-reaction-tray {
@@ -781,7 +776,7 @@ html[data-bs-theme="light"] .sh-reaction-tray {
 }
 
 html[data-bs-theme="dark"] .sh-reaction-tray {
-  background-color: #212c40;
+  background-color: #1a2924;
   border: 1px solid var(--sh-border-dark);
 }
 
@@ -803,11 +798,11 @@ html[data-bs-theme="dark"] .sh-reaction-tray {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform 0.18s var(--sh-ease-spring);
 }
 
 .sh-reaction-emoji-btn:hover {
-  transform: scale(1.32) translateY(-3px);
+  transform: scale(1.36) translateY(-4px);
 }
 
 .sh-reaction-stack-badge {
@@ -816,7 +811,7 @@ html[data-bs-theme="dark"] .sh-reaction-tray {
   gap: 0.15rem;
 }
 
-/* Comments Thread */
+/* Comments */
 .sh-comment-bubble {
   border-radius: 1.05rem;
   padding: 0.55rem 0.9rem;
@@ -839,7 +834,7 @@ html[data-bs-theme="dark"] .sh-comment-bubble {
   color: var(--sh-primary) !important;
 }
 
-/* Dropdown Scroll Panels */
+/* Dropdowns */
 .sh-dropdown-menu {
   width: 340px;
   max-width: 92vw;
@@ -860,15 +855,40 @@ html[data-bs-theme="dark"] .sh-comment-bubble {
   background-color: var(--sh-primary-soft);
 }
 
-/* =========================================================
-   FACEBOOK MESSENGER CHAT BUBBLES & MEDIA
-   ========================================================= */
+/* Messenger Chat Bubbles & Voice/Video Media */
 .sh-chat-msg-row {
   display: flex;
   align-items: flex-end;
   gap: 0.45rem;
   max-width: 84%;
   position: relative;
+}
+
+.sh-mini-chat-win .sh-chat-msg-row {
+  max-width: 92%;
+}
+
+.sh-mini-chat-win .sh-msg-hover-actions {
+  position: absolute;
+  inset-block-start: -24px;
+  inset-inline-end: 0;
+  background-color: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  padding: 0.1rem 0.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.sh-mini-chat-win .sh-chat-msg-row:hover .sh-msg-hover-actions,
+.sh-mini-chat-win .sh-chat-msg-row:focus-within .sh-msg-hover-actions {
+  pointer-events: auto;
+}
+
+.sh-chat-msg .sh-attach-card {
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem !important;
 }
 
 .sh-chat-msg-row.me {
@@ -886,6 +906,8 @@ html[data-bs-theme="dark"] .sh-comment-bubble {
   font-size: 0.9rem;
   line-height: 1.45;
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   word-break: break-word;
 }
 
@@ -931,7 +953,6 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   opacity: 1;
 }
 
-/* Interactive Voice Note Player */
 .sh-voice-player {
   display: inline-flex;
   align-items: center;
@@ -943,7 +964,7 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
 }
 
 .sh-chat-msg.peer .sh-voice-player {
-  background: rgba(79, 70, 229, 0.12);
+  background: rgba(15, 118, 110, 0.14);
 }
 
 .sh-voice-play-btn {
@@ -954,7 +975,7 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--sh-primary);
   flex-shrink: 0;
   cursor: pointer;
@@ -994,15 +1015,6 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   animation-delay: 0.34s;
 }
 
-@keyframes shWavePulse {
-  from {
-    transform: scaleY(0.5);
-  }
-  to {
-    transform: scaleY(1.2);
-  }
-}
-
 .sh-chat-video-thumb {
   max-width: 240px;
   max-height: 180px;
@@ -1010,7 +1022,6 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   display: block;
 }
 
-/* Typing indicator */
 .sh-typing-dots {
   display: inline-flex;
   align-items: center;
@@ -1035,24 +1046,14 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   animation-delay: 0.36s;
 }
 
-@keyframes shTypingBounce {
-  0%, 80%, 100% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-  40% {
-    transform: translateY(-4px);
-    opacity: 1;
-  }
-}
-
 /* Split-Pane 1-to-1 Messenger Layout */
 .sh-split-chat-card {
   height: clamp(470px, calc(100vh - 220px), 620px);
   overflow: hidden;
 }
 
-.sh-chat-sidebar {
+.sh-chat-sidebar,
+.sh-chat-info-pane {
   height: 100%;
   overflow-y: auto;
 }
@@ -1061,11 +1062,6 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
   height: 100%;
   display: flex;
   flex-direction: column;
-}
-
-.sh-chat-info-pane {
-  height: 100%;
-  overflow-y: auto;
 }
 
 .sh-chat-messages-pane {
@@ -1097,7 +1093,6 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
 
 .sh-chat-thread-item {
   border-radius: 0.75rem;
-  transition: background-color 0.15s ease;
 }
 
 .sh-chat-thread-item:hover {
@@ -1109,10 +1104,9 @@ html[data-bs-theme="dark"] .sh-chat-msg.peer {
 }
 
 html[data-bs-theme="dark"] .sh-chat-thread-item.active {
-  background-color: rgba(99, 102, 241, 0.24);
+  background-color: rgba(16, 185, 129, 0.22);
 }
 
-/* Emoji popover inside chat composer */
 .sh-emoji-tray {
   display: flex;
   flex-wrap: wrap;
@@ -1137,9 +1131,7 @@ html[data-bs-theme="dark"] .sh-chat-thread-item.active {
   background: var(--sh-primary-soft);
 }
 
-/* =========================================================
-   DESKTOP FLOATING MESSENGER DOCK (Facebook Chat Popups)
-   ========================================================= */
+/* Desktop Floating Messenger Dock */
 .sh-floating-chat-dock {
   position: fixed;
   bottom: 0;
@@ -1161,7 +1153,7 @@ html[data-bs-theme="dark"] .sh-chat-thread-item.active {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24);
+  box-shadow: 0 12px 32px rgba(10, 30, 24, 0.28);
   border: 1px solid var(--bs-border-color);
   border-bottom: 0;
 }
@@ -1206,7 +1198,7 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   height: 48px;
   border-radius: 50%;
   border: 2px solid var(--bs-body-bg);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 6px 16px rgba(10, 30, 24, 0.25);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1216,7 +1208,7 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   cursor: pointer;
 }
 
-/* Mobile WhatsApp / Messenger Fullscreen Chat */
+/* Mobile Fullscreen Chat */
 @media (max-width: 767.98px) {
   .sh-split-chat-card {
     height: calc(100dvh - 185px);
@@ -1247,18 +1239,18 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
 
 /* Call Modal Surface */
 .sh-call-modal-surface {
-  background: linear-gradient(160deg, #1e1b4b 0%, #312e81 50%, #0f766e 100%);
+  background: linear-gradient(160deg, #064e3b 0%, #0f766e 55%, #115e59 100%);
 }
 
 /* Mock University ID Card Preview */
 .sh-id-card-mockup {
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
   color: #ffffff;
   border-radius: 1rem;
   padding: 1.25rem;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 25px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 10px 25px rgba(15, 118, 110, 0.28);
 }
 
 .sh-id-card-mockup::after {
@@ -1269,14 +1261,13 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .x-small {
   font-size: 0.76rem;
 }
 
-/* Group item hover */
 .sh-group-item {
   border-radius: 0.65rem;
   transition: background-color 0.15s ease;
@@ -1286,16 +1277,14 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
   background-color: var(--bs-tertiary-bg);
 }
 
-/* Table headers in dark mode */
 html[data-bs-theme="dark"] .table-light {
-  --bs-table-bg: #17233b;
-  --bs-table-color: #e2e8f0;
+  --bs-table-bg: #16231e;
+  --bs-table-color: #e2efea;
   --bs-table-border-color: var(--sh-border-dark);
 }
 
-/* Auth & ID Upload Preview */
 .sh-auth-aside {
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
 }
 
 .sh-upload-preview {
@@ -1308,16 +1297,15 @@ html[data-bs-theme="dark"] .table-light {
   object-fit: contain;
 }
 
-/* Group Cover & Profile Cover */
 .sh-group-cover {
   min-height: 130px;
   height: auto;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
 }
 
 .sh-profile-hero-cover {
   height: 190px;
-  background: var(--sh-gradient);
+  background: var(--sh-crest-gradient);
   background-size: cover;
   background-position: center;
   position: relative;

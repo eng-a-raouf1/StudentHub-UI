@@ -2,7 +2,8 @@
    StudentHub Bilingual Dictionary (Arabic RTL / English LTR)
    ========================================================= */
 
-window.StudentHubI18n = {
+window.StudentHub = window.StudentHub || {};
+window.StudentHub.I18n = {
   ar: {
     pageTitle: "StudentHub | الشبكة الأكاديمية لطلاب الجامعات",
     demoBarLabel: "وضع المعاينة التفاعلي",

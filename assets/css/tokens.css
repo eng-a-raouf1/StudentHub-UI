@@ -1,0 +1,48 @@
+/* =========================================================
+   StudentHub Design Tokens
+   100% Original Brand Identity:
+   Campus Emerald (#0f766e / #10b981) + Scholar Amber (#d97706 / #f59e0b)
+   Supports Light/Dark themes and RTL (Cairo) / LTR (Inter)
+   ========================================================= */
+
+:root {
+  /* Brand Palette */
+  --sh-primary: #0f766e;
+  --sh-primary-hover: #115e59;
+  --sh-primary-bright: #10b981;
+  --sh-accent: #d97706;
+  --sh-accent-soft: rgba(217, 119, 6, 0.14);
+  --sh-gradient: linear-gradient(135deg, #065f46 0%, #0f766e 52%, #10b981 100%);
+  --sh-crest-gradient: linear-gradient(135deg, #0f766e 0%, #059669 60%, #f59e0b 100%);
+  --sh-primary-soft: rgba(15, 118, 110, 0.12);
+
+  /* Neutral Light Surfaces (Warm Academic Ivory - distinct from Facebook gray) */
+  --sh-bg-light: #f2f5f3;
+  --sh-surface-light: #ffffff;
+  --sh-surface-elevated-light: #e8efec;
+  --sh-border-light: rgba(15, 45, 38, 0.09);
+
+  /* Neutral Dark Surfaces (Deep Obsidian Pine) */
+  --sh-bg-dark: #0a100e;
+  --sh-surface-dark: #111b18;
+  --sh-surface-elevated-dark: #1a2924;
+  --sh-border-dark: rgba(167, 243, 208, 0.13);
+
+  /* Motion Curves */
+  --sh-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Bootstrap Theme Bridge */
+  --bs-primary: #0f766e;
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-link-color: #0f766e;
+  --bs-link-hover-color: #115e59;
+  --bs-link-color-rgb: 15, 118, 110;
+}
+
+html[data-bs-theme="dark"] {
+  --bs-primary: #10b981;
+  --bs-primary-rgb: 16, 185, 129;
+  --bs-link-color: #34d399;
+  --bs-link-hover-color: #6ee7b7;
+}

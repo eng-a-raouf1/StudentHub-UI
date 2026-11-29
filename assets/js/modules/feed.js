@@ -1,0 +1,566 @@
+/* =========================================================
+   News Feed, Sidebars, Post Cards & Share Modal Module
+   ========================================================= */
+
+window.StudentHub = window.StudentHub || {};
+window.StudentHub.Modules = window.StudentHub.Modules || {};
+
+window.StudentHub.Modules.Feed = (() => {
+  "use strict";
+
+  const { REACTION_MAP } = window.StudentHub.Config;
+  const { t, loc, escapeHtml, getPostAvatarHtml } = window.StudentHub.UI;
+  const store = () => window.StudentHub.Store.state;
+
+  function getPostBadge(type) {
+    const map = {
+      summary: { cls: "text-bg-success", label: t("typeSummary"), icon: "bi-file-earmark-text-fill" },
+      question: { cls: "text-bg-warning", label: t("typeQuestion"), icon: "bi-question-circle-fill" },
+      academic: { cls: "text-bg-primary-soft", label: t("typeAcademic"), icon: "bi-mortarboard-fill" },
+      social: { cls: "text-bg-info", label: t("typeSocial"), icon: "bi-calendar-event-fill" },
+      announcement: { cls: "text-bg-danger", label: t("typeAnnouncement"), icon: "bi-megaphone-fill" }
+    };
+    return map[type] || map.academic;
+  }
+
+  function renderPostCard(post, { allowModeratorDelete = false } = {}) {
+    const s = store();
+    const badge = getPostBadge(post.post_type);
+    const groupObj = post.group_id ? s.data.groups.find((g) => g.group_id === post.group_id) : null;
+    const commentsOpen = s.openCommentPostIds.has(post.post_id);
+    const myReaction = post.myReaction || (post.likedByMe ? "like" : null);
+    const reactMeta = myReaction ? REACTION_MAP[myReaction] || REACTION_MAP.like : null;
+
+    const mediaHtml = post.media
+      ? post.media.type === "video"
+        ? `<div class="mb-3"><video src="${escapeHtml(post.media.url)}" class="sh-post-media bg-dark" controls></video></div>`
+        : `<div class="mb-3"><img src="${escapeHtml(post.media.url)}" class="sh-post-media" loading="lazy" decoding="async" alt="Post Media" /></div>`
+      : "";
+
+    const repostHtml = post.repostedFrom
+      ? `<div class="p-3 rounded-3 border bg-body-tertiary mb-3">
+           <div class="x-small fw-bold text-primary mb-1">
+             <i class="bi bi-repeat me-1"></i>${escapeHtml(t("sharedPostTag"))} • ${escapeHtml(
+          loc(post.repostedFrom.author)
+        )}
+           </div>
+           <div class="small text-body-secondary">${escapeHtml(loc(post.repostedFrom.content))}</div>
+         </div>`
+      : "";
+
+    const attachHtml = post.attachment
+      ? `<div class="p-2 px-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between gap-2 mb-3 sh-attach-card">
+           <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+             <i class="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+             <div class="min-w-0 flex-grow-1">
+               <div class="small fw-semibold sh-break-filename">${escapeHtml(post.attachment.name)}</div>
+               <div class="x-small text-body-secondary">${escapeHtml(post.attachment.size)}</div>
+             </div>
+           </div>
+           <span class="badge text-bg-primary-soft flex-shrink-0">PDF</span>
+         </div>`
+      : "";
+
+    const authorAttr = post.user_id !== 1 ? `data-view-peer-profile="${post.user_id}"` : "";
+
+    return `
+      <article class="card sh-card sh-post-card ${post.isOfficial ? "border-danger-subtle" : ""}" data-post-id="${
+      post.post_id
+    }">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+              <span class="sh-avatar sh-avatar-md text-white fw-bold flex-shrink-0 ${
+                post.user_id !== 1 ? "sh-clickable-author" : ""
+              }" style="background:${post.avatarColor}" ${authorAttr}>
+                ${getPostAvatarHtml(post.user_id, loc(post.initials))}
+              </span>
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                  <span class="fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" ${authorAttr}>${escapeHtml(
+      loc(post.author)
+    )}</span>
+                  ${
+                    post.verified
+                      ? `<i class="bi bi-patch-check-fill text-primary small" title="${escapeHtml(
+                          t("verifiedStudent")
+                        )}"></i>`
+                      : ""
+                  }
+                  <span class="badge ${badge.cls} x-small ms-1">
+                    <i class="bi ${badge.icon} me-1"></i>${escapeHtml(badge.label)}
+                  </span>
+                </div>
+                <div class="x-small text-body-secondary">
+                  ${escapeHtml(loc(post.faculty))} • ${escapeHtml(loc(post.createdAt))}
+                  ${
+                    groupObj
+                      ? ` • <span class="text-primary fw-semibold sh-clickable-author" data-open-group-detail="${
+                          groupObj.group_id
+                        }">${escapeHtml(loc(groupObj.name))}</span>`
+                      : ""
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+              ${
+                allowModeratorDelete
+                  ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 x-small fw-semibold" data-mod-delete-post="${
+                      post.post_id
+                    }">
+                      <i class="bi bi-shield-x me-1"></i>${escapeHtml(t("modDeletePostBtn"))}
+                    </button>`
+                  : ""
+              }
+              <div class="dropdown">
+                <button class="btn btn-sm btn-link text-body-secondary p-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="bi bi-three-dots"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-open-share="${
+                      post.post_id
+                    }">
+                      <i class="bi bi-share-fill text-primary"></i>
+                      <span>${escapeHtml(t("shareBtn"))}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger" data-open-report="${
+                      post.post_id
+                    }">
+                      <i class="bi bi-flag-fill"></i>
+                      <span>${escapeHtml(t("reportBtn"))}</span>
+                    </button>
+                  </li>
+                  ${
+                    post.user_id === s.data.currentUser.user_id
+                      ? `<li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-delete-post="${
+                            post.post_id
+                          }">
+                            <i class="bi bi-trash"></i>
+                            <span>${escapeHtml(t("deleteBtn"))}</span>
+                          </button>
+                        </li>`
+                      : ""
+                  }
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <p class="mb-3 lh-base">${escapeHtml(loc(post.content))}</p>
+          ${repostHtml}
+          ${mediaHtml}
+          ${attachHtml}
+
+          <div class="d-flex justify-content-between align-items-center x-small text-body-secondary pb-2 mb-2 border-bottom">
+            <span class="sh-reaction-stack-badge">
+              <span>${reactMeta ? reactMeta.emoji : "👍"}</span>
+              ${post.likesCount > 3 && !myReaction ? "<span>❤️💡</span>" : ""}
+              <span class="fw-semibold ms-1">${post.likesCount}</span>
+            </span>
+            <span>
+              <button type="button" class="btn btn-link p-0 x-small text-body-secondary text-decoration-none" data-toggle-comments="${
+                post.post_id
+              }">
+                ${post.comments.length} ${escapeHtml(t("commentsLabel"))}
+              </button>
+            </span>
+          </div>
+
+          <div class="row g-1 text-center">
+            <div class="col-3">
+              <div class="sh-reaction-wrap">
+                <div class="sh-reaction-tray">
+                  ${Object.entries(REACTION_MAP)
+                    .map(
+                      ([key, r]) => `
+                    <button type="button" class="sh-reaction-emoji-btn" data-set-reaction="${
+                      post.post_id
+                    }:${key}" title="${escapeHtml(t(r.labelKey))}">
+                      ${r.emoji}
+                    </button>`
+                    )
+                    .join("")}
+                </div>
+                <button type="button" class="btn sh-post-action-btn w-100 ${
+                  reactMeta ? reactMeta.cls : ""
+                }" data-toggle-like="${post.post_id}">
+                  <span class="me-1">${reactMeta ? reactMeta.emoji : '<i class="bi bi-hand-thumbs-up"></i>'}</span>
+                  <span class="d-none d-sm-inline">${escapeHtml(
+                    reactMeta ? t(reactMeta.labelKey) : t("likeBtn")
+                  )}</span>
+                </button>
+              </div>
+            </div>
+            <div class="col-3">
+              <button type="button" class="btn sh-post-action-btn w-100" data-toggle-comments="${post.post_id}">
+                <i class="bi bi-chat-dots me-1"></i>
+                <span class="d-none d-sm-inline">${escapeHtml(t("commentBtn"))}</span>
+              </button>
+            </div>
+            <div class="col-3">
+              <button type="button" class="btn sh-post-action-btn w-100 ${
+                post.savedByMe ? "saved" : ""
+              }" data-toggle-save="${post.post_id}">
+                <i class="bi ${post.savedByMe ? "bi-bookmark-fill" : "bi-bookmark"} me-1"></i>
+                <span class="d-none d-sm-inline">${escapeHtml(post.savedByMe ? t("savedBtn") : t("saveBtn"))}</span>
+              </button>
+            </div>
+            <div class="col-3">
+              <button type="button" class="btn sh-post-action-btn w-100" data-open-share="${post.post_id}">
+                <i class="bi bi-share me-1"></i>
+                <span class="d-none d-sm-inline">${escapeHtml(t("shareBtn"))}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-top ${commentsOpen ? "" : "d-none"}" id="comments-box-${post.post_id}">
+            <div class="d-flex flex-column gap-2 mb-3">
+              ${post.comments
+                .map(
+                  (c) => `
+                <div class="d-flex gap-2 align-items-start">
+                  <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${c.avatarColor}">
+                    ${escapeHtml(loc(c.initials))}
+                  </span>
+                  <div class="flex-grow-1">
+                    <div class="sh-comment-bubble">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold x-small">${escapeHtml(loc(c.author))}</span>
+                        <span class="x-small text-body-secondary">${escapeHtml(loc(c.createdAt))}</span>
+                      </div>
+                      <div class="small mt-1">${escapeHtml(loc(c.content))}</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 px-2 mt-1 x-small text-body-secondary">
+                      <button type="button" class="btn btn-link p-0 x-small text-decoration-none fw-semibold ${
+                        c.likedByMe ? "text-primary" : "text-body-secondary"
+                      }" data-like-comment="${post.post_id}:${c.comment_id}">
+                        ${escapeHtml(c.likedByMe ? t("likedBtn") : t("likeBtn"))}
+                        ${c.likesCount ? ` (${c.likesCount})` : ""}
+                      </button>
+                    </div>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>
+
+            <form class="d-flex gap-2" data-comment-form="${post.post_id}">
+              <input
+                type="text"
+                class="form-control form-control-sm rounded-pill px-3"
+                placeholder="${escapeHtml(t("addCommentPlaceholder"))}"
+                required
+              />
+              <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+                ${escapeHtml(t("sendCommentBtn"))}
+              </button>
+            </form>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function renderGroupsSidebar() {
+    const container = document.getElementById("groups-sidebar-list");
+    const select = document.getElementById("new-post-group");
+    if (!container || !select) return;
+
+    const s = store();
+    const groups = s.data.groups;
+    const badge = document.getElementById("joined-groups-badge");
+    if (badge) badge.textContent = groups.filter((g) => g.joined).length;
+
+    container.innerHTML = groups
+      .map(
+        (g) => `
+      <div class="sh-group-item p-2 d-flex align-items-start justify-content-between gap-2 ${
+        s.selectedGroupId === g.group_id ? "bg-primary-subtle" : ""
+      }">
+        <button type="button" class="btn btn-link text-start p-0 text-decoration-none flex-grow-1" data-open-group-detail="${
+          g.group_id
+        }">
+          <div class="d-flex align-items-center gap-2">
+            <span class="sh-avatar sh-avatar-sm text-bg-primary-soft rounded-3">
+              <i class="bi ${g.icon}"></i>
+            </span>
+            <div>
+              <div class="small fw-bold text-body">${escapeHtml(loc(g.name))}</div>
+              <div class="x-small text-body-secondary">
+                ${escapeHtml(loc(g.type))} • ${g.membersCount} ${escapeHtml(t("membersWord"))}
+                ${
+                  g.isModerator
+                    ? `<span class="badge text-bg-amber-soft ms-1">${escapeHtml(t("groupModBadge"))}</span>`
+                    : ""
+                }
+              </div>
+            </div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-sm ${
+          g.joined ? "btn-outline-secondary" : "btn-outline-primary"
+        } py-0 px-2 x-small flex-shrink-0" data-toggle-join-group="${g.group_id}">
+          ${escapeHtml(g.joined ? t("joinedGroup") : t("joinGroup"))}
+        </button>
+      </div>`
+      )
+      .join("");
+
+    select.innerHTML = groups
+      .filter((g) => g.joined)
+      .map((g) => `<option value="${g.group_id}">${escapeHtml(loc(g.name))}</option>`)
+      .join("");
+  }
+
+  function renderNewsFeed() {
+    const container = document.getElementById("news-feed-container");
+    const banner = document.getElementById("feed-context-banner");
+    const bannerText = document.getElementById("feed-context-text");
+    if (!container) return;
+
+    const s = store();
+    const allPosts = s.data.posts;
+    const allCount = document.getElementById("nav-all-count");
+    if (allCount) allCount.textContent = allPosts.length;
+    const savedCount = document.getElementById("nav-saved-count");
+    if (savedCount) savedCount.textContent = allPosts.filter((p) => p.savedByMe).length;
+
+    let filtered = [...allPosts];
+    if (s.feedScope === "saved") {
+      filtered = filtered.filter((p) => p.savedByMe);
+    } else if (s.feedScope === "mine") {
+      filtered = filtered.filter((p) => p.user_id === s.data.currentUser.user_id);
+    }
+    if (s.postTypeFilter !== "all") {
+      filtered = filtered.filter((p) => p.post_type === s.postTypeFilter);
+    }
+    if (s.selectedGroupId !== null) {
+      filtered = filtered.filter((p) => p.group_id === s.selectedGroupId);
+    }
+
+    const q = s.searchQuery.trim().toLowerCase();
+    if (q) {
+      filtered = filtered.filter(
+        (p) =>
+          loc(p.content).toLowerCase().includes(q) ||
+          loc(p.author).toLowerCase().includes(q) ||
+          loc(p.faculty).toLowerCase().includes(q)
+      );
+    }
+
+    const contextMessages = [];
+    if (s.selectedGroupId !== null) {
+      const grp = s.data.groups.find((g) => g.group_id === s.selectedGroupId);
+      if (grp) contextMessages.push(`${t("filteringByGroup")} ${loc(grp.name)}`);
+    }
+    if (q) contextMessages.push(`${t("filteringBySearch")} "${s.searchQuery}"`);
+    if (s.feedScope === "saved") contextMessages.push(t("filteringBySaved"));
+    if (s.feedScope === "mine") contextMessages.push(t("filteringByMine"));
+
+    if (banner && bannerText) {
+      if (contextMessages.length) {
+        banner.classList.remove("d-none");
+        banner.classList.add("d-flex");
+        bannerText.textContent = contextMessages.join(" • ");
+      } else {
+        banner.classList.add("d-none");
+        banner.classList.remove("d-flex");
+      }
+    }
+
+    if (!filtered.length) {
+      container.innerHTML = `
+        <div class="card sh-card p-5 text-center text-body-secondary">
+          <i class="bi bi-journal-x fs-1 mb-2 opacity-50"></i>
+          <p class="mb-0 fw-semibold">${escapeHtml(t("noPostsFound"))}</p>
+        </div>`;
+    } else {
+      container.innerHTML = filtered.map((post) => renderPostCard(post)).join("");
+    }
+
+    window.StudentHub.Modules.Stories.renderStoriesStrip();
+  }
+
+  function renderRightSidebar() {
+    const s = store();
+    const annEl = document.getElementById("official-announcements-list");
+    if (annEl) {
+      annEl.innerHTML = s.data.officialAnnouncements
+        .map(
+          (ann) => `
+        <div class="p-2 rounded-3 bg-body-tertiary border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="x-small fw-bold text-primary">${escapeHtml(loc(ann.dept))}</span>
+            <span class="x-small text-body-secondary">${escapeHtml(loc(ann.date))}</span>
+          </div>
+          <div class="small fw-bold mb-1">${escapeHtml(loc(ann.title))}</div>
+          <div class="x-small text-body-secondary lh-sm">${escapeHtml(loc(ann.body))}</div>
+        </div>`
+        )
+        .join("");
+    }
+
+    const reqContainer = document.getElementById("friend-requests-list");
+    const reqs = s.data.friendRequests;
+    const reqCount = document.getElementById("friend-requests-count");
+    if (reqCount) reqCount.textContent = reqs.length;
+
+    if (reqContainer) {
+      if (!reqs.length) {
+        reqContainer.innerHTML = `<div class="small text-body-secondary text-center py-2">${escapeHtml(
+          t("noFriendRequests")
+        )}</div>`;
+      } else {
+        reqContainer.innerHTML = reqs
+          .map(
+            (r) => `
+          <div class="d-flex align-items-start gap-2">
+            <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:${r.avatarColor}">
+              ${escapeHtml(loc(r.initials))}
+            </span>
+            <div class="flex-grow-1">
+              <div class="small fw-bold">${escapeHtml(loc(r.name))}</div>
+              <div class="x-small text-body-secondary mb-2">${escapeHtml(loc(r.faculty))}</div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm py-0 px-2 flex-grow-1 x-small fw-semibold" data-accept-friend="${
+                  r.user_id
+                }">
+                  ${escapeHtml(t("acceptBtn"))}
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 flex-grow-1 x-small" data-decline-friend="${
+                  r.user_id
+                }">
+                  ${escapeHtml(t("declineBtn"))}
+                </button>
+              </div>
+            </div>
+          </div>`
+          )
+          .join("");
+      }
+    }
+
+    const onlineEl = document.getElementById("online-friends-list");
+    if (onlineEl) {
+      onlineEl.innerHTML = s.data.friends
+        .map(
+          (f) => `
+        <button type="button" class="btn btn-link text-decoration-none w-100 text-start sh-group-item p-2 d-flex align-items-center justify-content-between" data-open-chat="${
+          f.user_id
+        }">
+          <span class="d-flex align-items-center gap-2">
+            <span class="position-relative">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+                ${escapeHtml(loc(f.initials))}
+              </span>
+              <span class="position-absolute bottom-0 end-0 p-1 border border-2 border-white rounded-circle ${
+                f.online ? "bg-success sh-online-pulse" : "bg-secondary"
+              }"></span>
+            </span>
+            <span>
+              <span class="d-block small fw-semibold text-body">${escapeHtml(loc(f.name))}</span>
+              <span class="d-block x-small text-body-secondary">${escapeHtml(loc(f.faculty))}</span>
+            </span>
+          </span>
+          <i class="bi bi-chat-dots text-primary"></i>
+        </button>`
+        )
+        .join("");
+    }
+  }
+
+  function renderComposerAttachmentPreview() {
+    const box = document.getElementById("composer-attachment-preview");
+    if (!box) return;
+    const att = store().composerAttachment;
+    if (!att) {
+      box.classList.add("d-none");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("d-none");
+    const previewInner =
+      att.type === "image"
+        ? `<img src="${escapeHtml(att.url)}" class="rounded-2" style="max-height:110px;max-width:160px;object-fit:cover" loading="lazy" alt="preview" />`
+        : att.type === "video"
+        ? `<video src="${escapeHtml(att.url)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
+        : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3 flex-shrink-0"></i>`;
+
+    box.innerHTML = `
+      <div class="d-flex align-items-center justify-content-between gap-2 sh-attach-card">
+        <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+          ${previewInner}
+          <div class="min-w-0 flex-grow-1">
+            <div class="small fw-semibold sh-break-filename">${escapeHtml(att.name)}</div>
+            <div class="x-small text-body-secondary">${escapeHtml(att.size)}</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0" id="clear-composer-att-btn" title="${escapeHtml(
+          t("removeAttachmentTitle")
+        )}">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>`;
+  }
+
+  function openSharePostModal(postId) {
+    const post = store().data.posts.find((p) => p.post_id === postId);
+    if (!post) return;
+
+    document.getElementById("share-post-body").innerHTML = `
+      <div class="p-3 rounded-3 bg-body-tertiary border mb-3 small">
+        <div class="fw-bold mb-1">${escapeHtml(loc(post.author))}</div>
+        <div class="text-body-secondary">${escapeHtml(loc(post.content).slice(0, 140))}${
+      loc(post.content).length > 140 ? "…" : ""
+    }</div>
+      </div>
+
+      <div class="d-grid gap-2 mb-3">
+        <button type="button" class="btn btn-primary fw-semibold" data-repost-feed="${post.post_id}">
+          <i class="bi bi-repeat me-1"></i>${escapeHtml(t("repostToFeedBtn"))}
+        </button>
+        <button type="button" class="btn btn-outline-secondary fw-semibold" data-copy-post-link="${post.post_id}">
+          <i class="bi bi-link-45deg me-1"></i>${escapeHtml(t("copyLinkBtn"))}
+        </button>
+      </div>
+
+      <div class="small fw-bold mb-2">${escapeHtml(t("shareToChatTitle"))}</div>
+      <div class="d-flex flex-column gap-2">
+        ${store().data.friends
+          .map(
+            (f) => `
+          <div class="d-flex align-items-center justify-content-between p-2 rounded-3 border">
+            <div class="d-flex align-items-center gap-2">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:${f.avatarColor}">
+                ${escapeHtml(loc(f.initials))}
+              </span>
+              <span class="small fw-semibold">${escapeHtml(loc(f.name))}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-share-to-friend="${
+              post.post_id
+            }:${f.user_id}">
+              <i class="bi bi-send-fill me-1"></i>${escapeHtml(t("sendCommentBtn"))}
+            </button>
+          </div>`
+          )
+          .join("")}
+      </div>`;
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("sharePostModal")).show();
+  }
+
+  return {
+    getPostBadge,
+    renderPostCard,
+    renderGroupsSidebar,
+    renderNewsFeed,
+    renderRightSidebar,
+    renderComposerAttachmentPreview,
+    openSharePostModal
+  };
+})();

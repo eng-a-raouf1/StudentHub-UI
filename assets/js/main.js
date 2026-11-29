@@ -1,0 +1,1384 @@
+/* =========================================================
+   StudentHub Application Bootstrapper & Event Router
+   Coordinates Config, Store, Services, and UI Feature Modules
+   ========================================================= */
+
+(() => {
+  "use strict";
+
+  const { Config, Store, UI, Services, Modules } = window.StudentHub;
+  const { STORAGE_KEYS, CDN } = Config;
+  const { t, loc, escapeHtml, showToast, animatePop, readImageFileAsDataUrl, applyAvatarElement, applyCoverElement, formatFileAttachmentMeta } = UI;
+
+  // Hook 401 unauthorized globally for Backend JWT integration
+  window.StudentHub.onUnauthorized = () => {
+    Modules.AuthVerification.performLogout(router);
+  };
+
+  function applyTheme(theme) {
+    Store.state.theme = theme;
+    localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    document.documentElement.setAttribute("data-bs-theme", theme);
+
+    const icon = document.getElementById("theme-toggle-icon");
+    if (icon) {
+      icon.className = theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
+    }
+  }
+
+  function applyLanguage(lang) {
+    Store.state.lang = lang;
+    localStorage.setItem(STORAGE_KEYS.LANG, lang);
+
+    const toastContainer = document.getElementById("toast-container");
+    if (toastContainer) toastContainer.innerHTML = "";
+
+    const html = document.documentElement;
+    const isRtl = lang === "ar";
+    html.setAttribute("lang", lang);
+    html.setAttribute("dir", isRtl ? "rtl" : "ltr");
+
+    const bsLink = document.getElementById("bootstrap-css");
+    const targetHref = isRtl ? CDN.BOOTSTRAP_RTL : CDN.BOOTSTRAP_LTR;
+    if (bsLink && bsLink.getAttribute("href") !== targetHref) {
+      bsLink.setAttribute("href", targetHref);
+    }
+
+    document.title = t("pageTitle");
+    const langLabel = document.getElementById("lang-toggle-label");
+    if (langLabel) langLabel.textContent = isRtl ? "English" : "العربية";
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.setAttribute("title", t(el.dataset.i18nTitle));
+    });
+
+    renderAll();
+  }
+
+  function renderAll() {
+    Modules.Navbar.renderNavbarUser();
+    Modules.Navbar.renderNotifications();
+    Modules.Navbar.renderMessagesDropdown();
+
+    const s = Store.state;
+    // Lazy View Rendering: only render the active view/tab for maximum speed
+    if (s.roleView === "student") {
+      if (s.studentTab === "feed") {
+        Modules.Feed.renderGroupsSidebar();
+        Modules.Feed.renderNewsFeed();
+        Modules.Feed.renderRightSidebar();
+      } else if (s.studentTab === "groups") {
+        Modules.Groups.renderGroupsView();
+      } else if (s.studentTab === "profile") {
+        Modules.Profile.renderProfileView();
+      } else if (s.studentTab === "chat") {
+        Modules.Messenger.renderSplitChatView();
+      }
+    } else if (s.roleView === "verification") {
+      Modules.AuthVerification.renderVerificationView();
+    } else if (s.roleView === "admin") {
+      Modules.Admin.renderAdminView();
+    }
+
+    Modules.Messenger.renderFloatingChatDock();
+  }
+
+  const router = {
+    switchRoleView(viewName) {
+      const s = Store.state;
+      if ((viewName === "student" || viewName === "admin") && !s.isAuthenticated) {
+        s.isAuthenticated = true;
+        Modules.AuthVerification.syncAuthUI();
+      }
+      s.roleView = viewName;
+      document.querySelectorAll(".role-view").forEach((sec) => sec.classList.add("d-none"));
+      document.getElementById(`view-${viewName}`)?.classList.remove("d-none");
+
+      document.querySelectorAll("[data-role-view]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.roleView === viewName);
+      });
+      renderAll();
+    },
+
+    switchStudentTab(tabName) {
+      const s = Store.state;
+      if (s.roleView !== "student") {
+        router.switchRoleView("student");
+      }
+      s.studentTab = tabName;
+
+      document.querySelectorAll(".student-subview").forEach((el) => el.classList.add("d-none"));
+      document.getElementById(`student-subview-${tabName}`)?.classList.remove("d-none");
+
+      document.querySelectorAll("[data-student-tab]").forEach((btn) => {
+        if (
+          btn.classList.contains("dropdown-item") ||
+          btn.classList.contains("list-group-item") ||
+          btn.id === "sidebar-user-name"
+        ) {
+          return;
+        }
+        btn.classList.toggle("active", btn.dataset.studentTab === tabName);
+      });
+
+      renderAll();
+    }
+  };
+
+  function bindEvents() {
+    const s = Store.state;
+
+    document.querySelectorAll("[data-role-view]").forEach((btn) => {
+      btn.addEventListener("click", () => router.switchRoleView(btn.dataset.roleView));
+    });
+    document.querySelectorAll("[data-role-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => router.switchRoleView(btn.dataset.roleJump));
+    });
+
+    document.getElementById("brand-home-link")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      s.activeGroupId = null;
+      router.switchStudentTab("feed");
+    });
+
+    document.getElementById("open-full-chat-btn")?.addEventListener("click", () => {
+      router.switchStudentTab("chat");
+    });
+
+    document.getElementById("lang-toggle-btn")?.addEventListener("click", () => {
+      applyLanguage(s.lang === "ar" ? "en" : "ar");
+    });
+
+    document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
+      applyTheme(s.theme === "light" ? "dark" : "light");
+    });
+
+    // Global Search
+    const searchInput = document.getElementById("global-search-input");
+    const clearSearchBtn = document.getElementById("clear-search-btn");
+    searchInput?.addEventListener("input", (e) => {
+      s.searchQuery = e.target.value;
+      clearSearchBtn?.classList.toggle("d-none", !s.searchQuery.trim());
+      renderAll();
+    });
+    clearSearchBtn?.addEventListener("click", () => {
+      s.searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      clearSearchBtn.classList.add("d-none");
+      renderAll();
+    });
+
+    document.getElementById("reset-feed-filter-btn")?.addEventListener("click", () => {
+      s.feedScope = "all";
+      s.postTypeFilter = "all";
+      s.selectedGroupId = null;
+      s.searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      clearSearchBtn?.classList.add("d-none");
+      document.querySelectorAll("[data-feed-scope]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.feedScope === "all")
+      );
+      document.querySelectorAll("[data-post-filter]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.postFilter === "all")
+      );
+      Modules.Feed.renderGroupsSidebar();
+      Modules.Feed.renderNewsFeed();
+    });
+
+    document.getElementById("left-nav-list")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-feed-scope]");
+      if (!btn) return;
+      s.feedScope = btn.dataset.feedScope;
+      document.querySelectorAll("[data-feed-scope]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      Modules.Feed.renderNewsFeed();
+    });
+
+    document.getElementById("feed-type-pills")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-post-filter]");
+      if (!btn) return;
+      s.postTypeFilter = btn.dataset.postFilter;
+      document.querySelectorAll("[data-post-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      Modules.Feed.renderNewsFeed();
+    });
+
+    document.getElementById("new-post-visibility")?.addEventListener("change", (e) => {
+      document
+        .getElementById("composer-group-select-wrap")
+        ?.classList.toggle("d-none", e.target.value !== "group");
+    });
+
+    document.getElementById("new-post-media-input")?.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      s.composerAttachment = formatFileAttachmentMeta(file);
+      e.target.value = "";
+      Modules.Feed.renderComposerAttachmentPreview();
+    });
+
+    document.getElementById("new-post-pdf-input")?.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      s.composerAttachment = formatFileAttachmentMeta(file, "file");
+      e.target.value = "";
+      Modules.Feed.renderComposerAttachmentPreview();
+    });
+
+    document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
+      const contentEl = document.getElementById("new-post-content");
+      const text = contentEl?.value.trim() || "";
+      const compAtt = s.composerAttachment;
+      if (!text && !compAtt) {
+        showToast(t("toastPostEmpty"), "warning");
+        contentEl?.focus();
+        return;
+      }
+
+      const postType = document.getElementById("new-post-type").value;
+      const visibility = document.getElementById("new-post-visibility").value;
+      const groupId =
+        visibility === "group" ? Number(document.getElementById("new-post-group").value) : null;
+      const u = s.data.currentUser;
+
+      await Services.Feed.createPost(
+        {
+          post_id: Date.now(),
+          user_id: u.user_id,
+          author: u.full_name,
+          initials: u.initials,
+          avatarColor: u.avatarColor,
+          faculty: u.faculty,
+          verified: true,
+          post_type: postType,
+          visibility,
+          group_id: groupId,
+          createdAt: { ar: "الآن", en: "Just now" },
+          content: { ar: text, en: text },
+          attachment: compAtt && compAtt.type === "file" ? { name: compAtt.name, size: compAtt.size } : null,
+          media:
+            compAtt && (compAtt.type === "image" || compAtt.type === "video")
+              ? { type: compAtt.type, url: compAtt.url }
+              : null,
+          likesCount: 0,
+          likedByMe: false,
+          myReaction: null,
+          savedByMe: false,
+          comments: []
+        },
+        compAtt
+      );
+
+      if (contentEl) contentEl.value = "";
+      s.composerAttachment = null;
+      Modules.Feed.renderComposerAttachmentPreview();
+      Modules.Navbar.renderNavbarUser();
+      Modules.Feed.renderNewsFeed();
+      showToast(t("toastPostPublished"), "success");
+    });
+
+    document.getElementById("mark-all-read-btn")?.addEventListener("click", () => {
+      s.data.notifications.forEach((n) => (n.unread = false));
+      Modules.Navbar.renderNotifications();
+    });
+
+    document.getElementById("notifications-list")?.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-notif-id]");
+      if (!item) return;
+      const n = s.data.notifications.find((x) => x.id === Number(item.dataset.notifId));
+      if (n) {
+        n.unread = false;
+        Modules.Navbar.renderNotifications();
+      }
+    });
+
+    // Auth & Login
+    document.getElementById("student-login-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value;
+      const password = document.getElementById("login-password").value;
+      if (await Modules.AuthVerification.performLogin(email, password, router)) {
+        e.target.reset();
+      }
+    });
+
+    document.getElementById("toggle-login-password")?.addEventListener("click", () => {
+      const input = document.getElementById("login-password");
+      const icon = document.querySelector("#toggle-login-password i");
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      if (icon) icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
+    });
+
+    document.getElementById("switch-to-register-link")?.addEventListener("click", () => {
+      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-auth-register-btn")).show();
+    });
+
+    document.querySelectorAll("[data-quick-login]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const email = btn.dataset.quickLogin === "admin" ? "admin@cu.edu.eg" : "ahmed.alaa@eng.cu.edu.eg";
+        Modules.AuthVerification.performLogin(email, "123456", router);
+      });
+    });
+
+    document.getElementById("logout-btn")?.addEventListener("click", () => {
+      Modules.AuthVerification.performLogout(router);
+    });
+
+    document.getElementById("nav-login-btn")?.addEventListener("click", () => {
+      router.switchRoleView("verification");
+      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-auth-login-btn")).show();
+    });
+
+    // Registration ID Preview & Submit
+    document.getElementById("reg-id-upload")?.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      readImageFileAsDataUrl(file, (dataUrl) => {
+        const img = document.getElementById("reg-id-preview-img");
+        const ph = document.getElementById("reg-id-preview-placeholder");
+        img.src = dataUrl;
+        img.classList.remove("d-none");
+        ph.classList.add("d-none");
+      });
+    });
+
+    document.getElementById("student-register-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("reg-fullname").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const faculty = document.getElementById("reg-faculty").value.trim();
+      const idFile = document.getElementById("reg-id-upload").files?.[0] || null;
+      const previewImg = document.getElementById("reg-id-preview-img").getAttribute("src") || "";
+
+      await Services.Auth.register({ full_name: name, email, password, faculty, idCardFile: idFile, previewImg });
+
+      e.target.reset();
+      document.getElementById("reg-id-preview-img").classList.add("d-none");
+      document.getElementById("reg-id-preview-placeholder").classList.remove("d-none");
+
+      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-verif-status-btn")).show();
+      Modules.Navbar.renderNavbarUser();
+      Modules.AuthVerification.renderVerificationView();
+      showToast(t("toastRegSubmitted"), "success");
+    });
+
+    // Global Delegated Clicks
+    document.addEventListener("click", async (e) => {
+      const tabBtn = e.target.closest("[data-student-tab]");
+      if (tabBtn) {
+        const nextTab = tabBtn.dataset.studentTab;
+        if (nextTab === "groups") s.activeGroupId = null;
+        else if (nextTab === "chat") s.mobileShowChat = false;
+        router.switchStudentTab(nextTab);
+        return;
+      }
+
+      if (e.target.closest("#clear-composer-att-btn")) {
+        s.composerAttachment = null;
+        Modules.Feed.renderComposerAttachmentPreview();
+        return;
+      }
+
+      const openGrpBtn = e.target.closest("[data-open-group-detail]");
+      if (openGrpBtn) {
+        s.activeGroupId = Number(openGrpBtn.dataset.openGroupDetail);
+        s.activeGroupSubTab = "posts";
+        const grp = s.data.groups.find((g) => g.group_id === s.activeGroupId);
+        s.groupModPreview = Boolean(grp && grp.isModerator);
+        router.switchStudentTab("groups");
+        return;
+      }
+
+      if (e.target.closest("#back-to-groups-btn")) {
+        s.activeGroupId = null;
+        Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      const grpCatBtn = e.target.closest("[data-group-cat]");
+      if (grpCatBtn) {
+        s.groupCategoryFilter = grpCatBtn.dataset.groupCat;
+        Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      const grpSubTab = e.target.closest("[data-group-subtab]");
+      if (grpSubTab) {
+        s.activeGroupSubTab = grpSubTab.dataset.groupSubtab;
+        Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      const pdfBtn = e.target.closest("[data-download-pdf]");
+      if (pdfBtn) {
+        showToast(`${t("downloadPdfBtn")}: ${pdfBtn.dataset.downloadPdf}`, "info");
+        return;
+      }
+
+      const modDelBtn = e.target.closest("[data-mod-delete-post]");
+      if (modDelBtn) {
+        await Services.Feed.deletePost(Number(modDelBtn.dataset.modDeletePost));
+        Modules.Groups.renderGroupsView();
+        showToast(t("toastGroupPostDeleted"), "warning");
+        return;
+      }
+
+      const modRoleBtn = e.target.closest("[data-toggle-member-role]");
+      if (modRoleBtn) {
+        await Services.Groups.toggleMemberRole(s.activeGroupId, Number(modRoleBtn.dataset.toggleMemberRole));
+        Modules.Groups.renderGroupsView();
+        showToast(t("toastMemberRoleUpdated"), "success");
+        return;
+      }
+
+      const removeMemBtn = e.target.closest("[data-remove-member]");
+      if (removeMemBtn) {
+        await Services.Groups.removeMember(s.activeGroupId, Number(removeMemBtn.dataset.removeMember));
+        Modules.Groups.renderGroupsView();
+        showToast(t("toastMemberRemoved"), "warning");
+        return;
+      }
+
+      const profSubTab = e.target.closest("[data-profile-subtab]");
+      if (profSubTab) {
+        s.profileSubTab = profSubTab.dataset.profileSubtab;
+        Modules.Profile.renderProfileView();
+        return;
+      }
+
+      if (e.target.closest("#profile-page-edit-btn") || e.target.closest("#profile-intro-edit-btn")) {
+        document.getElementById("open-profile-modal-btn")?.click();
+        return;
+      }
+
+      const peerProfBtn = e.target.closest("[data-view-peer-profile]");
+      if (peerProfBtn) {
+        Modules.Profile.openStudentQuickProfile(Number(peerProfBtn.dataset.viewPeerProfile), router.switchStudentTab);
+        return;
+      }
+
+      const quickProfChatBtn = e.target.closest("[data-quick-prof-chat]");
+      if (quickProfChatBtn) {
+        const pid = Number(quickProfChatBtn.dataset.quickProfChat);
+        bootstrap.Modal.getInstance(document.getElementById("studentQuickProfileModal"))?.hide();
+        Modules.Messenger.openFloatingChat(pid, router.switchStudentTab);
+        return;
+      }
+
+      const unfriendBtn = e.target.closest("[data-unfriend]");
+      if (unfriendBtn) {
+        await Services.Profile.unfriend(Number(unfriendBtn.dataset.unfriend));
+        renderAll();
+        showToast(t("toastUnfriended"), "secondary");
+        return;
+      }
+
+      // Chat & Messenger Actions
+      const chatFilterBtn = e.target.closest("[data-chat-filter]");
+      if (chatFilterBtn) {
+        s.chatFilter = chatFilterBtn.dataset.chatFilter;
+        Modules.Messenger.renderSplitChatView();
+        return;
+      }
+
+      if (e.target.closest("#toggle-chat-info-btn")) {
+        s.showChatInfoPanel = !s.showChatInfoPanel;
+        Modules.Messenger.renderSplitChatView();
+        return;
+      }
+
+      const selectPeerBtn = e.target.closest("[data-select-chat-peer]");
+      if (selectPeerBtn) {
+        const pid = Number(selectPeerBtn.dataset.selectChatPeer);
+        s.activeChatPeerId = pid;
+        s.mobileShowChat = true;
+        Services.Chat.markConversationRead(pid);
+        Modules.Messenger.renderSplitChatView();
+        Modules.Navbar.renderMessagesDropdown();
+        return;
+      }
+
+      if (e.target.closest("#mobile-chat-back-btn")) {
+        s.mobileShowChat = false;
+        Modules.Messenger.renderSplitChatView();
+        return;
+      }
+
+      const minMiniBtn = e.target.closest("[data-minimize-mini]");
+      if (minMiniBtn) {
+        const pid = Number(minMiniBtn.dataset.minimizeMini);
+        s.openFloatingChats = s.openFloatingChats.filter((id) => id !== pid);
+        if (!s.minimizedChatHeads.includes(pid)) s.minimizedChatHeads.push(pid);
+        Modules.Messenger.renderFloatingChatDock();
+        return;
+      }
+
+      const restoreMiniBtn = e.target.closest("[data-restore-mini]");
+      if (restoreMiniBtn) {
+        Modules.Messenger.openFloatingChat(Number(restoreMiniBtn.dataset.restoreMini), router.switchStudentTab);
+        return;
+      }
+
+      const closeMiniBtn = e.target.closest("[data-close-mini]");
+      if (closeMiniBtn) {
+        const pid = Number(closeMiniBtn.dataset.closeMini);
+        s.openFloatingChats = s.openFloatingChats.filter((id) => id !== pid);
+        s.minimizedChatHeads = s.minimizedChatHeads.filter((id) => id !== pid);
+        Modules.Messenger.renderFloatingChatDock();
+        return;
+      }
+
+      const expandMiniBtn = e.target.closest("[data-expand-mini]");
+      if (expandMiniBtn) {
+        const pid = Number(expandMiniBtn.dataset.expandMini);
+        s.activeChatPeerId = pid;
+        s.openFloatingChats = s.openFloatingChats.filter((id) => id !== pid);
+        s.minimizedChatHeads = s.minimizedChatHeads.filter((id) => id !== pid);
+        router.switchStudentTab("chat");
+        return;
+      }
+
+      const mutePeerBtn = e.target.closest("[data-toggle-mute-peer]");
+      if (mutePeerBtn) {
+        const pid = Number(mutePeerBtn.dataset.toggleMutePeer);
+        if (s.mutedPeerIds.has(pid)) s.mutedPeerIds.delete(pid);
+        else s.mutedPeerIds.add(pid);
+        Modules.Messenger.renderSplitChatView();
+        return;
+      }
+
+      const callBtn = e.target.closest("[data-start-call]");
+      if (callBtn) {
+        const [pidStr, type] = callBtn.dataset.startCall.split(":");
+        Modules.Messenger.openCallModal(Number(pidStr), type || "audio");
+        return;
+      }
+
+      if (e.target.closest("[data-call-toggle='mute']") && s.activeCallState) {
+        s.activeCallState.muted = !s.activeCallState.muted;
+        const btn = e.target.closest("[data-call-toggle='mute']");
+        btn.className = `btn ${
+          s.activeCallState.muted ? "btn-warning" : "btn-light bg-opacity-25 text-white border-0"
+        } rounded-circle`;
+        const icon = btn.querySelector("i");
+        if (icon) icon.className = `bi ${s.activeCallState.muted ? "bi-mic-mute-fill" : "bi-mic-fill"}`;
+        return;
+      }
+
+      if (e.target.closest("[data-call-end]")) {
+        if (s.activeCallState?.timerId) clearInterval(s.activeCallState.timerId);
+        s.activeCallState = null;
+        bootstrap.Modal.getInstance(document.getElementById("callModal"))?.hide();
+        return;
+      }
+
+      const msgReactBtn = e.target.closest("[data-react-msg]");
+      if (msgReactBtn) {
+        const [pidStr, idxStr, em] = msgReactBtn.dataset.reactMsg.split(":");
+        const peerId = Number(pidStr);
+        const msg = (s.data.conversations[peerId] || [])[Number(idxStr)];
+        if (msg) {
+          msg.reaction = msg.reaction === em ? null : em;
+          Modules.Messenger.updateChatPanesForPeer(peerId);
+        }
+        return;
+      }
+
+      const voicePlayBtn = e.target.closest("[data-toggle-voice]");
+      if (voicePlayBtn) {
+        Modules.Messenger.toggleVoicePlayback(voicePlayBtn.dataset.toggleVoice);
+        return;
+      }
+
+      const toggleEmojiBtn = e.target.closest("[data-toggle-emoji]");
+      if (toggleEmojiBtn) {
+        const tgt = toggleEmojiBtn.dataset.toggleEmoji;
+        const parsedTgt = tgt === "split" ? "split" : Number(tgt);
+        s.activeEmojiTarget = s.activeEmojiTarget === parsedTgt ? null : parsedTgt;
+        if (parsedTgt === "split") Modules.Messenger.renderSplitChatView();
+        else Modules.Messenger.renderFloatingChatDock();
+        return;
+      }
+
+      const insertEmojiBtn = e.target.closest("[data-insert-emoji]");
+      if (insertEmojiBtn) {
+        const [tgt, em] = insertEmojiBtn.dataset.insertEmoji.split(":");
+        const inputEl =
+          tgt === "split"
+            ? document.getElementById("split-chat-text-input")
+            : document.querySelector(`[data-mini-input="${tgt}"]`);
+        if (inputEl) {
+          inputEl.value += em;
+          inputEl.focus();
+          const iconEl =
+            tgt === "split"
+              ? document.getElementById("split-chat-submit-icon")
+              : document.querySelector(`[data-mini-submit-icon="${tgt}"]`);
+          if (iconEl) iconEl.className = "bi bi-send-fill";
+        }
+        return;
+      }
+
+      const startVoiceBtn = e.target.closest("[data-start-voice-rec]");
+      if (startVoiceBtn) {
+        const [mode, pidStr] = startVoiceBtn.dataset.startVoiceRec.split(":");
+        Modules.Messenger.startVoiceRecording(mode, Number(pidStr));
+        return;
+      }
+
+      if (e.target.closest("[data-cancel-voice-rec]")) {
+        Modules.Messenger.stopVoiceRecording(false);
+        return;
+      }
+
+      if (e.target.closest("[data-send-voice-rec]")) {
+        Modules.Messenger.stopVoiceRecording(true);
+        return;
+      }
+
+      const clearChatAttBtn = e.target.closest("[data-clear-chat-att]");
+      if (clearChatAttBtn) {
+        const tgt = clearChatAttBtn.dataset.clearChatAtt;
+        if (tgt === "split") s.pendingChatAttachment = null;
+        else delete s.floatingPendingAttachments[tgt];
+        Modules.Messenger.updateAttachmentPreviewDOM(tgt);
+        return;
+      }
+
+      // Stories
+      const openStoryBtn = e.target.closest("[data-open-story]");
+      if (openStoryBtn) {
+        Modules.Stories.openStoryViewer(Number(openStoryBtn.dataset.openStory));
+        return;
+      }
+
+      const storyNavBtn = e.target.closest("[data-story-nav]");
+      if (storyNavBtn) {
+        Modules.Stories.openStoryViewer(s.activeStoryIndex + Number(storyNavBtn.dataset.storyNav));
+        return;
+      }
+
+      const storyReactBtn = e.target.closest("[data-story-react]");
+      if (storyReactBtn) {
+        animatePop(storyReactBtn);
+        showToast(`${storyReactBtn.dataset.storyReact} ${t("storyQuickReactToast")}`, "primary");
+        return;
+      }
+
+      const delStoryBtn = e.target.closest("[data-delete-story]");
+      if (delStoryBtn) {
+        await Services.Feed.deleteStory(Number(delStoryBtn.dataset.deleteStory));
+        bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+        Modules.Stories.renderStoriesStrip();
+        showToast(t("toastStoryDeleted"), "secondary");
+        return;
+      }
+
+      const storySwatch = e.target.closest(".sh-story-swatch");
+      if (storySwatch) {
+        document.querySelectorAll(".sh-story-swatch").forEach((sw) => sw.classList.remove("active"));
+        storySwatch.classList.add("active");
+        return;
+      }
+
+      // Posts Interactions & Reactions
+      const setReactionBtn = e.target.closest("[data-set-reaction]");
+      if (setReactionBtn) {
+        const [pidStr, rKey] = setReactionBtn.dataset.setReaction.split(":");
+        const pid = Number(pidStr);
+        await Services.Feed.reactToPost(pid, rKey);
+        renderAll();
+        animatePop(document.querySelector(`[data-toggle-like="${pid}"]`));
+        return;
+      }
+
+      const likeCmtBtn = e.target.closest("[data-like-comment]");
+      if (likeCmtBtn) {
+        const [pidStr, cidStr] = likeCmtBtn.dataset.likeComment.split(":");
+        await Services.Feed.toggleCommentLike(Number(pidStr), Number(cidStr));
+        renderAll();
+        return;
+      }
+
+      const openShareBtn = e.target.closest("[data-open-share]");
+      if (openShareBtn) {
+        Modules.Feed.openSharePostModal(Number(openShareBtn.dataset.openShare));
+        return;
+      }
+
+      const shareToFriendBtn = e.target.closest("[data-share-to-friend]");
+      if (shareToFriendBtn) {
+        const [pidStr, fidStr] = shareToFriendBtn.dataset.shareToFriend.split(":");
+        const post = s.data.posts.find((p) => p.post_id === Number(pidStr));
+        const fid = Number(fidStr);
+        if (post) {
+          Modules.Messenger.sendChatMessage(fid, "", null, {
+            extraProps: { sharedPost: { author: post.author, content: post.content } }
+          });
+          bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+          showToast(t("toastPostSharedChat"), "success");
+          Modules.Messenger.openFloatingChat(fid, router.switchStudentTab);
+        }
+        return;
+      }
+
+      const repostBtn = e.target.closest("[data-repost-feed]");
+      if (repostBtn) {
+        const orig = s.data.posts.find((p) => p.post_id === Number(repostBtn.dataset.repostFeed));
+        if (orig) {
+          const u = s.data.currentUser;
+          await Services.Feed.createPost({
+            post_id: Date.now(),
+            user_id: u.user_id,
+            author: u.full_name,
+            initials: u.initials,
+            avatarColor: u.avatarColor,
+            faculty: u.faculty,
+            verified: true,
+            post_type: orig.post_type || "academic",
+            visibility: "public",
+            group_id: null,
+            createdAt: { ar: "الآن", en: "Just now" },
+            content: { ar: "", en: "" },
+            repostedFrom: { author: orig.author, content: orig.content },
+            attachment: null,
+            likesCount: 0,
+            likedByMe: false,
+            myReaction: null,
+            savedByMe: false,
+            comments: []
+          });
+          bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+          renderAll();
+          showToast(t("toastPostReposted"), "success");
+        }
+        return;
+      }
+
+      const copyLinkBtn = e.target.closest("[data-copy-post-link]");
+      if (copyLinkBtn) {
+        const url = `${location.origin}${location.pathname}#post-${copyLinkBtn.dataset.copyPostLink}`;
+        navigator.clipboard?.writeText(url).catch(() => {});
+        bootstrap.Modal.getInstance(document.getElementById("sharePostModal"))?.hide();
+        showToast(t("toastLinkCopied"), "info");
+        return;
+      }
+
+      const joinBtn = e.target.closest("[data-toggle-join-group]");
+      if (joinBtn) {
+        await Services.Groups.toggleJoin(Number(joinBtn.dataset.toggleJoinGroup));
+        renderAll();
+        return;
+      }
+
+      const likeBtn = e.target.closest("[data-toggle-like]");
+      if (likeBtn) {
+        const pid = Number(likeBtn.dataset.toggleLike);
+        await Services.Feed.reactToPost(pid, "like");
+        renderAll();
+        animatePop(document.querySelector(`[data-toggle-like="${pid}"]`));
+        return;
+      }
+
+      const saveBtn = e.target.closest("[data-toggle-save]");
+      if (saveBtn) {
+        const pid = Number(saveBtn.dataset.toggleSave);
+        await Services.Feed.toggleSave(pid);
+        renderAll();
+        animatePop(document.querySelector(`[data-toggle-save="${pid}"]`));
+        return;
+      }
+
+      const commentToggle = e.target.closest("[data-toggle-comments]");
+      if (commentToggle) {
+        const pid = Number(commentToggle.dataset.toggleComments);
+        if (s.openCommentPostIds.has(pid)) s.openCommentPostIds.delete(pid);
+        else s.openCommentPostIds.add(pid);
+        renderAll();
+        return;
+      }
+
+      const delPostBtn = e.target.closest("[data-delete-post]");
+      if (delPostBtn) {
+        await Services.Feed.deletePost(Number(delPostBtn.dataset.deletePost));
+        renderAll();
+        return;
+      }
+
+      const reportBtn = e.target.closest("[data-open-report]");
+      if (reportBtn) {
+        const pid = Number(reportBtn.dataset.openReport);
+        const post = s.data.posts.find((p) => p.post_id === pid);
+        if (post) {
+          document.getElementById("report-post-id").value = pid;
+          document.getElementById("report-post-preview").textContent = loc(post.content);
+          document.getElementById("report-details-input").value = "";
+          bootstrap.Modal.getOrCreateInstance(document.getElementById("reportModal")).show();
+        }
+        return;
+      }
+
+      // Friend Requests & Chat Quick Links
+      const acceptBtn = e.target.closest("[data-accept-friend]");
+      if (acceptBtn) {
+        await Services.Profile.acceptFriendRequest(Number(acceptBtn.dataset.acceptFriend));
+        renderAll();
+        showToast(t("toastFriendAccepted"), "success");
+        return;
+      }
+
+      const declineBtn = e.target.closest("[data-decline-friend]");
+      if (declineBtn) {
+        await Services.Profile.declineFriendRequest(Number(declineBtn.dataset.declineFriend));
+        renderAll();
+        showToast(t("toastFriendDeclined"), "secondary");
+        return;
+      }
+
+      const chatBtn = e.target.closest("[data-open-chat]");
+      if (chatBtn) {
+        Modules.Messenger.openFloatingChat(Number(chatBtn.dataset.openChat), router.switchStudentTab);
+        return;
+      }
+
+      // Verification Demo Toggle
+      const verifDemoBtn = e.target.closest("[data-verif-demo]");
+      if (verifDemoBtn) {
+        s.data.currentUser.verification_status = verifDemoBtn.dataset.verifDemo;
+        Modules.AuthVerification.renderVerificationView();
+        return;
+      }
+
+      // Admin Dashboard Actions
+      if (e.target.closest("#admin-jump-announcements-btn")) {
+        bootstrap.Tab.getOrCreateInstance(document.getElementById("admin-tab-announcements")).show();
+        return;
+      }
+
+      const inspectBtn = e.target.closest("[data-inspect-verif]");
+      if (inspectBtn) {
+        Modules.Admin.openIdInspectModal(Number(inspectBtn.dataset.inspectVerif), false);
+        return;
+      }
+
+      const openRejectBtn = e.target.closest("[data-open-reject-verif]");
+      if (openRejectBtn) {
+        Modules.Admin.openIdInspectModal(Number(openRejectBtn.dataset.openRejectVerif), true);
+        return;
+      }
+
+      const approveVerifBtn = e.target.closest("[data-approve-verif]");
+      if (approveVerifBtn) {
+        await Modules.Admin.approveVerification(Number(approveVerifBtn.dataset.approveVerif));
+        return;
+      }
+
+      const modalApproveBtn = e.target.closest("[data-modal-approve-verif]");
+      if (modalApproveBtn) {
+        await Modules.Admin.approveVerification(Number(modalApproveBtn.dataset.modalApproveVerif));
+        bootstrap.Modal.getInstance(document.getElementById("idInspectModal"))?.hide();
+        return;
+      }
+
+      const modalRejectBtn = e.target.closest("[data-modal-reject-verif]");
+      if (modalRejectBtn) {
+        const reasonVal = document.getElementById("inspect-rejection-reason")?.value;
+        if (await Modules.Admin.rejectVerification(Number(modalRejectBtn.dataset.modalRejectVerif), reasonVal)) {
+          bootstrap.Modal.getInstance(document.getElementById("idInspectModal"))?.hide();
+        }
+        return;
+      }
+
+      const resolveRepBtn = e.target.closest("[data-resolve-report]");
+      if (resolveRepBtn) {
+        await Services.Admin.resolveReportDeletePost(Number(resolveRepBtn.dataset.resolveReport));
+        Modules.Admin.renderAdminView();
+        showToast(t("toastReportResolved"), "success");
+        return;
+      }
+
+      const suspendRepBtn = e.target.closest("[data-suspend-report-author]");
+      if (suspendRepBtn) {
+        await Services.Admin.suspendReportAuthor(Number(suspendRepBtn.dataset.suspendReportAuthor));
+        Modules.Admin.renderAdminView();
+        showToast(t("toastAuthorSuspended"), "warning");
+        return;
+      }
+
+      const dismissRepBtn = e.target.closest("[data-dismiss-report]");
+      if (dismissRepBtn) {
+        await Services.Admin.dismissReport(Number(dismissRepBtn.dataset.dismissReport));
+        Modules.Admin.renderAdminView();
+        showToast(t("toastReportDismissed"), "secondary");
+        return;
+      }
+
+      const delAnnBtn = e.target.closest("[data-delete-announcement]");
+      if (delAnnBtn) {
+        await Services.Admin.deleteAnnouncement(Number(delAnnBtn.dataset.deleteAnnouncement));
+        renderAll();
+        showToast(t("toastAnnDeleted"), "secondary");
+        return;
+      }
+
+      const toggleUserBtn = e.target.closest("[data-toggle-user-status]");
+      if (toggleUserBtn) {
+        await Services.Admin.toggleUserStatus(Number(toggleUserBtn.dataset.toggleUserStatus));
+        Modules.Admin.renderAdminView();
+        showToast(t("toastUserToggled"), "primary");
+      }
+    });
+
+    // Delegated File Input Changes
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "group-mod-preview-toggle") {
+        s.groupModPreview = e.target.checked;
+        Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      if (e.target.id === "split-chat-attach-input") {
+        const file = e.target.files?.[0];
+        if (file) {
+          s.pendingChatAttachment = formatFileAttachmentMeta(file);
+          Modules.Messenger.updateAttachmentPreviewDOM("split");
+          e.target.value = "";
+        }
+        return;
+      }
+
+      if (e.target.id === "split-chat-video-input") {
+        const file = e.target.files?.[0];
+        if (file) {
+          s.pendingChatAttachment = formatFileAttachmentMeta(file, "video");
+          Modules.Messenger.updateAttachmentPreviewDOM("split");
+          e.target.value = "";
+        }
+        return;
+      }
+
+      const miniAttInput = e.target.closest("[data-mini-attach-input]");
+      if (miniAttInput) {
+        const file = miniAttInput.files?.[0];
+        const pid = miniAttInput.dataset.miniAttachInput;
+        if (file && pid) {
+          s.floatingPendingAttachments[pid] = formatFileAttachmentMeta(file);
+          Modules.Messenger.updateAttachmentPreviewDOM(pid);
+          miniAttInput.value = "";
+        }
+        return;
+      }
+
+      if (e.target.id === "story-media-input") {
+        const file = e.target.files?.[0];
+        const preview = document.getElementById("story-media-preview");
+        if (!file || !preview) return;
+        preview.classList.remove("d-none");
+        if (file.type.startsWith("video/")) {
+          preview.innerHTML = `<video src="${escapeHtml(
+            URL.createObjectURL(file)
+          )}" class="img-fluid rounded" style="max-height:160px" controls muted></video>`;
+        } else {
+          readImageFileAsDataUrl(file, (dataUrl) => {
+            preview.innerHTML = `<img src="${UI.escapeHtml(
+              dataUrl
+            )}" class="img-fluid rounded" style="max-height:160px" alt="preview" />`;
+          });
+        }
+        return;
+      }
+
+      if (e.target.id === "verif-file-input") {
+        const file = e.target.files?.[0];
+        if (file) {
+          readImageFileAsDataUrl(file, (dataUrl) => {
+            s.data.currentUser.uploadedIdPreviewUrl = dataUrl;
+            Modules.AuthVerification.renderVerificationView();
+          });
+        }
+      }
+    });
+
+    // Preserve mobile keyboard focus when clicking chat submit
+    document.addEventListener("mousedown", (e) => {
+      if (e.target.closest("#split-chat-form button[type='submit'], [data-mini-chat-form] button[type='submit']")) {
+        e.preventDefault();
+      }
+    });
+
+    // Chat Search & Dynamic Submit Icon
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "split-chat-search") {
+        s.chatSearchQuery = e.target.value;
+        Modules.Messenger.renderSplitChatView();
+        const input = document.getElementById("split-chat-search");
+        if (input) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+        }
+        return;
+      }
+
+      if (e.target.id === "split-chat-text-input") {
+        const icon = document.getElementById("split-chat-submit-icon");
+        if (icon) icon.className = e.target.value.trim() ? "bi bi-send-fill" : "bi bi-hand-thumbs-up-fill";
+        return;
+      }
+
+      const miniInp = e.target.closest("[data-mini-input]");
+      if (miniInp) {
+        const pid = miniInp.dataset.miniInput;
+        const icon = document.querySelector(`[data-mini-submit-icon="${pid}"]`);
+        if (icon) icon.className = miniInp.value.trim() ? "bi bi-send-fill" : "bi bi-hand-thumbs-up-fill";
+      }
+    });
+
+    // Delegated Form Submissions
+    document.addEventListener("submit", async (e) => {
+      const commentForm = e.target.closest("[data-comment-form]");
+      if (commentForm) {
+        e.preventDefault();
+        const pid = Number(commentForm.dataset.commentForm);
+        const input = commentForm.querySelector("input");
+        const val = input.value.trim();
+        if (!val) return;
+        const u = s.data.currentUser;
+        await Services.Feed.addComment(pid, {
+          comment_id: Date.now(),
+          author: u.full_name,
+          initials: u.initials,
+          avatarColor: u.avatarColor,
+          createdAt: { ar: "الآن", en: "Just now" },
+          content: { ar: val, en: val },
+          likesCount: 0,
+          likedByMe: false
+        });
+        s.openCommentPostIds.add(pid);
+        renderAll();
+        showToast(t("toastCommentAdded"), "success");
+        return;
+      }
+
+      if (e.target.id === "group-post-form") {
+        e.preventDefault();
+        const input = document.getElementById("group-post-input");
+        const text = input.value.trim();
+        if (!text || s.activeGroupId === null) return;
+        const u = s.data.currentUser;
+
+        await Services.Feed.createPost({
+          post_id: Date.now(),
+          user_id: u.user_id,
+          author: u.full_name,
+          initials: u.initials,
+          avatarColor: u.avatarColor,
+          faculty: u.faculty,
+          verified: true,
+          post_type: "academic",
+          visibility: "group",
+          group_id: s.activeGroupId,
+          createdAt: { ar: "الآن", en: "Just now" },
+          content: { ar: text, en: text },
+          attachment: null,
+          likesCount: 0,
+          likedByMe: false,
+          myReaction: null,
+          savedByMe: false,
+          comments: []
+        });
+        Modules.Groups.renderGroupsView();
+        showToast(t("toastPostPublished"), "success");
+        return;
+      }
+
+      if (e.target.id === "group-pdf-upload-form") {
+        e.preventDefault();
+        const file = document.getElementById("group-pdf-input").files?.[0];
+        if (!file || s.activeGroupId === null) return;
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        await Services.Groups.uploadPdf(
+          s.activeGroupId,
+          {
+            id: Date.now(),
+            title: file.name,
+            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+            uploader: s.data.currentUser.full_name,
+            date: new Date().toISOString().slice(0, 10)
+          },
+          file
+        );
+        Modules.Groups.renderGroupsView();
+        showToast(t("toastPdfUploaded"), "success");
+        return;
+      }
+
+      if (e.target.id === "split-chat-form") {
+        e.preventDefault();
+        const peerId = s.activeChatPeerId;
+        const textInput = document.getElementById("split-chat-text-input");
+        const rawText = textInput ? textInput.value.trim() : "";
+        const attachment = s.pendingChatAttachment;
+        const text = !rawText && !attachment ? "👍" : rawText;
+
+        if (!peerId) return;
+        s.pendingChatAttachment = null;
+        if (textInput) {
+          textInput.value = "";
+          textInput.focus();
+        }
+        const icon = document.getElementById("split-chat-submit-icon");
+        if (icon) icon.className = "bi bi-hand-thumbs-up-fill";
+        Modules.Messenger.updateAttachmentPreviewDOM("split");
+        Modules.Messenger.sendChatMessage(peerId, text, attachment);
+        return;
+      }
+
+      const miniForm = e.target.closest("[data-mini-chat-form]");
+      if (miniForm) {
+        e.preventDefault();
+        const pidStr = miniForm.dataset.miniChatForm;
+        const peerId = Number(pidStr);
+        const textInput = miniForm.querySelector(`[data-mini-input="${pidStr}"]`);
+        const rawText = textInput ? textInput.value.trim() : "";
+        const attachment = s.floatingPendingAttachments[pidStr] || null;
+        const text = !rawText && !attachment ? "👍" : rawText;
+
+        delete s.floatingPendingAttachments[pidStr];
+        if (textInput) {
+          textInput.value = "";
+          textInput.focus();
+        }
+        const icon = document.querySelector(`[data-mini-submit-icon="${pidStr}"]`);
+        if (icon) icon.className = "bi bi-hand-thumbs-up-fill";
+        Modules.Messenger.updateAttachmentPreviewDOM(pidStr);
+        Modules.Messenger.sendChatMessage(peerId, text, attachment);
+        return;
+      }
+
+      if (e.target.id === "verif-resubmit-form") {
+        e.preventDefault();
+        const file = document.getElementById("verif-file-input")?.files?.[0] || null;
+        await Services.Auth.resubmitIdCard(file);
+        Modules.AuthVerification.renderVerificationView();
+        showToast(t("toastVerifResubmitted"), "success");
+      }
+    });
+
+    // Modals & Admin Forms
+    document.getElementById("report-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pid = Number(document.getElementById("report-post-id").value);
+      const reason = document.getElementById("report-reason-select").value;
+      const details = document.getElementById("report-details-input").value.trim();
+      const post = s.data.posts.find((p) => p.post_id === pid);
+
+      if (post) {
+        await Services.Feed.reportPost({
+          report_id: Date.now(),
+          post_id: pid,
+          postAuthorId: post.user_id,
+          postAuthorName: post.author,
+          reporterName: s.data.currentUser.full_name,
+          postPreview: post.content,
+          reason,
+          details: details ? { ar: details, en: details } : null,
+          status: "pending",
+          createdAt: new Date().toISOString().slice(0, 16).replace("T", " ")
+        });
+      }
+      bootstrap.Modal.getInstance(document.getElementById("reportModal"))?.hide();
+      showToast(t("toastReportSubmitted"), "success");
+    });
+
+    document.getElementById("open-profile-modal-btn")?.addEventListener("click", () => {
+      const u = s.data.currentUser;
+      s.profileAvatarDraft = u.profile_picture || "";
+      s.profileCoverDraft = u.cover_picture || "";
+
+      document.getElementById("profile-name-input").value = loc(u.full_name);
+      document.getElementById("profile-faculty-input").value = loc(u.faculty);
+      document.getElementById("profile-bio-input").value = loc(u.bio);
+      document.getElementById("profile-birthdate-input").value = u.birth_date;
+      document.getElementById("profile-avatar-input").value = "";
+      document.getElementById("profile-cover-input").value = "";
+
+      applyAvatarElement(document.getElementById("profile-avatar-preview"), loc(u.initials), s.profileAvatarDraft);
+      applyCoverElement(document.getElementById("profile-cover-preview"), s.profileCoverDraft);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("profileModal")).show();
+    });
+
+    document.getElementById("profile-avatar-input")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readImageFileAsDataUrl(file, (dataUrl) => {
+        s.profileAvatarDraft = dataUrl;
+        applyAvatarElement(document.getElementById("profile-avatar-preview"), loc(s.data.currentUser.initials), dataUrl);
+      });
+    });
+
+    document.getElementById("profile-avatar-reset-btn")?.addEventListener("click", () => {
+      s.profileAvatarDraft = "";
+      document.getElementById("profile-avatar-input").value = "";
+      applyAvatarElement(document.getElementById("profile-avatar-preview"), loc(s.data.currentUser.initials), "");
+    });
+
+    document.getElementById("profile-cover-input")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readImageFileAsDataUrl(file, (dataUrl) => {
+        s.profileCoverDraft = dataUrl;
+        applyCoverElement(document.getElementById("profile-cover-preview"), dataUrl);
+      });
+    });
+
+    document.getElementById("profile-cover-reset-btn")?.addEventListener("click", () => {
+      s.profileCoverDraft = "";
+      document.getElementById("profile-cover-input").value = "";
+      applyCoverElement(document.getElementById("profile-cover-preview"), "");
+    });
+
+    document.getElementById("profile-edit-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await Services.Profile.updateProfile({
+        full_name: document.getElementById("profile-name-input").value.trim(),
+        faculty: document.getElementById("profile-faculty-input").value.trim(),
+        bio: document.getElementById("profile-bio-input").value.trim(),
+        birth_date: document.getElementById("profile-birthdate-input").value,
+        avatarData: s.profileAvatarDraft,
+        coverData: s.profileCoverDraft,
+        avatarFile: document.getElementById("profile-avatar-input").files?.[0] || null,
+        coverFile: document.getElementById("profile-cover-input").files?.[0] || null
+      });
+      bootstrap.Modal.getInstance(document.getElementById("profileModal"))?.hide();
+      renderAll();
+      showToast(t("toastProfileUpdated"), "success");
+    });
+
+    document.getElementById("admin-inline-announcement-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("inline-ann-title").value.trim();
+      const dept = document.getElementById("inline-ann-dept").value.trim();
+      const body = document.getElementById("inline-ann-body").value.trim();
+      if (!title || !dept || !body) return;
+      e.target.reset();
+      await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+    });
+
+    document.getElementById("admin-announcement-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("ann-title-input").value.trim();
+      const dept = document.getElementById("ann-dept-input").value.trim();
+      const body = document.getElementById("ann-body-input").value.trim();
+      if (!title || !dept || !body) return;
+      e.target.reset();
+      bootstrap.Modal.getInstance(document.getElementById("announcementModal"))?.hide();
+      await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+    });
+
+    document.getElementById("add-story-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mediaInput = document.getElementById("story-media-input");
+      const caption = document.getElementById("story-caption-input")?.value.trim() || "";
+      const activeSwatch = document.querySelector(".sh-story-swatch.active");
+      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#065f46,#10b981)";
+      const file = mediaInput?.files?.[0];
+
+      if (!file && !caption) {
+        showToast(t("storyEmptyErr"), "warning");
+        return;
+      }
+
+      const finalize = async (mediaUrl, mediaType) => {
+        const u = s.data.currentUser;
+        const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        await Services.Feed.createStory(
+          {
+            story_id: Date.now(),
+            user_id: u.user_id,
+            author: u.full_name,
+            initials: u.initials,
+            avatarColor: u.avatarColor,
+            mediaUrl: mediaUrl || null,
+            mediaType: mediaType || null,
+            caption: { ar: caption, en: caption },
+            bg,
+            createdAt: { ar: nowTime, en: nowTime },
+            viewed: false
+          },
+          file || null
+        );
+        bootstrap.Modal.getInstance(document.getElementById("addStoryModal"))?.hide();
+        e.target.reset();
+        const preview = document.getElementById("story-media-preview");
+        if (preview) {
+          preview.innerHTML = "";
+          preview.classList.add("d-none");
+        }
+        Modules.Stories.renderStoriesStrip();
+        showToast(t("toastStoryPublished"), "success");
+      };
+
+      if (file) {
+        if (file.type.startsWith("video/")) {
+          await finalize(URL.createObjectURL(file), "video");
+        } else {
+          readImageFileAsDataUrl(file, (dataUrl) => finalize(dataUrl, "image"));
+        }
+      } else {
+        await finalize(null, null);
+      }
+    });
+
+    document.getElementById("callModal")?.addEventListener("hidden.bs.modal", () => {
+      if (s.activeCallState?.timerId) clearInterval(s.activeCallState.timerId);
+      s.activeCallState = null;
+    });
+
+    let lastWasMobile = window.innerWidth < 768;
+    window.addEventListener("resize", () => {
+      const nowMobile = window.innerWidth < 768;
+      if (nowMobile !== lastWasMobile) {
+        lastWasMobile = nowMobile;
+        if (s.roleView === "student" && s.studentTab === "chat") {
+          Modules.Messenger.renderSplitChatView();
+        }
+        Modules.Messenger.renderFloatingChatDock();
+      }
+    });
+
+    document.getElementById("demo-reset-btn")?.addEventListener("click", () => {
+      Modules.Messenger.stopVoicePlaybackUI();
+      if (s.voiceRecState) Modules.Messenger.stopVoiceRecording(false);
+      Store.resetData();
+      Modules.Feed.renderComposerAttachmentPreview();
+      if (searchInput) searchInput.value = "";
+      renderAll();
+      showToast(t("toastResetDone"), "info");
+    });
+  }
+
+  // Application Boot
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    applyTheme(Store.state.theme);
+    applyLanguage(Store.state.lang);
+    Modules.AuthVerification.syncAuthUI();
+    router.switchRoleView("student");
+    router.switchStudentTab("feed");
+
+    // Optional live WebSocket subscription when connected to live backend
+    Services.Chat.connectRealtime((evt) => {
+      if (evt?.type === "message.created" && evt.peerId) {
+        Modules.Messenger.updateChatPanesForPeer(evt.peerId);
+      }
+    });
+  });
+})();

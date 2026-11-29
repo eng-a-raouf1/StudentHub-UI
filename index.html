@@ -3,11 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
   <title>StudentHub | الشبكة الأكاديمية لطلاب الجامعات</title>
 
-  <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
+  <!-- Zero-FOUC Theme & Direction Initialization -->
+  <script>
+    (function () {
+      try {
+        var th = localStorage.getItem("sh_theme");
+        if (th === "dark" || th === "light") {
+          document.documentElement.setAttribute("data-bs-theme", th);
+        }
+        var lg = localStorage.getItem("sh_lang");
+        if (lg === "en" || lg === "ar") {
+          document.documentElement.lang = lg;
+          document.documentElement.dir = lg === "ar" ? "rtl" : "ltr";
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Performance Preconnects -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+
+  <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
   <link
     href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
@@ -19,6 +40,14 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
   />
+  <script>
+    try {
+      if (localStorage.getItem("sh_lang") === "en") {
+        document.getElementById("bootstrap-css").href =
+          "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css";
+      }
+    } catch (e) {}
+  </script>
 
   <!-- Bootstrap Icons -->
   <link
@@ -26,7 +55,9 @@
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
   />
 
-  <!-- Custom Academic Theme CSS -->
+  <!-- Modular Design Tokens, Motion & Theme CSS -->
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/animations.css" />
   <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body>
@@ -417,7 +448,7 @@
                     <textarea
                       id="new-post-content"
                       class="form-control sh-composer-input mb-2"
-                      rows="2"
+                      rows="3"
                       data-i18n-placeholder="composerPlaceholder"
                       placeholder="شارك سؤالاً دراسياً، ملخص محاضرة، أو نقاشاً مع زملائك في الجامعة..."
                     ></textarea>
@@ -1211,10 +1242,10 @@
             <div>
               <label class="form-label small fw-semibold" data-i18n="storyBgLabel">خلفية الستوري النصية</label>
               <div class="d-flex gap-2" id="story-bg-picker">
-                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#1d4ed8,#0284c7)" style="background:linear-gradient(135deg,#1d4ed8,#0284c7)"></button>
+                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#065f46,#10b981)" style="background:linear-gradient(135deg,#065f46,#10b981)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#b45309,#f59e0b)" style="background:linear-gradient(135deg,#b45309,#f59e0b)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#0f766e,#0d9488)" style="background:linear-gradient(135deg,#0f766e,#0d9488)"></button>
                 <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#7c3aed,#db2777)" style="background:linear-gradient(135deg,#7c3aed,#db2777)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#0f766e,#10b981)" style="background:linear-gradient(135deg,#0f766e,#10b981)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#b45309,#ef4444)" style="background:linear-gradient(135deg,#b45309,#ef4444)"></button>
               </div>
             </div>
           </div>
@@ -1277,10 +1308,35 @@
   <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container"></div>
 
   <!-- Bootstrap 5.3.3 Bundle JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- App Modules -->
-  <script src="assets/js/i18n.js"></script>
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Config, Core & Mock Data -->
+  <script defer src="assets/js/config/env.js"></script>
+  <script defer src="assets/js/core/i18n.js"></script>
+  <script defer src="assets/js/core/http.js"></script>
+  <script defer src="assets/js/data/mockData.js"></script>
+  <script defer src="assets/js/core/store.js"></script>
+  <script defer src="assets/js/core/ui-utils.js"></script>
+
+  <!-- Domain API Services (REST + FormData + WebSocket Ready) -->
+  <script defer src="assets/js/services/authService.js"></script>
+  <script defer src="assets/js/services/feedService.js"></script>
+  <script defer src="assets/js/services/groupsService.js"></script>
+  <script defer src="assets/js/services/profileService.js"></script>
+  <script defer src="assets/js/services/chatService.js"></script>
+  <script defer src="assets/js/services/adminService.js"></script>
+
+  <!-- Feature UI Modules -->
+  <script defer src="assets/js/modules/navbar.js"></script>
+  <script defer src="assets/js/modules/stories.js"></script>
+  <script defer src="assets/js/modules/feed.js"></script>
+  <script defer src="assets/js/modules/groups.js"></script>
+  <script defer src="assets/js/modules/profile.js"></script>
+  <script defer src="assets/js/modules/messenger.js"></script>
+  <script defer src="assets/js/modules/authVerification.js"></script>
+  <script defer src="assets/js/modules/admin.js"></script>
+
+  <!-- Application Bootstrapper & Coordinator -->
+  <script defer src="assets/js/main.js"></script>
 </body>
 </html>
