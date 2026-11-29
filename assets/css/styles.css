@@ -651,8 +651,10 @@ html[data-bs-theme="dark"] .sh-nav-list .list-group-item.active {
 }
 
 .sh-composer-send-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: 50%;
   display: inline-flex;
@@ -689,8 +691,14 @@ html[data-bs-theme="dark"] .sh-composer-send-btn {
     max-width: 116px;
     font-size: 0.74rem;
   }
+  .sh-composer-footer {
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+  }
   .sh-composer-footer .sh-composer-tool {
-    padding: 0.35rem 0.5rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.4rem 0.5rem;
   }
 }
 
@@ -707,7 +715,13 @@ html[data-bs-theme="dark"] .sh-composer-input {
   color: var(--bs-body-color);
   background: transparent;
   border: 0;
-  padding: 0.35rem 0.65rem;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
 }
 
 .sh-composer-tool:hover {
