@@ -2156,6 +2156,14 @@
       showToast(t("errVerifGateBlocked"), "warning");
     }
 
+    if (page === "login") {
+      const isDemoMode = params.get("demo") === "1";
+      const demoSection = document.getElementById("demo-accounts-section");
+      if (demoSection) {
+        demoSection.classList.toggle("d-none", !isDemoMode);
+      }
+    }
+
     if (page === "student") {
       const requestedTab = params.get("tab") || "feed";
       const validTabs = ["feed", "groups", "profile", "chat", "settings"];

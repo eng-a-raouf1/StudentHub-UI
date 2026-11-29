@@ -198,18 +198,22 @@ window.StudentHub.Modules.Layout = (() => {
               ${
                 !isAuth
                   ? `<div class="d-flex align-items-center gap-2 flex-nowrap">
-                       <a href="${ROUTES.LOGIN}" class="btn ${
-                         page === "login" ? "btn-primary" : "btn-outline-primary"
-                       } btn-sm fw-semibold px-3 sh-mobile-close-trigger text-nowrap">
-                         <i class="bi bi-box-arrow-in-right me-1"></i>
-                         <span data-i18n="loginBtn">${escapeHtml(t("loginBtn"))}</span>
-                       </a>
-                       <a href="${ROUTES.REGISTER}" class="btn ${
-                         page === "register" ? "btn-primary" : "btn-outline-secondary"
-                       } btn-sm fw-semibold px-3 sh-mobile-close-trigger text-nowrap">
-                         <i class="bi bi-person-plus-fill me-1"></i>
-                         <span data-i18n="navCreateAccountLink">${escapeHtml(t("navCreateAccountLink"))}</span>
-                       </a>
+                       ${
+                         page !== "login"
+                           ? `<a href="${ROUTES.LOGIN}" class="btn btn-outline-primary btn-sm fw-semibold px-3 sh-mobile-close-trigger text-nowrap" id="nav-login-btn">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>
+                                <span data-i18n="loginBtn">${escapeHtml(t("loginBtn"))}</span>
+                              </a>`
+                           : ""
+                       }
+                       ${
+                         page !== "register"
+                           ? `<a href="${ROUTES.REGISTER}" class="btn btn-primary btn-sm fw-semibold px-3 sh-mobile-close-trigger text-nowrap" id="nav-register-btn">
+                                <i class="bi bi-person-plus-fill me-1"></i>
+                                <span data-i18n="navCreateAccountLink">${escapeHtml(t("navCreateAccountLink"))}</span>
+                              </a>`
+                           : ""
+                       }
                      </div>`
                   : ""
               }

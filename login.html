@@ -31,14 +31,14 @@
   <!-- Unified Navbar Mount -->
   <header id="sh-shared-navbar"></header>
 
-  <main class="container-xxl py-4">
-    <section id="view-login" class="row justify-content-center">
+  <main class="container-xxl py-4 min-vh-100 d-flex flex-column justify-content-center">
+    <section id="view-login" class="row justify-content-center align-items-center w-100 m-0">
       <div class="col-lg-10">
         <div id="auth-already-signed-in-banner" class="d-none"></div>
 
         <div class="card sh-card overflow-hidden">
           <div class="row g-0">
-            <div class="col-md-5 sh-auth-aside p-4 text-white d-flex flex-column justify-content-between">
+            <div class="col-md-5 sh-auth-aside p-4 text-white d-none d-md-flex flex-column justify-content-between">
               <div>
                 <div class="d-flex align-items-center gap-2 mb-4">
                   <span class="sh-avatar sh-avatar-md bg-white text-primary fw-bold">
@@ -68,7 +68,8 @@
                     type="email"
                     id="login-email"
                     class="form-control"
-                    placeholder="ahmed.alaa@eng.cu.edu.eg"
+                    placeholder="student@university.edu.eg"
+                    autocomplete="email"
                     required
                   />
                 </div>
@@ -80,6 +81,7 @@
                       id="login-password"
                       class="form-control"
                       placeholder="••••••••"
+                      autocomplete="current-password"
                       required
                     />
                     <button type="button" class="btn btn-outline-secondary" id="toggle-login-password" aria-label="Show password">
@@ -104,7 +106,8 @@
                 </button>
               </form>
 
-              <div class="border-top pt-3">
+              <!-- Demo accounts section: Only revealed when URL parameter ?demo=1 is present -->
+              <div class="border-top pt-3 d-none" id="demo-accounts-section">
                 <div class="x-small text-body-secondary fw-semibold mb-2" data-i18n="quickDemoLoginLabel">
                   أو اختر دخولاً سريعاً للتجربة:
                 </div>
@@ -124,10 +127,6 @@
                   <button type="button" class="btn btn-outline-danger btn-sm flex-grow-1" data-quick-login="rejected">
                     <i class="bi bi-x-octagon-fill me-1"></i>
                     <span data-i18n="quickLoginRejected">حساب مرفوض الكارنيه (للتجربة)</span>
-                  </button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" data-quick-login="admin">
-                    <i class="bi bi-shield-lock-fill me-1"></i>
-                    <span data-i18n="quickLoginAdmin">دخول كأدمن</span>
                   </button>
                 </div>
               </div>
