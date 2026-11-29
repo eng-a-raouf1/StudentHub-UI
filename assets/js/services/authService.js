@@ -101,15 +101,37 @@ window.StudentHub.Services.Auth = (() => {
     return { ok: true };
   }
 
-  async function resubmitIdCard(file) {
+  async function resubmitIdCard(file, previewUrl = "") {
     if (!cfg().USE_MOCK_API) {
       const fd = new FormData();
       if (file) fd.append("id_card_image", file);
       return http().upload("/auth/verification/resubmit", fd);
     }
-    const u = store().data.currentUser;
+    const d = store().data;
+    const u = d.currentUser;
     u.verification_status = "pending";
     u.rejection_reason = "";
+    if (previewUrl) u.uploadedIdPreviewUrl = previewUrl;
+    const existing = d.verificationsQueue.find((v) => v.user_id === u.user_id);
+    if (existing) {
+      existing.status = "pending";
+      existing.rejectionReason = "";
+      if (previewUrl) existing.uploadedImageUrl = previewUrl;
+      existing.submittedAt = new Date().toISOString().slice(0, 16).replace("T", " ");
+    } else {
+      d.verificationsQueue.unshift({
+        verification_id: Date.now(),
+        user_id: u.user_id,
+        studentName: u.full_name,
+        email: u.email,
+        university: u.faculty,
+        academic_id: u.academic_id,
+        submittedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+        status: "pending",
+        rejectionReason: "",
+        uploadedImageUrl: previewUrl
+      });
+    }
     return { ok: true };
   }
 

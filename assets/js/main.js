@@ -7,13 +7,51 @@
   "use strict";
 
   const { Config, Store, UI, Services, Modules } = window.StudentHub;
-  const { STORAGE_KEYS, CDN } = Config;
-  const { t, loc, escapeHtml, showToast, animatePop, readImageFileAsDataUrl, applyAvatarElement, applyCoverElement, formatFileAttachmentMeta } = UI;
+  const { STORAGE_KEYS, CDN, SHOW_QA_PREVIEW_TOGGLE } = Config;
+  const {
+    t,
+    loc,
+    escapeHtml,
+    showToast,
+    animatePop,
+    readImageFileAsDataUrl,
+    applyAvatarElement,
+    applyCoverElement,
+    formatFileAttachmentMeta,
+    renderSkeletonCards,
+    setButtonLoading,
+    isValidEmail,
+    setFieldInvalid,
+    clearFieldValidation,
+    clearFormValidation
+  } = UI;
 
   // Hook 401 unauthorized globally for Backend JWT integration
   window.StudentHub.onUnauthorized = () => {
     Modules.AuthVerification.performLogout(router);
   };
+
+  function syncQaPreviewBar(hiddenOverride = null) {
+    const bar = document.getElementById("demo-role-bar");
+    const restoreBtn = document.getElementById("show-qa-bar-btn");
+    const menuLabel = document.getElementById("toggle-qa-bar-menu-label");
+    if (!bar) return;
+
+    if (SHOW_QA_PREVIEW_TOGGLE === false) {
+      bar.classList.add("d-none");
+      restoreBtn?.classList.add("d-none");
+      return;
+    }
+
+    const isHidden =
+      hiddenOverride !== null ? hiddenOverride : localStorage.getItem(STORAGE_KEYS.HIDE_QA_BAR) === "1";
+    localStorage.setItem(STORAGE_KEYS.HIDE_QA_BAR, isHidden ? "1" : "0");
+    bar.classList.toggle("d-none", isHidden);
+    restoreBtn?.classList.toggle("d-none", !isHidden);
+    if (menuLabel) {
+      menuLabel.textContent = isHidden ? t("showQaBarBtn") : t("hideQaBarBtn");
+    }
+  }
 
   function applyTheme(theme) {
     Store.state.theme = theme;
@@ -153,10 +191,61 @@
 
     document.getElementById("lang-toggle-btn")?.addEventListener("click", () => {
       applyLanguage(s.lang === "ar" ? "en" : "ar");
+      syncQaPreviewBar();
+    });
+
+    document.getElementById("hide-qa-bar-btn")?.addEventListener("click", () => {
+      syncQaPreviewBar(true);
+    });
+    document.getElementById("show-qa-bar-btn")?.addEventListener("click", () => {
+      syncQaPreviewBar(false);
+    });
+    document.getElementById("toggle-qa-bar-menu-btn")?.addEventListener("click", () => {
+      const currentlyHidden = document.getElementById("demo-role-bar")?.classList.contains("d-none");
+      syncQaPreviewBar(!currentlyHidden);
     });
 
     document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
       applyTheme(s.theme === "light" ? "dark" : "light");
+    });
+
+    const resetFeedFilters = () => {
+      s.feedScope = "all";
+      s.postTypeFilter = "all";
+      s.selectedGroupId = null;
+      s.searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      clearSearchBtn?.classList.add("d-none");
+      document.querySelectorAll("[data-feed-scope]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.feedScope === "all")
+      );
+      document.querySelectorAll("[data-post-filter]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.postFilter === "all")
+      );
+      Modules.Feed.renderGroupsSidebar();
+      Modules.Feed.renderNewsFeed();
+    };
+
+    const refreshFeedWithLoading = () => {
+      const feedContainer = document.getElementById("news-feed-container");
+      const refreshBtn = document.getElementById("refresh-feed-btn");
+      if (!feedContainer) return;
+      if (refreshBtn) refreshBtn.disabled = true;
+      feedContainer.innerHTML = renderSkeletonCards(3);
+      setTimeout(() => {
+        Modules.Feed.renderNewsFeed();
+        if (refreshBtn) refreshBtn.disabled = false;
+      }, 220);
+    };
+
+    document.getElementById("refresh-feed-btn")?.addEventListener("click", refreshFeedWithLoading);
+
+    // Clear inline invalid markers automatically when typing/changing inputs
+    document.addEventListener("input", (e) => {
+      if (e.target.classList?.contains("is-invalid")) clearFieldValidation(e.target);
+    });
+    document.addEventListener("change", (e) => {
+      if (e.target.classList?.contains("is-invalid")) clearFieldValidation(e.target);
     });
 
     // Global Search
@@ -174,22 +263,7 @@
       renderAll();
     });
 
-    document.getElementById("reset-feed-filter-btn")?.addEventListener("click", () => {
-      s.feedScope = "all";
-      s.postTypeFilter = "all";
-      s.selectedGroupId = null;
-      s.searchQuery = "";
-      if (searchInput) searchInput.value = "";
-      clearSearchBtn?.classList.add("d-none");
-      document.querySelectorAll("[data-feed-scope]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.feedScope === "all")
-      );
-      document.querySelectorAll("[data-post-filter]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.postFilter === "all")
-      );
-      Modules.Feed.renderGroupsSidebar();
-      Modules.Feed.renderNewsFeed();
-    });
+    document.getElementById("reset-feed-filter-btn")?.addEventListener("click", resetFeedFilters);
 
     document.getElementById("left-nav-list")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-feed-scope]");
@@ -232,10 +306,12 @@
     });
 
     document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
+      const publishBtn = document.getElementById("publish-post-btn");
       const contentEl = document.getElementById("new-post-content");
       const text = contentEl?.value.trim() || "";
       const compAtt = s.composerAttachment;
       if (!text && !compAtt) {
+        setFieldInvalid(contentEl, t("toastPostEmpty"));
         showToast(t("toastPostEmpty"), "warning");
         contentEl?.focus();
         return;
@@ -247,40 +323,48 @@
         visibility === "group" ? Number(document.getElementById("new-post-group").value) : null;
       const u = s.data.currentUser;
 
-      await Services.Feed.createPost(
-        {
-          post_id: Date.now(),
-          user_id: u.user_id,
-          author: u.full_name,
-          initials: u.initials,
-          avatarColor: u.avatarColor,
-          faculty: u.faculty,
-          verified: true,
-          post_type: postType,
-          visibility,
-          group_id: groupId,
-          createdAt: { ar: "الآن", en: "Just now" },
-          content: { ar: text, en: text },
-          attachment: compAtt && compAtt.type === "file" ? { name: compAtt.name, size: compAtt.size } : null,
-          media:
-            compAtt && (compAtt.type === "image" || compAtt.type === "video")
-              ? { type: compAtt.type, url: compAtt.url }
-              : null,
-          likesCount: 0,
-          likedByMe: false,
-          myReaction: null,
-          savedByMe: false,
-          comments: []
-        },
-        compAtt
-      );
+      setButtonLoading(publishBtn, true);
+      try {
+        await Services.Feed.createPost(
+          {
+            post_id: Date.now(),
+            user_id: u.user_id,
+            author: u.full_name,
+            initials: u.initials,
+            avatarColor: u.avatarColor,
+            faculty: u.faculty,
+            verified: true,
+            post_type: postType,
+            visibility,
+            group_id: groupId,
+            createdAt: { ar: "الآن", en: "Just now" },
+            content: { ar: text, en: text },
+            attachment: compAtt && compAtt.type === "file" ? { name: compAtt.name, size: compAtt.size } : null,
+            media:
+              compAtt && (compAtt.type === "image" || compAtt.type === "video")
+                ? { type: compAtt.type, url: compAtt.url }
+                : null,
+            likesCount: 0,
+            likedByMe: false,
+            myReaction: null,
+            savedByMe: false,
+            comments: []
+          },
+          compAtt
+        );
 
-      if (contentEl) contentEl.value = "";
-      s.composerAttachment = null;
-      Modules.Feed.renderComposerAttachmentPreview();
-      Modules.Navbar.renderNavbarUser();
-      Modules.Feed.renderNewsFeed();
-      showToast(t("toastPostPublished"), "success");
+        if (contentEl) {
+          contentEl.value = "";
+          clearFieldValidation(contentEl);
+        }
+        s.composerAttachment = null;
+        Modules.Feed.renderComposerAttachmentPreview();
+        Modules.Navbar.renderNavbarUser();
+        Modules.Feed.renderNewsFeed();
+        showToast(t("toastPostPublished"), "success");
+      } finally {
+        setButtonLoading(publishBtn, false);
+      }
     });
 
     document.getElementById("mark-all-read-btn")?.addEventListener("click", () => {
@@ -301,10 +385,34 @@
     // Auth & Login
     document.getElementById("student-login-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("login-email").value;
-      const password = document.getElementById("login-password").value;
-      if (await Modules.AuthVerification.performLogin(email, password, router)) {
-        e.target.reset();
+      clearFormValidation(e.target);
+      const emailEl = document.getElementById("login-email");
+      const passEl = document.getElementById("login-password");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+
+      let valid = true;
+      if (!isValidEmail(email)) {
+        setFieldInvalid(emailEl, t("errInvalidEmail"));
+        valid = false;
+      }
+      if (!password || password.length < 6) {
+        setFieldInvalid(passEl, t("errShortPassword"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        if (await Modules.AuthVerification.performLogin(email, password, router)) {
+          e.target.reset();
+        }
+      } finally {
+        setButtonLoading(submitBtn, false);
       }
     });
 
@@ -340,6 +448,17 @@
     document.getElementById("reg-id-upload")?.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setFieldInvalid(e.target, t("errSelectImageFile"));
+        e.target.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setFieldInvalid(e.target, t("errFileTooLarge"));
+        e.target.value = "";
+        return;
+      }
+      clearFieldValidation(e.target);
       readImageFileAsDataUrl(file, (dataUrl) => {
         const img = document.getElementById("reg-id-preview-img");
         const ph = document.getElementById("reg-id-preview-placeholder");
@@ -351,23 +470,62 @@
 
     document.getElementById("student-register-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("reg-fullname").value.trim();
-      const email = document.getElementById("reg-email").value.trim();
-      const password = document.getElementById("reg-password").value;
-      const faculty = document.getElementById("reg-faculty").value.trim();
-      const idFile = document.getElementById("reg-id-upload").files?.[0] || null;
+      clearFormValidation(e.target);
+      const nameEl = document.getElementById("reg-fullname");
+      const emailEl = document.getElementById("reg-email");
+      const passEl = document.getElementById("reg-password");
+      const facEl = document.getElementById("reg-faculty");
+      const fileEl = document.getElementById("reg-id-upload");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+
+      const name = nameEl.value.trim();
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+      const faculty = facEl.value.trim();
+      const idFile = fileEl.files?.[0] || null;
       const previewImg = document.getElementById("reg-id-preview-img").getAttribute("src") || "";
 
-      await Services.Auth.register({ full_name: name, email, password, faculty, idCardFile: idFile, previewImg });
+      let valid = true;
+      if (name.length < 4) {
+        setFieldInvalid(nameEl, t("errMinNameLength"));
+        valid = false;
+      }
+      if (!isValidEmail(email)) {
+        setFieldInvalid(emailEl, t("errInvalidEmail"));
+        valid = false;
+      }
+      if (!password || password.length < 6) {
+        setFieldInvalid(passEl, t("errShortPassword"));
+        valid = false;
+      }
+      if (!faculty) {
+        setFieldInvalid(facEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!idFile || !idFile.type.startsWith("image/")) {
+        setFieldInvalid(fileEl, t("errSelectImageFile"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
 
-      e.target.reset();
-      document.getElementById("reg-id-preview-img").classList.add("d-none");
-      document.getElementById("reg-id-preview-placeholder").classList.remove("d-none");
+      setButtonLoading(submitBtn, true);
+      try {
+        await Services.Auth.register({ full_name: name, email, password, faculty, idCardFile: idFile, previewImg });
 
-      bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-verif-status-btn")).show();
-      Modules.Navbar.renderNavbarUser();
-      Modules.AuthVerification.renderVerificationView();
-      showToast(t("toastRegSubmitted"), "success");
+        e.target.reset();
+        document.getElementById("reg-id-preview-img").classList.add("d-none");
+        document.getElementById("reg-id-preview-placeholder").classList.remove("d-none");
+
+        bootstrap.Tab.getOrCreateInstance(document.getElementById("tab-verif-status-btn")).show();
+        Modules.Navbar.renderNavbarUser();
+        Modules.AuthVerification.renderVerificationView();
+        showToast(t("toastRegSubmitted"), "success");
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
     });
 
     // Global Delegated Clicks
@@ -400,6 +558,27 @@
       if (e.target.closest("#back-to-groups-btn")) {
         s.activeGroupId = null;
         Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      if (e.target.closest("[data-empty-reset-feed]")) {
+        resetFeedFilters();
+        return;
+      }
+
+      if (e.target.closest("[data-reset-group-filters]")) {
+        s.groupCategoryFilter = "all";
+        s.searchQuery = "";
+        if (searchInput) searchInput.value = "";
+        clearSearchBtn?.classList.add("d-none");
+        Modules.Groups.renderGroupsView();
+        return;
+      }
+
+      if (e.target.closest("[data-reset-chat-filter]")) {
+        s.chatFilter = "all";
+        s.chatSearchQuery = "";
+        Modules.Messenger.renderSplitChatView();
         return;
       }
 
@@ -1070,53 +1249,73 @@
       if (e.target.id === "group-post-form") {
         e.preventDefault();
         const input = document.getElementById("group-post-input");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
         const text = input.value.trim();
-        if (!text || s.activeGroupId === null) return;
+        if (!text || s.activeGroupId === null) {
+          setFieldInvalid(input, t("toastPostEmpty"));
+          input?.focus();
+          return;
+        }
         const u = s.data.currentUser;
 
-        await Services.Feed.createPost({
-          post_id: Date.now(),
-          user_id: u.user_id,
-          author: u.full_name,
-          initials: u.initials,
-          avatarColor: u.avatarColor,
-          faculty: u.faculty,
-          verified: true,
-          post_type: "academic",
-          visibility: "group",
-          group_id: s.activeGroupId,
-          createdAt: { ar: "الآن", en: "Just now" },
-          content: { ar: text, en: text },
-          attachment: null,
-          likesCount: 0,
-          likedByMe: false,
-          myReaction: null,
-          savedByMe: false,
-          comments: []
-        });
-        Modules.Groups.renderGroupsView();
-        showToast(t("toastPostPublished"), "success");
+        setButtonLoading(submitBtn, true);
+        try {
+          await Services.Feed.createPost({
+            post_id: Date.now(),
+            user_id: u.user_id,
+            author: u.full_name,
+            initials: u.initials,
+            avatarColor: u.avatarColor,
+            faculty: u.faculty,
+            verified: true,
+            post_type: "academic",
+            visibility: "group",
+            group_id: s.activeGroupId,
+            createdAt: { ar: "الآن", en: "Just now" },
+            content: { ar: text, en: text },
+            attachment: null,
+            likesCount: 0,
+            likedByMe: false,
+            myReaction: null,
+            savedByMe: false,
+            comments: []
+          });
+          Modules.Groups.renderGroupsView();
+          showToast(t("toastPostPublished"), "success");
+        } finally {
+          setButtonLoading(submitBtn, false);
+        }
         return;
       }
 
       if (e.target.id === "group-pdf-upload-form") {
         e.preventDefault();
-        const file = document.getElementById("group-pdf-input").files?.[0];
-        if (!file || s.activeGroupId === null) return;
+        const fileEl = document.getElementById("group-pdf-input");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const file = fileEl?.files?.[0];
+        if (!file || s.activeGroupId === null) {
+          setFieldInvalid(fileEl, t("errRequiredField"));
+          return;
+        }
         const kb = Math.max(1, Math.round(file.size / 1024));
-        await Services.Groups.uploadPdf(
-          s.activeGroupId,
-          {
-            id: Date.now(),
-            title: file.name,
-            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
-            uploader: s.data.currentUser.full_name,
-            date: new Date().toISOString().slice(0, 10)
-          },
-          file
-        );
-        Modules.Groups.renderGroupsView();
-        showToast(t("toastPdfUploaded"), "success");
+        setButtonLoading(submitBtn, true);
+        try {
+          await Services.Groups.uploadPdf(
+            s.activeGroupId,
+            {
+              id: Date.now(),
+              title: file.name,
+              size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+              uploader: s.data.currentUser.full_name,
+              date: new Date().toISOString().slice(0, 10)
+            },
+            file
+          );
+          Modules.Groups.renderGroupsView();
+          showToast(t("toastPdfUploaded"), "success");
+        } finally {
+          setButtonLoading(submitBtn, false);
+        }
         return;
       }
 
@@ -1165,10 +1364,35 @@
 
       if (e.target.id === "verif-resubmit-form") {
         e.preventDefault();
-        const file = document.getElementById("verif-file-input")?.files?.[0] || null;
-        await Services.Auth.resubmitIdCard(file);
-        Modules.AuthVerification.renderVerificationView();
-        showToast(t("toastVerifResubmitted"), "success");
+        const fileInput = document.getElementById("verif-file-input");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const file = fileInput?.files?.[0] || null;
+        if (!file) {
+          setFieldInvalid(fileInput, t("errVerifFileRequired"));
+          showToast(t("errVerifFileRequired"), "warning");
+          return;
+        }
+        if (!file.type.startsWith("image/")) {
+          setFieldInvalid(fileInput, t("errSelectImageFile"));
+          showToast(t("errSelectImageFile"), "warning");
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          setFieldInvalid(fileInput, t("errFileTooLarge"));
+          showToast(t("errFileTooLarge"), "warning");
+          return;
+        }
+
+        setButtonLoading(submitBtn, true);
+        readImageFileAsDataUrl(file, async (dataUrl) => {
+          try {
+            await Services.Auth.resubmitIdCard(file, dataUrl);
+            Modules.AuthVerification.renderVerificationView();
+            showToast(t("toastVerifResubmitted"), "success");
+          } finally {
+            setButtonLoading(submitBtn, false);
+          }
+        });
       }
     });
 
@@ -1178,24 +1402,30 @@
       const pid = Number(document.getElementById("report-post-id").value);
       const reason = document.getElementById("report-reason-select").value;
       const details = document.getElementById("report-details-input").value.trim();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
       const post = s.data.posts.find((p) => p.post_id === pid);
 
-      if (post) {
-        await Services.Feed.reportPost({
-          report_id: Date.now(),
-          post_id: pid,
-          postAuthorId: post.user_id,
-          postAuthorName: post.author,
-          reporterName: s.data.currentUser.full_name,
-          postPreview: post.content,
-          reason,
-          details: details ? { ar: details, en: details } : null,
-          status: "pending",
-          createdAt: new Date().toISOString().slice(0, 16).replace("T", " ")
-        });
+      setButtonLoading(submitBtn, true);
+      try {
+        if (post) {
+          await Services.Feed.reportPost({
+            report_id: Date.now(),
+            post_id: pid,
+            postAuthorId: post.user_id,
+            postAuthorName: post.author,
+            reporterName: s.data.currentUser.full_name,
+            postPreview: post.content,
+            reason,
+            details: details ? { ar: details, en: details } : null,
+            status: "pending",
+            createdAt: new Date().toISOString().slice(0, 16).replace("T", " ")
+          });
+        }
+        bootstrap.Modal.getInstance(document.getElementById("reportModal"))?.hide();
+        showToast(t("toastReportSubmitted"), "success");
+      } finally {
+        setButtonLoading(submitBtn, false);
       }
-      bootstrap.Modal.getInstance(document.getElementById("reportModal"))?.hide();
-      showToast(t("toastReportSubmitted"), "success");
     });
 
     document.getElementById("open-profile-modal-btn")?.addEventListener("click", () => {
@@ -1209,6 +1439,7 @@
       document.getElementById("profile-birthdate-input").value = u.birth_date;
       document.getElementById("profile-avatar-input").value = "";
       document.getElementById("profile-cover-input").value = "";
+      clearFormValidation(document.getElementById("profile-edit-form"));
 
       applyAvatarElement(document.getElementById("profile-avatar-preview"), loc(u.initials), s.profileAvatarDraft);
       applyCoverElement(document.getElementById("profile-cover-preview"), s.profileCoverDraft);
@@ -1247,40 +1478,122 @@
 
     document.getElementById("profile-edit-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      await Services.Profile.updateProfile({
-        full_name: document.getElementById("profile-name-input").value.trim(),
-        faculty: document.getElementById("profile-faculty-input").value.trim(),
-        bio: document.getElementById("profile-bio-input").value.trim(),
-        birth_date: document.getElementById("profile-birthdate-input").value,
-        avatarData: s.profileAvatarDraft,
-        coverData: s.profileCoverDraft,
-        avatarFile: document.getElementById("profile-avatar-input").files?.[0] || null,
-        coverFile: document.getElementById("profile-cover-input").files?.[0] || null
-      });
-      bootstrap.Modal.getInstance(document.getElementById("profileModal"))?.hide();
-      renderAll();
-      showToast(t("toastProfileUpdated"), "success");
+      clearFormValidation(e.target);
+      const nameEl = document.getElementById("profile-name-input");
+      const facEl = document.getElementById("profile-faculty-input");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const fullName = nameEl.value.trim();
+      const faculty = facEl.value.trim();
+
+      let valid = true;
+      if (fullName.length < 3) {
+        setFieldInvalid(nameEl, t("errMinNameLength"));
+        valid = false;
+      }
+      if (!faculty) {
+        setFieldInvalid(facEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        await Services.Profile.updateProfile({
+          full_name: fullName,
+          faculty,
+          bio: document.getElementById("profile-bio-input").value.trim(),
+          birth_date: document.getElementById("profile-birthdate-input").value,
+          avatarData: s.profileAvatarDraft,
+          coverData: s.profileCoverDraft,
+          avatarFile: document.getElementById("profile-avatar-input").files?.[0] || null,
+          coverFile: document.getElementById("profile-cover-input").files?.[0] || null
+        });
+        bootstrap.Modal.getInstance(document.getElementById("profileModal"))?.hide();
+        renderAll();
+        showToast(t("toastProfileUpdated"), "success");
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
     });
 
     document.getElementById("admin-inline-announcement-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = document.getElementById("inline-ann-title").value.trim();
-      const dept = document.getElementById("inline-ann-dept").value.trim();
-      const body = document.getElementById("inline-ann-body").value.trim();
-      if (!title || !dept || !body) return;
-      e.target.reset();
-      await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+      clearFormValidation(e.target);
+      const titleEl = document.getElementById("inline-ann-title");
+      const deptEl = document.getElementById("inline-ann-dept");
+      const bodyEl = document.getElementById("inline-ann-body");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const title = titleEl.value.trim();
+      const dept = deptEl.value.trim();
+      const body = bodyEl.value.trim();
+
+      let valid = true;
+      if (!title) {
+        setFieldInvalid(titleEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!dept) {
+        setFieldInvalid(deptEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!body) {
+        setFieldInvalid(bodyEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        e.target.reset();
+        await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
     });
 
     document.getElementById("admin-announcement-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = document.getElementById("ann-title-input").value.trim();
-      const dept = document.getElementById("ann-dept-input").value.trim();
-      const body = document.getElementById("ann-body-input").value.trim();
-      if (!title || !dept || !body) return;
-      e.target.reset();
-      bootstrap.Modal.getInstance(document.getElementById("announcementModal"))?.hide();
-      await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+      clearFormValidation(e.target);
+      const titleEl = document.getElementById("ann-title-input");
+      const deptEl = document.getElementById("ann-dept-input");
+      const bodyEl = document.getElementById("ann-body-input");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const title = titleEl.value.trim();
+      const dept = deptEl.value.trim();
+      const body = bodyEl.value.trim();
+
+      let valid = true;
+      if (!title) {
+        setFieldInvalid(titleEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!dept) {
+        setFieldInvalid(deptEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!body) {
+        setFieldInvalid(bodyEl, t("errRequiredField"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        e.target.reset();
+        bootstrap.Modal.getInstance(document.getElementById("announcementModal"))?.hide();
+        await Modules.Admin.publishOfficialAnnouncement(title, dept, body, renderAll);
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
     });
 
     document.getElementById("add-story-form")?.addEventListener("submit", async (e) => {
@@ -1288,7 +1601,7 @@
       const mediaInput = document.getElementById("story-media-input");
       const caption = document.getElementById("story-caption-input")?.value.trim() || "";
       const activeSwatch = document.querySelector(".sh-story-swatch.active");
-      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#065f46,#10b981)";
+      const bg = activeSwatch ? activeSwatch.dataset.storyBg : "linear-gradient(135deg,#233c4d,#3d6884)";
       const file = mediaInput?.files?.[0];
 
       if (!file && !caption) {
@@ -1370,6 +1683,7 @@
     bindEvents();
     applyTheme(Store.state.theme);
     applyLanguage(Store.state.lang);
+    syncQaPreviewBar();
     Modules.AuthVerification.syncAuthUI();
     router.switchRoleView("student");
     router.switchStudentTab("feed");

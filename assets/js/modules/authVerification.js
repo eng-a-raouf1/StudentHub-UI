@@ -199,7 +199,7 @@ window.StudentHub.Modules.AuthVerification = (() => {
         </div>
 
         <div class="col-md-6">
-          <form id="verif-resubmit-form" class="p-3 rounded-3 border bg-body-tertiary">
+          <form id="verif-resubmit-form" class="p-3 rounded-3 border bg-body-tertiary" novalidate>
             <h6 class="fw-bold mb-2">
               <i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i>
               ${escapeHtml(t("verifUploadTitle"))}

@@ -1,48 +1,67 @@
 /* =========================================================
    StudentHub Design Tokens
-   100% Original Brand Identity:
-   Campus Emerald (#0f766e / #10b981) + Scholar Amber (#d97706 / #f59e0b)
-   Supports Light/Dark themes and RTL (Cairo) / LTR (Inter)
+   Brand Identity inspired by Academic Petrol Navy & Warm Gold:
+   - Light Mode: Warm Parchment Canvas + Crisp Cards + Slate Petrol (#2e4e63) + Mustard Gold (#d49b2b)
+   - Dark Mode: Deep Petrol Obsidian Canvas + Lifted Slate Cards + Light Petrol (#85bbd9) + Warm Gold (#eab64d)
+   Supports RTL (Cairo) / LTR (Inter) & Bootstrap 5.3.3 Theme Tokens
    ========================================================= */
 
 :root {
-  /* Brand Palette */
-  --sh-primary: #0f766e;
-  --sh-primary-hover: #115e59;
-  --sh-primary-bright: #10b981;
-  --sh-accent: #d97706;
-  --sh-accent-soft: rgba(217, 119, 6, 0.14);
-  --sh-gradient: linear-gradient(135deg, #065f46 0%, #0f766e 52%, #10b981 100%);
-  --sh-crest-gradient: linear-gradient(135deg, #0f766e 0%, #059669 60%, #f59e0b 100%);
-  --sh-primary-soft: rgba(15, 118, 110, 0.12);
+  /* Primary & Accent Brand Palette */
+  --sh-primary: #2e4e63;
+  --sh-primary-hover: #233c4d;
+  --sh-primary-bright: #4a7c9b;
+  --sh-primary-light-accent: #85bbd9;
+  --sh-primary-soft: rgba(46, 78, 99, 0.11);
 
-  /* Neutral Light Surfaces (Warm Academic Ivory - distinct from Facebook gray) */
-  --sh-bg-light: #f2f5f3;
+  --sh-accent: #d49b2b;
+  --sh-accent-hover: #b8821b;
+  --sh-accent-bright: #eab64d;
+  --sh-accent-soft: rgba(212, 155, 43, 0.16);
+
+  --sh-gradient: linear-gradient(135deg, #233c4d 0%, #2e4e63 55%, #3d6884 100%);
+  --sh-crest-gradient: linear-gradient(135deg, #1f3646 0%, #2e4e63 62%, #c98e1e 100%);
+  --sh-gold-gradient: linear-gradient(135deg, #b8821b 0%, #d49b2b 55%, #eab64d 100%);
+
+  /* Neutral Light Surfaces */
+  --sh-bg-light: #f4f5f2;
   --sh-surface-light: #ffffff;
-  --sh-surface-elevated-light: #e8efec;
-  --sh-border-light: rgba(15, 45, 38, 0.09);
+  --sh-surface-elevated-light: #e8edf1;
+  --sh-border-light: rgba(35, 60, 77, 0.11);
+  --sh-ink-light: #172631;
 
-  /* Neutral Dark Surfaces (Deep Obsidian Pine) */
-  --sh-bg-dark: #0a100e;
-  --sh-surface-dark: #111b18;
-  --sh-surface-elevated-dark: #1a2924;
-  --sh-border-dark: rgba(167, 243, 208, 0.13);
+  /* Neutral Dark Surfaces (Distinct Step Between Canvas, Cards & Controls) */
+  --sh-bg-dark: #0c141b;
+  --sh-surface-dark: #15232e;
+  --sh-surface-elevated-dark: #1e3140;
+  --sh-border-dark: rgba(133, 187, 217, 0.17);
+  --sh-ink-dark: #eaf0f5;
 
   /* Motion Curves */
   --sh-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Bootstrap Theme Bridge */
-  --bs-primary: #0f766e;
-  --bs-primary-rgb: 15, 118, 110;
-  --bs-link-color: #0f766e;
-  --bs-link-hover-color: #115e59;
-  --bs-link-color-rgb: 15, 118, 110;
+  /* Bootstrap 5 Light Theme Bridge */
+  --bs-primary: #2e4e63;
+  --bs-primary-rgb: 46, 78, 99;
+  --bs-warning: #d49b2b;
+  --bs-warning-rgb: 212, 155, 43;
+  --bs-link-color: #2e4e63;
+  --bs-link-hover-color: #233c4d;
+  --bs-link-color-rgb: 46, 78, 99;
 }
 
 html[data-bs-theme="dark"] {
-  --bs-primary: #10b981;
-  --bs-primary-rgb: 16, 185, 129;
-  --bs-link-color: #34d399;
-  --bs-link-hover-color: #6ee7b7;
+  --bs-body-bg: var(--sh-bg-dark);
+  --bs-body-color: var(--sh-ink-dark);
+  --bs-secondary-color: #9cb2c2;
+  --bs-tertiary-bg: var(--sh-surface-elevated-dark);
+  --bs-border-color: var(--sh-border-dark);
+  --bs-primary: #6ca6c9;
+  --bs-primary-rgb: 108, 166, 201;
+  --bs-warning: #eab64d;
+  --bs-warning-rgb: 234, 182, 77;
+  --bs-link-color: #85bbd9;
+  --bs-link-hover-color: #abd3ea;
+  --bs-link-color-rgb: 133, 187, 217;
 }

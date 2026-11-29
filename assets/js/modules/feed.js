@@ -9,7 +9,7 @@ window.StudentHub.Modules.Feed = (() => {
   "use strict";
 
   const { REACTION_MAP } = window.StudentHub.Config;
-  const { t, loc, escapeHtml, getPostAvatarHtml } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, getPostAvatarHtml, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function getPostBadge(type) {
@@ -374,11 +374,18 @@ window.StudentHub.Modules.Feed = (() => {
     }
 
     if (!filtered.length) {
-      container.innerHTML = `
-        <div class="card sh-card p-5 text-center text-body-secondary">
-          <i class="bi bi-journal-x fs-1 mb-2 opacity-50"></i>
-          <p class="mb-0 fw-semibold">${escapeHtml(t("noPostsFound"))}</p>
-        </div>`;
+      const hasActiveFilters =
+        s.selectedGroupId !== null || Boolean(q) || s.feedScope !== "all" || s.postTypeFilter !== "all";
+      container.innerHTML = renderEmptyState({
+        icon: "bi-journal-x",
+        title: t("noPostsFound"),
+        subtitle: t("noPostsFoundSub"),
+        actionHtml: hasActiveFilters
+          ? `<button type="button" class="btn btn-outline-primary btn-sm fw-semibold" data-empty-reset-feed="1">
+               <i class="bi bi-arrow-counterclockwise me-1"></i>${escapeHtml(t("resetFiltersBtn"))}
+             </button>`
+          : ""
+      });
     } else {
       container.innerHTML = filtered.map((post) => renderPostCard(post)).join("");
     }

@@ -12,12 +12,14 @@ window.StudentHub = window.StudentHub || {};
 window.StudentHub.Config = {
   APP_NAME: "StudentHub",
   USE_MOCK_API: true, // Flip to `false` to route all Services through live HTTP API
+  SHOW_QA_PREVIEW_TOGGLE: true, // Toggle optional Role Preview Utility Bar in UI
   API_BASE_URL: "http://localhost:8000/api/v1",
   WS_URL: "ws://localhost:8000/ws",
   STORAGE_KEYS: {
     LANG: "sh_lang",
     THEME: "sh_theme",
-    TOKEN: "sh_access_token"
+    TOKEN: "sh_access_token",
+    HIDE_QA_BAR: "sh_hide_qa_bar"
   },
   CDN: {
     BOOTSTRAP_RTL: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css",

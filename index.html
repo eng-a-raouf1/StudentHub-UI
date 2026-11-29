@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#2e4e63" />
   <title>StudentHub | الشبكة الأكاديمية لطلاب الجامعات</title>
 
   <!-- Zero-FOUC Theme & Direction Initialization -->
@@ -62,51 +62,70 @@
 </head>
 <body>
   <!-- =========================================================
-       DEMO ROLE SWITCHER BAR (Top Utility Bar)
+       OPTIONAL QA PREVIEW ROLE SWITCHER BAR (Testing Utility)
        ========================================================= -->
   <div id="demo-role-bar" class="demo-role-bar py-1 px-3 border-bottom">
     <div class="container-xxl d-flex flex-wrap align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2 small">
-        <span class="badge rounded-pill text-bg-primary-soft fw-semibold">
+        <span class="badge rounded-pill text-bg-amber-soft fw-bold">
           <i class="bi bi-sliders2 me-1"></i>
-          <span data-i18n="demoBarLabel">وضع المعاينة التفاعلي</span>
+          <span data-i18n="demoBarLabel">وضع المعاينة التفاعلي (أداة اختبار)</span>
         </span>
-        <span class="text-body-secondary d-none d-md-inline" data-i18n="demoBarHint">
-          تنقل سريعاً بين واجهات النظام حسب الدور:
+        <span class="text-body-secondary d-none d-lg-inline" data-i18n="demoBarHint">
+          أداة مساعدة للتنقل السريع بين أدوار النظام:
         </span>
       </div>
 
-      <div class="btn-group btn-group-sm role-switcher-group" role="group" aria-label="Role Switcher">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm role-switcher-group" role="group" aria-label="Role Switcher">
+          <button
+            type="button"
+            class="btn btn-role active"
+            data-role-view="student"
+            id="role-btn-student"
+          >
+            <i class="bi bi-mortarboard-fill me-1"></i>
+            <span data-i18n="roleStudent">واجهة الطالب</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-role"
+            data-role-view="verification"
+            id="role-btn-verification"
+          >
+            <i class="bi bi-person-vcard-fill me-1"></i>
+            <span data-i18n="roleVerification">التسجيل والتحقق</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-role"
+            data-role-view="admin"
+            id="role-btn-admin"
+          >
+            <i class="bi bi-shield-lock-fill me-1"></i>
+            <span data-i18n="roleAdmin">لوحة تحكم الأدمن</span>
+          </button>
+        </div>
         <button
           type="button"
-          class="btn btn-role active"
-          data-role-view="student"
-          id="role-btn-student"
+          id="hide-qa-bar-btn"
+          class="btn btn-sm btn-outline-light py-0 px-2 x-small border-opacity-25"
+          data-i18n-title="hideQaBarBtn"
+          title="إخفاء الشريط"
         >
-          <i class="bi bi-mortarboard-fill me-1"></i>
-          <span data-i18n="roleStudent">واجهة الطالب</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-role"
-          data-role-view="verification"
-          id="role-btn-verification"
-        >
-          <i class="bi bi-person-vcard-fill me-1"></i>
-          <span data-i18n="roleVerification">التسجيل والتحقق</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-role"
-          data-role-view="admin"
-          id="role-btn-admin"
-        >
-          <i class="bi bi-shield-lock-fill me-1"></i>
-          <span data-i18n="roleAdmin">لوحة تحكم الأدمن</span>
+          <i class="bi bi-x-lg"></i>
         </button>
       </div>
     </div>
   </div>
+  <button
+    type="button"
+    id="show-qa-bar-btn"
+    class="btn sh-qa-restore-btn d-none"
+    data-i18n-title="showQaBarBtn"
+  >
+    <i class="bi bi-sliders2 me-1"></i><span data-i18n="showQaBarBtn">إظهار شريط المعاينة</span>
+  </button>
 
   <!-- =========================================================
        FIXED MAIN NAVBAR
@@ -298,6 +317,12 @@
                 </button>
               </li>
               <li><hr class="dropdown-divider my-1" /></li>
+              <li>
+                <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="toggle-qa-bar-menu-btn">
+                  <i class="bi bi-sliders2 text-primary"></i>
+                  <span id="toggle-qa-bar-menu-label" data-i18n="hideQaBarBtn">إخفاء شريط المعاينة</span>
+                </button>
+              </li>
               <li>
                 <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="demo-reset-btn">
                   <i class="bi bi-arrow-counterclockwise text-secondary"></i>
@@ -498,13 +523,25 @@
               </div>
             </div>
 
-            <!-- Feed Category Filter Pills -->
-            <div class="d-flex align-items-center gap-2 overflow-auto pb-2 mb-3 sh-filter-pills" id="feed-type-pills">
-              <button type="button" class="btn btn-sm sh-pill active" data-post-filter="all" data-i18n="filterAll">الكل</button>
-              <button type="button" class="btn btn-sm sh-pill" data-post-filter="summary" data-i18n="filterSummary">ملخصات</button>
-              <button type="button" class="btn btn-sm sh-pill" data-post-filter="question" data-i18n="filterQuestion">أسئلة</button>
-              <button type="button" class="btn btn-sm sh-pill" data-post-filter="academic" data-i18n="filterAcademic">نقاشات</button>
-              <button type="button" class="btn btn-sm sh-pill" data-post-filter="announcement" data-i18n="filterAnnouncement">إعلانات رسمية</button>
+            <!-- Feed Category Filter Pills & Async Refresh -->
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 overflow-auto pb-1 sh-filter-pills flex-grow-1" id="feed-type-pills">
+                <button type="button" class="btn btn-sm sh-pill active" data-post-filter="all" data-i18n="filterAll">الكل</button>
+                <button type="button" class="btn btn-sm sh-pill" data-post-filter="summary" data-i18n="filterSummary">ملخصات</button>
+                <button type="button" class="btn btn-sm sh-pill" data-post-filter="question" data-i18n="filterQuestion">أسئلة</button>
+                <button type="button" class="btn btn-sm sh-pill" data-post-filter="academic" data-i18n="filterAcademic">نقاشات</button>
+                <button type="button" class="btn btn-sm sh-pill" data-post-filter="announcement" data-i18n="filterAnnouncement">إعلانات رسمية</button>
+              </div>
+              <button
+                type="button"
+                id="refresh-feed-btn"
+                class="btn btn-sm sh-icon-btn flex-shrink-0"
+                style="width:34px;height:34px"
+                data-i18n-title="refreshFeedBtn"
+                title="تحديث المنشورات"
+              >
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
             </div>
 
             <!-- Posts Container -->
@@ -638,7 +675,7 @@
                   <div class="col-md-7 p-4">
                     <h5 class="fw-bold mb-3" data-i18n="loginFormTitle">تسجيل الدخول إلى حسابك</h5>
                     <div id="login-error-alert" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
-                    <form id="student-login-form">
+                    <form id="student-login-form" novalidate>
                       <div class="mb-3">
                         <label for="login-email" class="form-label small fw-semibold" data-i18n="colEmail">البريد الجامعي</label>
                         <input
@@ -758,7 +795,7 @@
 
                   <div class="col-md-7 p-4">
                     <h5 class="fw-bold mb-3" data-i18n="regFormTitle">إنشاء حساب طالب جديد</h5>
-                    <form id="student-register-form">
+                    <form id="student-register-form" novalidate>
                       <div class="row g-3">
                         <div class="col-12">
                           <label for="reg-fullname" class="form-label small fw-semibold" data-i18n="fullNameLabel">الاسم الكامل</label>
@@ -948,7 +985,7 @@
                   <i class="bi bi-megaphone-fill text-primary me-2"></i>
                   <span data-i18n="publishOfficialBtn">نشر إعلان رسمي جديد</span>
                 </h6>
-                <form id="admin-inline-announcement-form">
+                <form id="admin-inline-announcement-form" novalidate>
                   <div class="mb-3">
                     <label for="inline-ann-title" class="form-label small fw-semibold" data-i18n="annTitleLabel">عنوان الإعلان</label>
                     <input
@@ -1098,7 +1135,7 @@
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="profile-edit-form">
+        <form id="profile-edit-form" novalidate>
           <div class="modal-body">
             <!-- Cover & Avatar Live Preview -->
             <div class="mb-4">
@@ -1171,7 +1208,7 @@
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="admin-announcement-form">
+        <form id="admin-announcement-form" novalidate>
           <div class="modal-body">
             <div class="mb-3">
               <label for="ann-title-input" class="form-label fw-semibold" data-i18n="annTitleLabel">عنوان الإعلان</label>
@@ -1222,7 +1259,7 @@
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="add-story-form">
+        <form id="add-story-form" novalidate>
           <div class="modal-body">
             <div class="mb-3">
               <label class="form-label small fw-semibold" data-i18n="storyMediaLabel">صورة أو فيديو للستوري (اختياري)</label>
@@ -1242,10 +1279,10 @@
             <div>
               <label class="form-label small fw-semibold" data-i18n="storyBgLabel">خلفية الستوري النصية</label>
               <div class="d-flex gap-2" id="story-bg-picker">
-                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#065f46,#10b981)" style="background:linear-gradient(135deg,#065f46,#10b981)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#b45309,#f59e0b)" style="background:linear-gradient(135deg,#b45309,#f59e0b)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#0f766e,#0d9488)" style="background:linear-gradient(135deg,#0f766e,#0d9488)"></button>
-                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#7c3aed,#db2777)" style="background:linear-gradient(135deg,#7c3aed,#db2777)"></button>
+                <button type="button" class="btn sh-story-swatch active" data-story-bg="linear-gradient(135deg,#233c4d,#3d6884)" style="background:linear-gradient(135deg,#233c4d,#3d6884)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#9e6b10,#e5b342)" style="background:linear-gradient(135deg,#9e6b10,#e5b342)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#1f3646,#d49b2b)" style="background:linear-gradient(135deg,#1f3646,#d49b2b)"></button>
+                <button type="button" class="btn sh-story-swatch" data-story-bg="linear-gradient(135deg,#5b21b6,#9d174d)" style="background:linear-gradient(135deg,#5b21b6,#9d174d)"></button>
               </div>
             </div>
           </div>

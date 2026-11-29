@@ -1,5 +1,5 @@
 /* =========================================================
-   StudentHub Motion & Live Micro-Interactions
+   StudentHub Motion, Shimmer Loaders & Micro-Interactions
    GPU-composited transforms & opacity only for 60fps & zero jank
    ========================================================= */
 
@@ -45,13 +45,13 @@
 /* Live Classmate Online Ripple */
 @keyframes shOnlineRipple {
   0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 0 0 rgba(46, 160, 120, 0.52);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 6px rgba(46, 160, 120, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 0 rgba(46, 160, 120, 0);
   }
 }
 
@@ -114,13 +114,23 @@
 /* Active Study Call Avatar Ring */
 @keyframes shCallPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 0 0 rgba(212, 155, 43, 0.6);
   }
   70% {
-    box-shadow: 0 0 0 18px rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 18px rgba(212, 155, 43, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 0 rgba(212, 155, 43, 0);
+  }
+}
+
+/* Loading Skeleton Shimmer */
+@keyframes shSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }
 
@@ -170,6 +180,34 @@
 
 .sh-pop-animate {
   animation: shSpringPop 0.34s var(--sh-ease-spring);
+}
+
+.sh-skeleton-line,
+.sh-skeleton-avatar {
+  border-radius: 0.55rem;
+  background: linear-gradient(
+    90deg,
+    rgba(46, 78, 99, 0.09) 25%,
+    rgba(212, 155, 43, 0.14) 50%,
+    rgba(46, 78, 99, 0.09) 75%
+  );
+  background-size: 200% 100%;
+  animation: shSkeletonShimmer 1.3s ease-in-out infinite;
+}
+
+html[data-bs-theme="dark"] .sh-skeleton-line,
+html[data-bs-theme="dark"] .sh-skeleton-avatar {
+  background: linear-gradient(
+    90deg,
+    rgba(133, 187, 217, 0.08) 25%,
+    rgba(234, 182, 77, 0.16) 50%,
+    rgba(133, 187, 217, 0.08) 75%
+  );
+  background-size: 200% 100%;
+}
+
+.sh-skeleton-avatar {
+  border-radius: 50%;
 }
 
 /* Tactile Press Feedback across Interactive Controls */

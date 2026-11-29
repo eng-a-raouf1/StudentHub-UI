@@ -28,7 +28,7 @@ window.StudentHub.MockData = function createInitialData() {
       uploadedIdPreviewUrl: "",
       profile_picture: "",
       cover_picture: "",
-      avatarColor: "#0f766e"
+      avatarColor: "#2e4e63"
     },
 
     authAccounts: [
@@ -43,7 +43,7 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
           en: "Faculty of Engineering - Cairo University • Junior Year"
         },
-        avatarColor: "#0f766e"
+        avatarColor: "#2e4e63"
       },
       {
         user_id: 102,
@@ -56,7 +56,7 @@ window.StudentHub.MockData = function createInitialData() {
           ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة",
           en: "FCIS - Ain Shams University • Senior"
         },
-        avatarColor: "#0f766e"
+        avatarColor: "#2e4e63"
       },
       {
         user_id: 1,
@@ -164,7 +164,7 @@ window.StudentHub.MockData = function createInitialData() {
             user_id: 102,
             name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
             initials: { ar: "مط", en: "MT" },
-            avatarColor: "#0f766e",
+            avatarColor: "#2e4e63",
             faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
             role: "moderator"
           },
@@ -252,7 +252,7 @@ window.StudentHub.MockData = function createInitialData() {
         user_id: 102,
         author: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
         initials: { ar: "مط", en: "MT" },
-        avatarColor: "#0f766e",
+        avatarColor: "#2e4e63",
         faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة", en: "FCIS - Ain Shams University • Senior" },
         verified: true,
         post_type: "summary",
@@ -445,7 +445,7 @@ window.StudentHub.MockData = function createInitialData() {
         user_id: 102,
         name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
         initials: { ar: "مط", en: "MT" },
-        avatarColor: "#0f766e",
+        avatarColor: "#2e4e63",
         faculty: { ar: "حاسبات عين شمس", en: "Ain Shams FCIS" },
         online: true
       },
@@ -580,11 +580,11 @@ window.StudentHub.MockData = function createInitialData() {
         user_id: 102,
         author: { ar: "مريم طارق", en: "Mariam Tarek" },
         initials: { ar: "مط", en: "MT" },
-        avatarColor: "#0f766e",
+        avatarColor: "#2e4e63",
         createdAt: { ar: "منذ 20 دقيقة", en: "20m ago" },
         mediaUrl: "",
         mediaType: "text",
-        bg: "linear-gradient(135deg,#0f766e,#10b981)",
+        bg: "linear-gradient(135deg,#233c4d,#3d6884)",
         caption: {
           ar: "خلصت ملخص الـ AVL Trees أخيراً! بالتوفيق لكل دفعة تالتة في الميدتيرم 📚✨",
           en: "Finally finished the AVL Trees summary! Good luck juniors on midterms 📚✨"
@@ -616,7 +616,7 @@ window.StudentHub.MockData = function createInitialData() {
         createdAt: { ar: "منذ 3 ساعات", en: "3h ago" },
         mediaUrl: "",
         mediaType: "text",
-        bg: "linear-gradient(135deg,#0f766e,#f59e0b)",
+        bg: "linear-gradient(135deg,#2e4e63,#d49b2b)",
         caption: {
           ar: "قهوة الصباح في المكتبة المركزية قبل محاضرة الساعة 10 ☕📖",
           en: "Morning coffee at the Central Library before the 10 AM lecture ☕📖"

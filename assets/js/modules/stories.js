@@ -38,14 +38,14 @@ window.StudentHub.Modules.Stories = (() => {
         const isMe = s.user_id === u.user_id;
         const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
         const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
-        const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#0f766e");
+        const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63");
         const avatarUrl = isMe ? u.profile_picture : "";
         const captionTxt = loc(s.caption);
 
         const bgStyle =
           s.mediaUrl && s.mediaType !== "video"
             ? `background-image:url('${escapeHtml(s.mediaUrl)}')`
-            : `background:${escapeHtml(s.bg || "linear-gradient(135deg,#065f46,#0f766e,#10b981)")}`;
+            : `background:${escapeHtml(s.bg || "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)")}`;
 
         return `
         <div class="sh-story-card" data-open-story="${idx}" role="button">
@@ -84,7 +84,7 @@ window.StudentHub.Modules.Stories = (() => {
     const peer = sState.data.friends.find((f) => f.user_id === s.user_id);
     const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
     const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
-    const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#0f766e");
+    const color = isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63");
     const avatarUrl = isMe ? u.profile_picture : "";
     const captionTxt = loc(s.caption);
     const timeTxt = loc(s.createdAt) || loc(s.time) || "";
@@ -98,7 +98,7 @@ window.StudentHub.Modules.Stories = (() => {
         ? `<video src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" controls autoplay muted></video>`
         : `<img src="${escapeHtml(s.mediaUrl)}" class="w-100 sh-story-viewer-stage bg-black" loading="lazy" decoding="async" alt="story" />`
       : `<div class="sh-story-viewer-stage d-flex align-items-center justify-content-center p-4 text-white fs-4 fw-bold text-center" style="background:${escapeHtml(
-          s.bg || "linear-gradient(135deg,#065f46,#0f766e,#10b981)"
+          s.bg || "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)"
         )}">
            ${escapeHtml(captionTxt)}
          </div>`;

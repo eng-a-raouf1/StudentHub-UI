@@ -8,7 +8,7 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Profile = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function renderProfileView() {
@@ -158,9 +158,7 @@ window.StudentHub.Modules.Profile = (() => {
                 ${
                   myPosts.length
                     ? myPosts.map((p) => renderPostCard(p)).join("")
-                    : `<div class="card sh-card p-4 text-center text-body-secondary">${escapeHtml(
-                        t("noPostsFound")
-                      )}</div>`
+                    : renderEmptyState({ icon: "bi-journal-text", title: t("noPostsFound") })
                 }
               </div>
             </div>`
@@ -196,9 +194,7 @@ window.StudentHub.Modules.Profile = (() => {
                     </div>`
                       )
                       .join("")
-                  : `<div class="col-12"><div class="card sh-card p-4 text-center text-body-secondary">${escapeHtml(
-                      t("noFriendsYet")
-                    )}</div></div>`
+                  : `<div class="col-12">${renderEmptyState({ icon: "bi-people", title: t("noFriendsYet") })}</div>`
               }
             </div>`
           : `<div class="row g-3">
@@ -256,7 +252,7 @@ window.StudentHub.Modules.Profile = (() => {
     const postMatch = s.data.posts.find((p) => p.user_id === userId);
     const name = friend ? loc(friend.name) : postMatch ? loc(postMatch.author) : "Student";
     const initials = friend ? loc(friend.initials) : postMatch ? loc(postMatch.initials) : "S";
-    const color = friend ? friend.avatarColor : postMatch ? postMatch.avatarColor : "#0f766e";
+    const color = friend ? friend.avatarColor : postMatch ? postMatch.avatarColor : "#2e4e63";
     const faculty = friend ? loc(friend.faculty) : postMatch ? loc(postMatch.faculty) : "";
     const userPostsCount = s.data.posts.filter((p) => p.user_id === userId).length;
 

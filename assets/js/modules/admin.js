@@ -156,9 +156,10 @@ window.StudentHub.Modules.Admin = (() => {
 
     const verifBody = document.getElementById("admin-verifications-tbody");
     if (verifBody) {
-      verifBody.innerHTML = d.verificationsQueue
-        .map(
-          (v) => `
+      verifBody.innerHTML = d.verificationsQueue.length
+        ? d.verificationsQueue
+            .map(
+              (v) => `
         <tr>
           <td>
             <div class="fw-bold small">${escapeHtml(loc(v.studentName))}</div>
@@ -192,8 +193,11 @@ window.StudentHub.Modules.Admin = (() => {
             </div>
           </td>
         </tr>`
-        )
-        .join("");
+            )
+            .join("")
+        : `<tr><td colspan="5" class="text-center text-body-secondary py-4 small">
+             <i class="bi bi-patch-check fs-4 d-block mb-1 opacity-50"></i>${escapeHtml(t("noPendingVerifs"))}
+           </td></tr>`;
     }
 
     const reasonLabelMap = {
@@ -205,11 +209,12 @@ window.StudentHub.Modules.Admin = (() => {
 
     const reportsBody = document.getElementById("admin-reports-tbody");
     if (reportsBody) {
-      reportsBody.innerHTML = d.reportsQueue
-        .map((r) => {
-          const authorUsr = d.managedUsers.find((u) => u.user_id === r.postAuthorId);
-          const isAuthorSuspended = authorUsr?.status === "suspended";
-          return `
+      reportsBody.innerHTML = d.reportsQueue.length
+        ? d.reportsQueue
+            .map((r) => {
+              const authorUsr = d.managedUsers.find((u) => u.user_id === r.postAuthorId);
+              const isAuthorSuspended = authorUsr?.status === "suspended";
+              return `
         <tr>
           <td class="small fw-semibold">${escapeHtml(loc(r.reporterName))}</td>
           <td class="small text-body-secondary" style="max-width:260px;">
@@ -272,8 +277,11 @@ window.StudentHub.Modules.Admin = (() => {
             }
           </td>
         </tr>`;
-        })
-        .join("");
+            })
+            .join("")
+        : `<tr><td colspan="5" class="text-center text-body-secondary py-4 small">
+             <i class="bi bi-shield-check fs-4 d-block mb-1 opacity-50"></i>${escapeHtml(t("noReportsQueue"))}
+           </td></tr>`;
     }
 
     const annListEl = document.getElementById("admin-announcements-list");
@@ -305,9 +313,10 @@ window.StudentHub.Modules.Admin = (() => {
 
     const usersBody = document.getElementById("admin-users-tbody");
     if (usersBody) {
-      usersBody.innerHTML = d.managedUsers
-        .map(
-          (u) => `
+      usersBody.innerHTML = d.managedUsers.length
+        ? d.managedUsers
+            .map(
+              (u) => `
         <tr>
           <td class="small fw-bold">${escapeHtml(loc(u.name))}</td>
           <td class="small text-body-secondary">${escapeHtml(u.email)}</td>
@@ -329,8 +338,11 @@ window.StudentHub.Modules.Admin = (() => {
             </button>
           </td>
         </tr>`
-        )
-        .join("");
+            )
+            .join("")
+        : `<tr><td colspan="5" class="text-center text-body-secondary py-4 small">${escapeHtml(
+            t("noManagedUsers")
+          )}</td></tr>`;
     }
   }
 

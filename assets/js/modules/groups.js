@@ -8,7 +8,7 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Groups = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   function renderGroupDetail(groupId) {
@@ -121,9 +121,7 @@ window.StudentHub.Modules.Groups = (() => {
             ${
               groupPosts.length
                 ? groupPosts.map((p) => renderPostCard(p, { allowModeratorDelete: isMod })).join("")
-                : `<div class="card sh-card p-4 text-center text-body-secondary">${escapeHtml(
-                    t("noGroupPosts")
-                  )}</div>`
+                : renderEmptyState({ icon: "bi-chat-square-text", title: t("noGroupPosts") })
             }
           </div>
           `
@@ -134,7 +132,7 @@ window.StudentHub.Modules.Groups = (() => {
               <h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>${escapeHtml(
                 t("groupFilesTab")
               )}</h6>
-              <form id="group-pdf-upload-form" class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto">
+              <form id="group-pdf-upload-form" class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto" novalidate>
                 <input type="file" id="group-pdf-input" class="form-control form-control-sm flex-grow-1 min-w-0" accept=".pdf" required />
                 <button type="submit" class="btn btn-primary btn-sm text-nowrap fw-semibold flex-shrink-0">
                   <i class="bi bi-upload me-1"></i>${escapeHtml(t("uploadPdfBtn"))}
@@ -171,7 +169,9 @@ window.StudentHub.Modules.Groups = (() => {
                         )
                         .join("")}
                     </div>`
-                  : `<div class="p-4 text-center text-body-secondary small">${escapeHtml(t("noGroupPdfs"))}</div>`
+                  : `<div class="p-4 text-center text-body-secondary small">
+                       <i class="bi bi-file-earmark-pdf fs-2 d-block mb-2 opacity-50"></i>${escapeHtml(t("noGroupPdfs"))}
+                     </div>`
               }
             </div>
           </div>
@@ -179,7 +179,9 @@ window.StudentHub.Modules.Groups = (() => {
           : `
           <div class="card sh-card">
             <div class="card-body p-0">
-              <div class="list-group list-group-flush">
+              ${
+                group.members.length
+                  ? `<div class="list-group list-group-flush">
                 ${group.members
                   .map(
                     (m) => `
@@ -215,7 +217,9 @@ window.StudentHub.Modules.Groups = (() => {
                   </div>`
                   )
                   .join("")}
-              </div>
+              </div>`
+                  : `<div class="p-4 text-center text-body-secondary small">${escapeHtml(t("noGroupMembersYet"))}</div>`
+              }
             </div>
           </div>
           `
@@ -275,9 +279,11 @@ window.StudentHub.Modules.Groups = (() => {
       </div>
 
       <div class="row g-3">
-        ${groups
-          .map(
-            (g) => `
+        ${
+          groups.length
+            ? groups
+                .map(
+                  (g) => `
           <div class="col-md-6">
             <div class="card sh-card h-100 overflow-hidden">
               <div class="p-3 bg-primary-subtle bg-opacity-50 d-flex justify-content-between align-items-center">
@@ -288,8 +294,8 @@ window.StudentHub.Modules.Groups = (() => {
                   <div>
                     <span class="badge text-bg-primary mb-1">${escapeHtml(loc(g.type))}</span>
                     <div class="x-small text-body-secondary">${g.membersCount} ${escapeHtml(
-              t("membersWord")
-            )} • ${g.pdfs.length} PDF</div>
+                    t("membersWord")
+                  )} • ${g.pdfs.length} PDF</div>
                   </div>
                 </div>
                 ${
@@ -321,8 +327,16 @@ window.StudentHub.Modules.Groups = (() => {
               </div>
             </div>
           </div>`
-          )
-          .join("")}
+                )
+                .join("")
+            : `<div class="col-12">${renderEmptyState({
+                icon: "bi-collection",
+                title: t("noGroupsFound"),
+                actionHtml: `<button type="button" class="btn btn-outline-primary btn-sm fw-semibold" data-reset-group-filters="1">
+                               <i class="bi bi-arrow-counterclockwise me-1"></i>${escapeHtml(t("showAllGroupsBtn"))}
+                             </button>`
+              })}</div>`
+        }
       </div>`;
   }
 

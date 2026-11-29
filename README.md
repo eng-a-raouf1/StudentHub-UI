@@ -1,6 +1,6 @@
 # StudentHub — Academic Social Network Frontend
 
-واجهة أمامية متكاملة وحديثة (**Zero-Build Modular Vanilla ES6 + Bootstrap 5.3**) لمنصة **StudentHub** — شبكة أكاديمية واجتماعية خاصة بطلاب الجامعات، مصممة بهوية مستقلة (**الزمردي الجامعي `#0f766e` مع الذهبي الأكاديمي `#d97706`**)، وسرعة تحميل عالية، وأنيميشن سلس، وبنية **Service Layer** نظيفة جاهزة مباشرة للتسليم والربط مع فريق الباك إند.
+واجهة أمامية متكاملة وحديثة (**Zero-Build Modular Vanilla ES6 + Bootstrap 5.3**) لمنصة **StudentHub** — شبكة أكاديمية واجتماعية خاصة بطلاب الجامعات، مصممة بهوية أكاديمية رسمية (**الأزرق البترولي `#2e4e63` مع الذهبي الدافئ `#d49b2b` / `#eab64d`**) مضبوطة التباين في **Light Mode** و**Dark Mode**، مع سرعة تحميل عالية، حالات تحميل وتحقق (Validation & Loading) وحالات عدم وجود بيانات (Empty States)، وبنية **Service Layer** نظيفة جاهزة مباشرة للتسليم والربط مع فريق الباك إند.
 
 ---
 
@@ -14,17 +14,17 @@ StudentHub-UI/
 │   └── BACKEND_API_CONTRACT.md       # التوثيق الكامل للـ REST Endpoints و JSON Schemas و WebSocket لفريق الباك إند
 └── assets/
     ├── css/
-    │   ├── tokens.css                # متغيرات الهوية البصرية (Emerald & Amber Palette + Dark/Light + Motion Curves)
-    │   ├── animations.css            # الحركات والأنيميشن المحسّنة للـ GPU وتقليل الحركة التلقائي
+    │   ├── tokens.css                # متغيرات الهوية البصرية (Petrol Navy & Warm Gold + Dark/Light + Motion Curves)
+    │   ├── animations.css            # الحركات والأنيميشن المحسّنة للـ GPU + Skeleton Shimmer وتقليل الحركة التلقائي
     │   └── styles.css                # تنسيقات الواجهات والمكونات والاستجابة لجميع الشاشات
     └── js/
         ├── config/
-        │   └── env.js                # إعدادات البيئة (API_BASE_URL, WS_URL, USE_MOCK_API)
+        │   └── env.js                # إعدادات البيئة (API_BASE_URL, WS_URL, USE_MOCK_API, SHOW_QA_PREVIEW_TOGGLE)
         ├── core/
         │   ├── i18n.js               # قاموس الترجمة الثنائي (عربي RTL / إنجليزي LTR)
         │   ├── http.js               # عميل HTTP موحد (Fetch + JWT Bearer Token + FormData Uploads + 401 Handler)
         │   ├── store.js              # إدارة الحالة المركزية للتطبيق (State Store)
-        │   └── ui-utils.js           # دوال مساعدة (XSS escaping, Toasts, Animations, Media Helpers)
+        │   └── ui-utils.js           # دوال مساعدة (Validation, Loading Spinners, Empty States, XSS escaping, Toasts)
         ├── data/
         │   └── mockData.js           # بيانات تجريبية مطابقة لـ ERD (تعمل تلقائياً عند USE_MOCK_API = true)
         ├── services/                 # طبقة الربط المباشر مع الباك إند

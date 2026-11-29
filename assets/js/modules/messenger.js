@@ -170,7 +170,15 @@ window.StudentHub.Modules.Messenger = (() => {
            </div>`
         : "";
 
-    return html + typingHtml;
+    const emptyChatHtml =
+      !messages.length && !typingHtml
+        ? `<div class="text-center text-body-secondary small my-auto py-4 px-3">
+             <i class="bi bi-chat-heart fs-2 d-block mb-2 opacity-50 text-primary"></i>
+             <div>${escapeHtml(t("startChatEmptyHint"))}</div>
+           </div>`
+        : "";
+
+    return emptyChatHtml + html + typingHtml;
   }
 
   function renderAttachmentPreviewChip(att, targetAttr) {
@@ -716,13 +724,15 @@ window.StudentHub.Modules.Messenger = (() => {
       />
       ${activeNowHtml}
       <div class="d-flex flex-column gap-1">
-        ${filteredFriends
-          .map((f) => {
-            const msgs = s.data.conversations[f.user_id] || [];
-            const last = msgs[msgs.length - 1];
-            const isActive = activePeer && activePeer.user_id === f.user_id;
-            const unread = getUnreadCountForPeer(f.user_id);
-            return `
+        ${
+          filteredFriends.length
+            ? filteredFriends
+                .map((f) => {
+                  const msgs = s.data.conversations[f.user_id] || [];
+                  const last = msgs[msgs.length - 1];
+                  const isActive = activePeer && activePeer.user_id === f.user_id;
+                  const unread = getUnreadCountForPeer(f.user_id);
+                  return `
             <button type="button" class="btn btn-link text-decoration-none text-start p-2 sh-chat-thread-item ${
               isActive ? "active" : ""
             } d-flex align-items-center gap-2" data-select-chat-peer="${f.user_id}">
@@ -738,23 +748,31 @@ window.StudentHub.Modules.Messenger = (() => {
                 <div class="d-flex justify-content-between align-items-center">
                   <span class="fw-bold small text-body text-truncate">${escapeHtml(loc(f.name))}</span>
                   <span class="x-small text-body-secondary" data-chat-time="${f.user_id}">${
-              last ? escapeHtml(loc(last.time)) : ""
-            }</span>
+                    last ? escapeHtml(loc(last.time)) : ""
+                  }</span>
                 </div>
                 <div class="d-flex justify-content-between align-items-center gap-1">
                   <div class="x-small ${unread ? "fw-bold text-body" : "text-body-secondary"} text-truncate" data-chat-snippet="${
-              f.user_id
-            }">
+                    f.user_id
+                  }">
                     ${last ? escapeHtml(getLastMsgPreview(last)) : escapeHtml(loc(f.faculty))}
                   </div>
                   <span class="badge rounded-pill bg-primary ${unread ? "" : "d-none"}" style="font-size:0.62rem" data-chat-unread="${
-              f.user_id
-            }">${unread}</span>
+                    f.user_id
+                  }">${unread}</span>
                 </div>
               </div>
             </button>`;
-          })
-          .join("")}
+                })
+                .join("")
+            : `<div class="text-center text-body-secondary py-4 px-2 small">
+                 <i class="bi bi-chat-square-dots fs-3 d-block mb-2 opacity-50"></i>
+                 <div class="mb-2">${escapeHtml(t("noConversationsFound"))}</div>
+                 <button type="button" class="btn btn-outline-primary btn-xs py-1 px-2 rounded-pill" data-reset-chat-filter="1">
+                   ${escapeHtml(t("showAllChatsBtn"))}
+                 </button>
+               </div>`
+        }
       </div>`;
 
     const infoPaneHtml =
