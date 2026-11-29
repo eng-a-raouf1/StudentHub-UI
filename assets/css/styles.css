@@ -533,10 +533,13 @@ html[data-bs-theme="dark"] .sh-empty-icon {
   border-color: rgba(234, 182, 77, 0.35);
 }
 
-@media (min-width: 992px) {
+@media (min-width: 768px) {
   .sh-sticky-col {
     position: sticky;
     top: 78px;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }
 

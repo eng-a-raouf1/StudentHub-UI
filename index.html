@@ -75,8 +75,8 @@
       <!-- SUB-VIEW 1A: NEWS FEED (3-Column Grid; Mobile shows Center only) -->
       <div id="student-subview-feed" class="student-subview">
         <div class="row g-4 align-items-start">
-          <!-- LEFT SIDEBAR (col-lg-3): Profile, Navigation & Groups -->
-          <aside class="col-lg-3 sh-sticky-col d-none d-lg-block">
+          <!-- LEFT SIDEBAR (col-md-4 col-xl-3): Profile, Navigation & Groups -->
+          <aside class="col-md-4 col-xl-3 sh-sticky-col d-none d-md-block" id="feed-left-sidebar">
             <!-- Mini Profile Card -->
             <div class="card sh-card mb-3 overflow-hidden">
               <div class="sh-profile-cover"></div>
@@ -158,8 +158,8 @@
             </div>
           </aside>
 
-          <!-- CENTER COLUMN (col-lg-6): Stories, Composer, Filters & News Feed -->
-          <div class="col-lg-6">
+          <!-- CENTER COLUMN (col-12 col-md-8 col-xl-6): Stories, Composer, Filters & News Feed -->
+          <div class="col-12 col-md-8 col-xl-6" id="feed-center-col">
             <!-- Stories Horizontal Strip -->
             <div id="stories-strip-card" class="card sh-card mb-3 p-3"></div>
 
@@ -264,8 +264,8 @@
             <div id="news-feed-container" class="d-flex flex-column gap-3"></div>
           </div>
 
-          <!-- RIGHT SIDEBAR (col-lg-3): Official Announcements, Friend Requests & Active Friends -->
-          <aside class="col-lg-3 sh-sticky-col d-none d-lg-block">
+          <!-- RIGHT SIDEBAR (col-xl-3): Official Announcements, Friend Requests & Active Friends -->
+          <aside class="col-xl-3 sh-sticky-col d-none d-xl-block" id="feed-right-sidebar">
             <div class="card sh-card mb-3 border-primary-subtle">
               <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
                 <h6 class="mb-0 fw-bold text-primary">
