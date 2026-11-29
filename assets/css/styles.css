@@ -279,6 +279,22 @@ html[data-bs-theme="dark"] .sh-setting-choice.active {
   z-index: 1020;
 }
 
+#main-navbar > .container-fluid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+@media (min-width: 992px) {
+  #main-navbar .navbar-collapse {
+    display: flex !important;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
 html[data-bs-theme="light"] .sh-navbar {
   background-color: rgba(255, 255, 255, 0.96);
   border-color: var(--sh-border-light) !important;
@@ -927,12 +943,52 @@ html[data-bs-theme="dark"] .sh-story-viewer-footer {
   max-width: 92%;
   padding: 0.32rem 0.65rem;
   border-radius: 0.85rem;
-  background: rgba(12, 20, 28, 0.74);
+  background: rgba(12, 20, 28, 0.78);
   backdrop-filter: blur(8px);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
   font-size: 0.78rem;
   line-height: 1.35;
+}
+
+@keyframes shCommentStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sh-comment-step-in {
+  animation: shCommentStepIn 0.26s ease both;
+}
+
+.sh-story-card-owner {
+  border-color: rgba(212, 155, 43, 0.82) !important;
+  box-shadow: 0 3px 12px rgba(212, 155, 43, 0.18);
+}
+
+.sh-story-all-comments-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  backdrop-filter: blur(14px);
+}
+
+html[data-bs-theme="light"] .sh-story-all-comments-panel {
+  background: rgba(248, 250, 252, 0.96);
+  color: #16232e;
+}
+
+html[data-bs-theme="dark"] .sh-story-all-comments-panel {
+  background: rgba(15, 25, 34, 0.96);
+  color: #eef3f7;
 }
 
 .sh-story-video-caption-bar {
@@ -1229,6 +1285,7 @@ html[data-bs-theme="dark"] .sh-navbar-toggler {
   }
   .sh-nav-actions-group {
     width: 100%;
+    justify-content: space-between !important;
     padding-top: 0.25rem;
   }
   .navbar .dropdown {
@@ -1805,6 +1862,7 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
     padding-inline: 0.65rem !important;
     padding-top: 0.75rem !important;
   }
+  .sh-navbar .container-fluid,
   .sh-navbar .container-xxl {
     padding-inline: 0.65rem !important;
   }

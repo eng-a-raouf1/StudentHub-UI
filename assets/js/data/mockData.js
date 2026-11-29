@@ -671,6 +671,47 @@ window.StudentHub.MockData = function createInitialData() {
             author: { ar: "يوسف خالد", en: "Youssef Khaled" },
             text: { ar: "تسلم إيدك يا مريم، ملخص ممتاز 👏", en: "Awesome summary Mariam 👏" },
             time: { ar: "منذ 10 دقائق", en: "10m ago" }
+          },
+          {
+            id: 102,
+            author: { ar: "سارة محمود", en: "Sara Mahmoud" },
+            text: { ar: "فعلاً شرح الـ Red-Black Trees سهل جداً هنا! ✨", en: "Red-Black Trees explanation here is super clear! ✨" },
+            time: { ar: "منذ 6 دقائق", en: "6m ago" }
+          },
+          {
+            id: 103,
+            author: { ar: "عمر هشام", en: "Omar Hesham" },
+            text: { ar: "هل في حلول إضافية لشيت 5؟ 📚", en: "Are there extra solutions for Sheet 5? 📚" },
+            time: { ar: "منذ دقيقتين", en: "2m ago" }
+          }
+        ],
+        viewed: false
+      },
+      {
+        story_id: 5,
+        user_id: 102,
+        author: { ar: "مريم طارق", en: "Mariam Tarek" },
+        initials: { ar: "مط", en: "MT" },
+        avatarColor: "#2e4e63",
+        createdAt: { ar: "منذ 12 دقيقة", en: "12m ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#1e3a4c,#b7791f)",
+        caption: {
+          ar: "الحالة الثانية: مراجعة سريعة لخوارزميات الـ Graph Traversal قبل الكويز غداً 🧠💡",
+          en: "Story 2: Quick review on Graph Traversal algorithms before tomorrow's quiz 🧠💡"
+        },
+        allowRepost: true,
+        repostedFrom: null,
+        viewsCount: 21,
+        reactions: { "💡": 4, "❤️": 2 },
+        myReaction: null,
+        comments: [
+          {
+            id: 104,
+            author: { ar: "نور الدين", en: "Nour El-Din" },
+            text: { ar: "أهم نقطة هي الفرق بين BFS و DFS 🔥", en: "Key takeaway is BFS vs DFS complexity 🔥" },
+            time: { ar: "منذ 5 دقائق", en: "5m ago" }
           }
         ],
         viewed: false
@@ -744,8 +785,36 @@ window.StudentHub.MockData = function createInitialData() {
             author: { ar: "مريم طارق", en: "Mariam Tarek" },
             text: { ar: "موفقين إن شاء الله يا أحمد! 🌟", en: "Best of luck Ahmed! 🌟" },
             time: { ar: "منذ ساعة", en: "1h ago" }
+          },
+          {
+            id: 3,
+            author: { ar: "يوسف خالد", en: "Youssef Khaled" },
+            text: { ar: "عرض احترافي ومرتب جداً 👏", en: "Super clean and well-structured slides 👏" },
+            time: { ar: "منذ 35 دقيقة", en: "35m ago" }
           }
         ],
+        viewed: true
+      },
+      {
+        story_id: 6,
+        user_id: 101,
+        author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
+        initials: { ar: "أع", en: "AA" },
+        avatarColor: "#2e4e63",
+        createdAt: { ar: "منذ ساعتين", en: "2h ago" },
+        mediaUrl: "",
+        mediaType: "text",
+        bg: "linear-gradient(135deg,#2e4e63,#c98e1e)",
+        caption: {
+          ar: "تحديث فريق التخرج: انتهينا من تجربة واجهة StudentHub الجديدة 🚀✨",
+          en: "Grad project update: just wrapped up testing the new StudentHub UI 🚀✨"
+        },
+        allowRepost: true,
+        repostedFrom: null,
+        viewsCount: 31,
+        reactions: { "🔥": 6, "👏": 4 },
+        myReaction: null,
+        comments: [],
         viewed: true
       }
     ],

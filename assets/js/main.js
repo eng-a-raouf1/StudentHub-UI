@@ -936,7 +936,12 @@
 
       const storyNavBtn = e.target.closest("[data-story-nav]");
       if (storyNavBtn) {
-        Modules.Stories.openStoryViewer(s.activeStoryIndex + Number(storyNavBtn.dataset.storyNav));
+        Modules.Stories.stepStory(Number(storyNavBtn.dataset.storyNav));
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-story-all-comments]")) {
+        Modules.Stories.toggleAllCommentsDrawer();
         return;
       }
 
@@ -1467,7 +1472,7 @@
           text: { ar: val, en: val },
           time: { ar: "الآن", en: "Just now" }
         });
-        Modules.Stories.refreshCurrentStoryUI();
+        Modules.Stories.refreshCurrentStoryUI({ showLastComment: true });
         showToast(t("toastStoryCommentAdded"), "success");
         return;
       }

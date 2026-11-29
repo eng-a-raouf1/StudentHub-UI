@@ -29,7 +29,7 @@ window.StudentHub.Modules.Layout = (() => {
 
       mount.innerHTML = `
       <nav id="main-navbar" class="navbar navbar-expand-lg sticky-top border-bottom sh-navbar py-2">
-        <div class="container-xxl">
+        <div class="container-fluid px-3 px-lg-4 d-flex flex-wrap align-items-center justify-content-between">
           <!-- Brand / Logo -->
           <a class="navbar-brand d-flex align-items-center gap-2 fw-bold m-0 py-0" href="${escapeHtml(homeHref)}" id="brand-home-link">
             <span class="sh-logo-mark d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0">
@@ -60,10 +60,10 @@ window.StudentHub.Modules.Layout = (() => {
           </button>
 
           <!-- Collapsible Content (Desktop inline / Mobile ☰ panel with Search & Actions) -->
-          <div class="collapse navbar-collapse gap-3" id="navbarContent">
+          <div class="collapse navbar-collapse justify-content-lg-between gap-2 gap-lg-3" id="navbarContent">
             ${
               page === "student"
-                ? `<form id="sh-global-search-form" class="flex-grow-1 mx-lg-4 my-2 my-lg-0 sh-search-form sh-verified-only" role="search" onsubmit="return false;">
+                ? `<form id="sh-global-search-form" class="flex-grow-1 mx-lg-auto my-2 my-lg-0 sh-search-form sh-verified-only" role="search" onsubmit="return false;">
                     <div class="input-group">
                       <span class="input-group-text bg-body-tertiary border-end-0">
                         <i class="bi bi-search text-body-secondary"></i>
@@ -86,10 +86,10 @@ window.StudentHub.Modules.Layout = (() => {
                       </button>
                     </div>
                   </form>`
-                : `<div class="flex-grow-1"></div>`
+                : `<div class="d-none d-lg-block"></div>`
             }
 
-            <div class="sh-nav-actions-group d-flex align-items-center gap-2 flex-wrap justify-content-lg-end">
+            <div class="sh-nav-actions-group d-flex align-items-center gap-2 flex-wrap justify-content-between justify-content-lg-end">
               ${
                 isApproved && page !== "student"
                   ? `<a href="${ROUTES.STUDENT}" class="btn btn-outline-primary btn-sm fw-semibold sh-mobile-close-trigger">

@@ -1,11 +1,11 @@
 /* =========================================================
    Campus Stories Strip & Viewer Module
-   - Full-Screen Mobile (100vw / 100dvh) + Desktop Modal
-   - Auto-Timed Progress, Hold/Input Pause, Tap Halves
-   - Desktop-Only Centered Prev/Next Arrows (hidden on mobile/touch)
-   - Owner-Only Views & Reactions Insights (zero counts for viewers)
-   - Instagram-Style Comments Overlay directly on the Story
-   - Minimal Streamlined Controls, Conditional Repost, Video Caption
+   - Grouped Multi-Story Per User (Sequential User Stories + Auto Next User)
+   - Owner Story Always First (Right in RTL Arabic, Left in LTR English)
+   - Sequential One-by-One Comments Playback + Timer Pause on Typing
+   - Story Settings / View All Comments Drawer (Pauses Story While Open)
+   - Full-Screen Mobile (100vw / 100dvh), Desktop-Only Arrows
+   - Owner-Only Views & Reactions Insights (Zero Counts for Viewers)
    ========================================================= */
 
 window.StudentHub = window.StudentHub || {};
@@ -25,8 +25,85 @@ window.StudentHub.Modules.Stories = (() => {
   let isManualPaused = false;
   let isHoldPaused = false;
   let isInputPaused = false;
+  let isDrawerPaused = false;
+  let isAllCommentsOpen = false;
   let isReplyOpen = false;
   let holdStartedAt = 0;
+  let lastRenderedCommentIdx = -1;
+  let forcedCommentIdx = null;
+
+  function buildOrderedStoryGroups() {
+    const sState = store();
+    const u = sState.data.currentUser;
+    const rawStories = sState.data.stories || [];
+    const groupsMap = new Map();
+
+    rawStories.forEach((story, rawIdx) => {
+      const uid = story.user_id;
+      if (!groupsMap.has(uid)) {
+        groupsMap.set(uid, { userId: uid, items: [] });
+      }
+      groupsMap.get(uid).items.push({ story, rawIdx });
+    });
+
+    const allGroups = Array.from(groupsMap.values());
+    const ownerGroup = groupsMap.get(u.user_id) || null;
+    const otherGroups = allGroups.filter((g) => g.userId !== u.user_id);
+
+    // Owner group ALWAYS appears first (Right-most in dir="rtl", Left-most in dir="ltr")
+    return ownerGroup ? [ownerGroup, ...otherGroups] : otherGroups;
+  }
+
+  function buildPlaybackQueue() {
+    const groups = buildOrderedStoryGroups();
+    const queue = [];
+    groups.forEach((group, groupIdx) => {
+      group.items.forEach((item, itemIdxInGroup) => {
+        queue.push({
+          rawIdx: item.rawIdx,
+          story: item.story,
+          userId: group.userId,
+          groupIdx,
+          itemIdxInGroup,
+          groupItems: group.items
+        });
+      });
+    });
+    return queue;
+  }
+
+  function findQueueIndexByRawIdx(queue, rawIdx) {
+    const idx = queue.findIndex((entry) => entry.rawIdx === rawIdx);
+    return idx >= 0 ? idx : 0;
+  }
+
+  function computeActiveCommentIdx(commentsLen) {
+    if (!commentsLen) return -1;
+    if (forcedCommentIdx !== null && forcedCommentIdx < commentsLen) {
+      return forcedCommentIdx;
+    }
+    if (commentsLen === 1) return 0;
+    const ratio = Math.max(0, Math.min(0.9999, elapsedMs / Math.max(1, totalDurationMs)));
+    return Math.min(commentsLen - 1, Math.floor(ratio * commentsLen));
+  }
+
+  function renderSingleSequentialCommentHtml(comments, idx) {
+    if (!comments || !comments.length || idx < 0 || idx >= comments.length) return "";
+    const c = comments[idx];
+    const indexPill =
+      comments.length > 1
+        ? `<span class="badge bg-white bg-opacity-25 text-white ms-2" style="font-size:0.65rem" dir="ltr">${idx + 1}/${
+            comments.length
+          }</span>`
+        : "";
+    return `
+      <div class="sh-story-ig-comment-pill sh-comment-step-in">
+        <span class="fw-bold">${escapeHtml(loc(c.author))}</span>
+        <span class="mx-1 opacity-75">•</span>
+        <span>${escapeHtml(loc(c.text))}</span>
+        ${indexPill}
+      </div>`;
+  }
 
   function stopStoryTimer() {
     if (timerInterval) {
@@ -35,32 +112,53 @@ window.StudentHub.Modules.Stories = (() => {
     }
   }
 
+  function isAnyPaused() {
+    return isManualPaused || isHoldPaused || isInputPaused || isDrawerPaused;
+  }
+
   function updatePauseButtonUI() {
     const btn = document.getElementById("story-pause-toggle-btn");
     if (!btn) return;
-    const paused = isManualPaused || isHoldPaused || isInputPaused;
+    const paused = isAnyPaused();
     const icon = btn.querySelector("i");
     if (icon) icon.className = `bi ${paused ? "bi-play-fill" : "bi-pause-fill"}`;
     btn.title = paused ? t("storyPlayTitle") : t("storyPauseTitle");
   }
 
+  function syncVideoPlayback() {
+    const vid = document.getElementById("story-active-video");
+    if (!vid) return;
+    if (isAnyPaused()) vid.pause();
+    else vid.play().catch(() => {});
+  }
+
   function setInputPaused(paused) {
     isInputPaused = paused;
     updatePauseButtonUI();
-    const vid = document.getElementById("story-active-video");
-    if (vid) {
-      if (paused) vid.pause();
-      else if (!isManualPaused && !isHoldPaused) vid.play().catch(() => {});
-    }
+    syncVideoPlayback();
   }
 
   function toggleManualPause() {
     isManualPaused = !isManualPaused;
     updatePauseButtonUI();
-    const vid = document.getElementById("story-active-video");
-    if (vid) {
-      if (isManualPaused) vid.pause();
-      else vid.play().catch(() => {});
+    syncVideoPlayback();
+  }
+
+  function toggleAllCommentsDrawer(forceState = null) {
+    isAllCommentsOpen = typeof forceState === "boolean" ? forceState : !isAllCommentsOpen;
+    isDrawerPaused = isAllCommentsOpen;
+    updatePauseButtonUI();
+    syncVideoPlayback();
+
+    const drawer = document.getElementById("story-all-comments-panel");
+    const settingsBtn = document.getElementById("story-settings-btn");
+    if (drawer) {
+      drawer.classList.toggle("d-none", !isAllCommentsOpen);
+    }
+    if (settingsBtn) {
+      settingsBtn.classList.toggle("active", isAllCommentsOpen);
+      settingsBtn.classList.toggle("btn-primary", isAllCommentsOpen);
+      settingsBtn.classList.toggle("btn-outline-secondary", !isAllCommentsOpen);
     }
   }
 
@@ -81,20 +179,34 @@ window.StudentHub.Modules.Stories = (() => {
     }
   }
 
-  function startStoryTimer(idx, isVideo) {
+  function stepStory(delta) {
+    const queue = buildPlaybackQueue();
+    if (!queue.length) return;
+    const sState = store();
+    const curQueueIdx = findQueueIndexByRawIdx(queue, sState.activeStoryIndex);
+    const nextQueueIdx = curQueueIdx + Number(delta || 0);
+    if (nextQueueIdx >= 0 && nextQueueIdx < queue.length) {
+      openStoryViewer(queue[nextQueueIdx].rawIdx);
+    } else if (nextQueueIdx >= queue.length) {
+      bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
+    }
+  }
+
+  function startStoryTimer(rawIdx, isVideo) {
     stopStoryTimer();
     elapsedMs = 0;
     totalDurationMs = isVideo ? 14000 : STORY_DURATION_MS;
-    const stories = store().data.stories || [];
-    const fillEl = document.getElementById(`story-prog-fill-${idx}`);
+    const queue = buildPlaybackQueue();
+    const curPos = findQueueIndexByRawIdx(queue, rawIdx);
+    const activeEntry = queue[curPos];
+    if (!activeEntry) return;
+
+    const fillEl = document.getElementById(`story-prog-fill-${activeEntry.itemIdxInGroup}`);
+    const comments = activeEntry.story.comments || [];
 
     const advanceNext = () => {
       stopStoryTimer();
-      if (idx + 1 < stories.length) {
-        openStoryViewer(idx + 1);
-      } else {
-        bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
-      }
+      stepStory(1);
     };
 
     const videoEl = document.getElementById("story-active-video");
@@ -108,7 +220,7 @@ window.StudentHub.Modules.Stories = (() => {
     }
 
     timerInterval = setInterval(() => {
-      if (isManualPaused || isHoldPaused || isInputPaused) return;
+      if (isAnyPaused()) return;
       if (isVideo && videoEl && !videoEl.paused && videoEl.duration && isFinite(videoEl.duration)) {
         elapsedMs = videoEl.currentTime * 1000;
         totalDurationMs = Math.max(3000, videoEl.duration * 1000);
@@ -117,6 +229,18 @@ window.StudentHub.Modules.Stories = (() => {
       }
       const pct = Math.min(100, (elapsedMs / totalDurationMs) * 100);
       if (fillEl) fillEl.style.width = `${pct}%`;
+
+      // Advance sequential comment one-by-one during story playback
+      if (comments.length > 1) {
+        if (forcedCommentIdx !== null && elapsedMs > 1800) forcedCommentIdx = null;
+        const nextCmtIdx = computeActiveCommentIdx(comments.length);
+        if (nextCmtIdx !== lastRenderedCommentIdx) {
+          lastRenderedCommentIdx = nextCmtIdx;
+          const slot = document.getElementById("story-active-comment-slot");
+          if (slot) slot.innerHTML = renderSingleSequentialCommentHtml(comments, nextCmtIdx);
+        }
+      }
+
       if (elapsedMs >= totalDurationMs) {
         advanceNext();
       }
@@ -126,8 +250,8 @@ window.StudentHub.Modules.Stories = (() => {
   function renderStoriesStrip() {
     const card = document.getElementById("stories-strip-card");
     if (!card) return;
-    const u = store().data.currentUser;
-    const stories = store().data.stories || [];
+    const sState = store();
+    const u = sState.data.currentUser;
     const mySafeAvatar = sanitizeUrl(u.profile_picture);
 
     const addTopStyle = mySafeAvatar
@@ -145,10 +269,17 @@ window.StudentHub.Modules.Stories = (() => {
         </div>
       </div>`;
 
-    const storyCards = stories
-      .map((s, idx) => {
-        const peer = store().data.friends.find((f) => f.user_id === s.user_id);
-        const isMe = s.user_id === u.user_id;
+    const orderedGroups = buildOrderedStoryGroups();
+    const storyCards = orderedGroups
+      .map((group) => {
+        // Start from first unviewed story inside user's group, or index 0 if all viewed
+        const firstUnviewed = group.items.find((it) => !it.story.viewed) || group.items[0];
+        const s = firstUnviewed.story;
+        const openIdx = firstUnviewed.rawIdx;
+        const allViewed = group.items.every((it) => Boolean(it.story.viewed));
+
+        const peer = sState.data.friends.find((f) => f.user_id === group.userId);
+        const isMe = group.userId === u.user_id;
         const name = isMe ? loc(u.full_name) : loc(s.author) || (peer ? loc(peer.name) : "Student");
         const initials = isMe ? loc(u.initials) : loc(s.initials) || (peer ? loc(peer.initials) : "S");
         const color = sanitizeColor(isMe ? u.avatarColor : s.avatarColor || (peer ? peer.avatarColor : "#2e4e63"));
@@ -161,24 +292,29 @@ window.StudentHub.Modules.Stories = (() => {
             ? `background-image:url('${escapeHtml(safeStoryMedia)}')`
             : `background:${escapeHtml(sanitizeColor(s.bg, "linear-gradient(135deg,#233c4d,#2e4e63,#c98e1e)"))}`;
 
+        const countBadgeHtml =
+          group.items.length > 1
+            ? `<span class="badge rounded-pill bg-dark bg-opacity-75 text-warning border border-warning border-opacity-50 x-small" style="font-size:0.65rem">${group.items.length}</span>`
+            : s.mediaType === "video"
+            ? `<span class="badge bg-dark bg-opacity-75 text-white x-small"><i class="bi bi-play-fill"></i></span>`
+            : s.repostedFrom
+            ? `<span class="badge bg-dark bg-opacity-75 text-warning x-small"><i class="bi bi-repeat"></i></span>`
+            : "";
+
         return `
-        <div class="sh-story-card" data-open-story="${idx}" role="button">
+        <div class="sh-story-card ${isMe ? "sh-story-card-owner" : ""}" data-open-story="${openIdx}" data-story-owner-card="${
+          isMe ? "1" : "0"
+        }" role="button">
           <div class="sh-story-card-bg" style="${bgStyle}">
             <div class="d-flex align-items-center justify-content-between position-relative" style="z-index:2">
-              <div class="sh-story-card-avatar ${s.viewed ? "viewed" : ""}" style="${
+              <div class="sh-story-card-avatar ${allViewed ? "viewed" : ""}" style="${
                 avatarUrl
                   ? `background-image:url('${escapeHtml(avatarUrl)}');background-size:cover;background-position:center`
                   : `background:${color}`
               }">
                 ${avatarUrl ? "" : escapeHtml(initials)}
               </div>
-              ${
-                s.mediaType === "video"
-                  ? `<span class="badge bg-dark bg-opacity-75 text-white x-small"><i class="bi bi-play-fill"></i></span>`
-                  : s.repostedFrom
-                  ? `<span class="badge bg-dark bg-opacity-75 text-warning x-small"><i class="bi bi-repeat"></i></span>`
-                  : ""
-              }
+              ${countBadgeHtml}
             </div>
             ${
               !s.mediaUrl && captionTxt
@@ -191,14 +327,19 @@ window.StudentHub.Modules.Stories = (() => {
       })
       .join("");
 
+    // .sh-stories-scroll respects natural dir="rtl" / dir="ltr" so owner card is first at Right (AR) or Left (EN)
     card.innerHTML = `<div class="sh-stories-scroll">${addCard}${storyCards}</div>`;
   }
 
-  function renderStoryBodyOnly(idx) {
+  function renderStoryBodyOnly(rawIdx) {
     const sState = store();
-    const stories = sState.data.stories || [];
-    const s = stories[idx];
-    if (!s) return;
+    const queue = buildPlaybackQueue();
+    if (!queue.length) return;
+    const curPos = findQueueIndexByRawIdx(queue, rawIdx);
+    const activeEntry = queue[curPos];
+    const s = activeEntry.story;
+    const groupItems = activeEntry.groupItems;
+    const itemIdx = activeEntry.itemIdxInGroup;
 
     const u = sState.data.currentUser;
     const isMe = s.user_id === u.user_id;
@@ -213,10 +354,12 @@ window.StudentHub.Modules.Stories = (() => {
     const isRtl = sState.lang === "ar";
     const safeMediaUrl = sanitizeUrl(s.mediaUrl);
 
-    const progressBars = stories
+    // Progress bars for THIS user's sequential stories
+    const progressBars = groupItems
       .map((_, i) => {
-        const cls = i < idx ? "done" : i === idx ? "active" : "";
-        const fillW = i < idx ? "100%" : i === idx ? `${Math.min(100, (elapsedMs / totalDurationMs) * 100)}%` : "0%";
+        const cls = i < itemIdx ? "done" : i === itemIdx ? "active" : "";
+        const fillW =
+          i < itemIdx ? "100%" : i === itemIdx ? `${Math.min(100, (elapsedMs / totalDurationMs) * 100)}%` : "0%";
         return `
         <div class="sh-story-progress-seg ${cls}">
           <div class="sh-story-progress-fill" id="story-prog-fill-${i}" style="width:${fillW}"></div>
@@ -244,7 +387,7 @@ window.StudentHub.Modules.Stories = (() => {
         type="button"
         class="sh-story-nav-arrow prev"
         data-story-nav="-1"
-        ${idx === 0 ? "disabled" : ""}
+        ${curPos === 0 ? "disabled" : ""}
         title="${escapeHtml(t("storyPreviousTitle"))}"
       >
         <i class="bi bi-chevron-${isRtl ? "right" : "left"} fs-5"></i>
@@ -253,7 +396,7 @@ window.StudentHub.Modules.Stories = (() => {
         type="button"
         class="sh-story-nav-arrow next"
         data-story-nav="1"
-        ${idx === stories.length - 1 ? "disabled" : ""}
+        ${curPos === queue.length - 1 ? "disabled" : ""}
         title="${escapeHtml(t("storyNextTitle"))}"
       >
         <i class="bi bi-chevron-${isRtl ? "left" : "right"} fs-5"></i>
@@ -263,22 +406,47 @@ window.StudentHub.Modules.Stories = (() => {
     const tapZonesHtml = `<div class="sh-story-tap-zone sh-story-tap-prev ${tapVideoCls}" data-story-tap="-1"></div>
                           <div class="sh-story-tap-zone sh-story-tap-next ${tapVideoCls}" data-story-tap="1"></div>`;
 
-    // Instagram-style comments overlay rendered directly ON the story canvas
+    // Sequential ONE-BY-ONE comment display during story playback
     const comments = s.comments || [];
-    const igCommentsOverlay = comments.length
-      ? `<div class="sh-story-ig-comments-overlay">
-           ${comments
-             .map(
-               (c) => `
-             <div class="sh-story-ig-comment-pill">
-               <span class="fw-bold">${escapeHtml(loc(c.author))}</span>
-               <span class="mx-1 opacity-75">•</span>
-               <span>${escapeHtml(loc(c.text))}</span>
-             </div>`
-             )
-             .join("")}
+    lastRenderedCommentIdx = computeActiveCommentIdx(comments.length);
+    const activeCommentSlotHtml = comments.length
+      ? `<div class="sh-story-ig-comments-overlay" id="story-active-comment-slot">
+           ${renderSingleSequentialCommentHtml(comments, lastRenderedCommentIdx)}
          </div>`
-      : "";
+      : `<div class="sh-story-ig-comments-overlay d-none" id="story-active-comment-slot"></div>`;
+
+    // Settings Drawer: View All Comments at once (pauses story while open)
+    const allCommentsListHtml = comments.length
+      ? comments
+          .map(
+            (c) => `
+          <div class="p-2 px-3 rounded-3 border bg-body-tertiary mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-bold small">${escapeHtml(loc(c.author))}</span>
+              <span class="x-small text-body-secondary">${escapeHtml(loc(c.time) || "")}</span>
+            </div>
+            <div class="small">${escapeHtml(loc(c.text))}</div>
+          </div>`
+          )
+          .join("")
+      : `<div class="text-center text-body-secondary py-4 small">
+           <i class="bi bi-chat-square-text fs-3 d-block mb-2 opacity-50"></i>
+           <div>${escapeHtml(t("storyNoCommentsYet"))}</div>
+         </div>`;
+
+    const allCommentsPanelHtml = `
+      <div id="story-all-comments-panel" class="sh-story-all-comments-panel ${isAllCommentsOpen ? "" : "d-none"}">
+        <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
+          <h6 class="mb-0 fw-bold small">
+            <i class="bi bi-chat-left-quote-fill text-primary me-1"></i>
+            ${escapeHtml(t("storyAllCommentsTitle"))} (${comments.length})
+          </h6>
+          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill x-small fw-semibold" data-toggle-story-all-comments="1">
+            <i class="bi bi-play-fill me-1"></i>${escapeHtml(t("storyResumeBackBtn"))}
+          </button>
+        </div>
+        <div class="flex-grow-1 overflow-auto pe-1">${allCommentsListHtml}</div>
+      </div>`;
 
     const repostedTagHtml = s.repostedFrom
       ? `<div class="x-small text-primary fw-semibold mt-1">
@@ -289,23 +457,30 @@ window.StudentHub.Modules.Stories = (() => {
       : "";
 
     const deleteBtn = isMe
-      ? `<button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-delete-story="${idx}" title="${escapeHtml(
+      ? `<button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-delete-story="${rawIdx}" title="${escapeHtml(
           t("deleteStoryBtn")
         )}">
            <i class="bi bi-trash-fill"></i>
          </button>`
       : "";
 
+    const settingsBtn = `
+      <button type="button" id="story-settings-btn" class="btn btn-sm ${
+        isAllCommentsOpen ? "btn-primary active" : "btn-outline-secondary"
+      } py-1 px-2" data-toggle-story-all-comments="1" title="${escapeHtml(t("storySettingsBtnTitle"))}">
+        <i class="bi bi-gear-fill"></i>
+      </button>`;
+
     const pauseBtn = `
       <button type="button" id="story-pause-toggle-btn" class="btn btn-sm btn-outline-secondary py-1 px-2" data-toggle-story-pause="1" title="${escapeHtml(
-        isManualPaused ? t("storyPlayTitle") : t("storyPauseTitle")
+        isAnyPaused() ? t("storyPlayTitle") : t("storyPauseTitle")
       )}">
-        <i class="bi ${isManualPaused ? "bi-play-fill" : "bi-pause-fill"}"></i>
+        <i class="bi ${isAnyPaused() ? "bi-play-fill" : "bi-pause-fill"}"></i>
       </button>`;
 
     const reactionsMap = s.reactions || {};
 
-    // Owner-Only Views & Reactions Insights (Facebook style). Viewers see ZERO counts!
+    // Owner-Only Views & Reactions Insights. Non-owners see ZERO counts!
     const totalReactionCount = Object.values(reactionsMap).reduce((sum, n) => sum + Number(n || 0), 0);
     const reactionBreakdownHtml = Object.entries(reactionsMap)
       .filter(([, count]) => count > 0)
@@ -327,7 +502,6 @@ window.StudentHub.Modules.Stories = (() => {
          </div>`
       : "";
 
-    // For viewers: quick reaction buttons with NO likes/reaction counts shown
     const quickReactionsHtml = !isMe
       ? `<div class="d-flex align-items-center gap-1 flex-wrap">
            ${["👍", "❤️", "🔥", "💡", "👏"]
@@ -346,10 +520,10 @@ window.StudentHub.Modules.Stories = (() => {
          </div>`
       : "";
 
-    // Conditional Repost: completely hidden if disabled (allowRepost === false) or owner
+    // Repost button ONLY rendered if owner allowed it (allowRepost !== false)
     const repostControlHtml =
       !isMe && s.allowRepost !== false
-        ? `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold rounded-pill" data-repost-story="${idx}">
+        ? `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold rounded-pill" data-repost-story="${rawIdx}">
              <i class="bi bi-repeat me-1"></i>${escapeHtml(t("storyRepostBtn"))}
            </button>`
         : "";
@@ -387,11 +561,12 @@ window.StudentHub.Modules.Stories = (() => {
           </div>
           <div class="flex-grow-1 min-w-0">
             <div class="fw-bold small text-truncate">${escapeHtml(name)}</div>
-            <div class="x-small text-body-secondary">${escapeHtml(timeTxt)} • ${idx + 1}/${stories.length}</div>
+            <div class="x-small text-body-secondary">${escapeHtml(timeTxt)} • ${itemIdx + 1}/${groupItems.length}</div>
             ${repostedTagHtml}
           </div>
           <div class="d-flex align-items-center gap-1 flex-shrink-0">
             ${pauseBtn}
+            ${settingsBtn}
             ${deleteBtn}
             <button type="button" class="btn-close ${isDark ? "btn-close-white" : ""}" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
@@ -402,14 +577,15 @@ window.StudentHub.Modules.Stories = (() => {
         ${tapZonesHtml}
         ${navArrowsHtml}
         ${mediaHtml}
-        ${igCommentsOverlay}
+        ${activeCommentSlotHtml}
         ${videoCaptionBar}
+        ${allCommentsPanelHtml}
       </div>
 
       <div class="sh-story-viewer-footer p-2 px-3 border-top">
         ${topFooterActionsRow}
 
-        <form id="story-chat-reply-form" class="${isReplyOpen ? "" : "d-none"}" data-story-reply-idx="${idx}">
+        <form id="story-chat-reply-form" class="${isReplyOpen ? "" : "d-none"}" data-story-reply-idx="${rawIdx}">
           <div id="story-chat-reply-wrap" class="input-group input-group-sm">
             <input
               type="text"
@@ -426,7 +602,7 @@ window.StudentHub.Modules.Stories = (() => {
           </div>
         </form>
 
-        <form id="story-comment-form" class="d-flex gap-2 ${isReplyOpen ? "d-none" : ""}" data-story-comment-idx="${idx}">
+        <form id="story-comment-form" class="d-flex gap-2 ${isReplyOpen ? "d-none" : ""}" data-story-comment-idx="${rawIdx}">
           <input
             type="text"
             id="story-comment-input"
@@ -445,7 +621,13 @@ window.StudentHub.Modules.Stories = (() => {
     const stage = document.getElementById("story-stage-hold-zone");
     if (stage) {
       const startHold = (ev) => {
-        if (ev.target.closest("button, video, input, form, .sh-story-ig-comments-overlay")) return;
+        if (
+          ev.target.closest(
+            "button, video, input, form, .sh-story-ig-comments-overlay, .sh-story-all-comments-panel"
+          )
+        ) {
+          return;
+        }
         holdStartedAt = Date.now();
         isHoldPaused = true;
         updatePauseButtonUI();
@@ -457,13 +639,7 @@ window.StudentHub.Modules.Stories = (() => {
         updatePauseButtonUI();
         const zone = ev.target.closest("[data-story-tap]");
         if (zone && heldDuration < 260) {
-          const delta = Number(zone.dataset.storyTap);
-          const next = idx + delta;
-          if (next >= 0 && next < stories.length) {
-            openStoryViewer(next);
-          } else if (next >= stories.length) {
-            bootstrap.Modal.getInstance(document.getElementById("storyViewerModal"))?.hide();
-          }
+          stepStory(Number(zone.dataset.storyTap));
         }
       };
       stage.addEventListener("pointerdown", startHold);
@@ -477,21 +653,26 @@ window.StudentHub.Modules.Stories = (() => {
     }
   }
 
-  function openStoryViewer(storyIdx) {
+  function openStoryViewer(rawIdx = 0) {
     const sState = store();
-    const stories = sState.data.stories || [];
-    if (!stories.length) return;
-    const idx = Math.max(0, Math.min(storyIdx, stories.length - 1));
-    sState.activeStoryIndex = idx;
+    const queue = buildPlaybackQueue();
+    if (!queue.length) return;
+    const rawStories = sState.data.stories || [];
+    const safeRawIdx = rawStories[rawIdx] ? rawIdx : queue[0].rawIdx;
+    sState.activeStoryIndex = safeRawIdx;
 
     isManualPaused = false;
     isHoldPaused = false;
     isInputPaused = false;
+    isDrawerPaused = false;
+    isAllCommentsOpen = false;
     isReplyOpen = false;
+    forcedCommentIdx = null;
+    lastRenderedCommentIdx = -1;
 
-    const s = stories[idx];
+    const s = rawStories[safeRawIdx];
     const u = sState.data.currentUser;
-    if (!s.viewed) {
+    if (s && !s.viewed) {
       s.viewed = true;
       if (s.user_id !== u.user_id) {
         s.viewsCount = (s.viewsCount || 0) + 1;
@@ -500,8 +681,8 @@ window.StudentHub.Modules.Stories = (() => {
     }
     renderStoriesStrip();
     elapsedMs = 0;
-    totalDurationMs = s.mediaType === "video" ? 14000 : STORY_DURATION_MS;
-    renderStoryBodyOnly(idx);
+    totalDurationMs = s?.mediaType === "video" ? 14000 : STORY_DURATION_MS;
+    renderStoryBodyOnly(safeRawIdx);
 
     const modalEl = document.getElementById("storyViewerModal");
     if (modalEl && !modalEl.dataset.shBoundHidden) {
@@ -511,6 +692,8 @@ window.StudentHub.Modules.Stories = (() => {
         isManualPaused = false;
         isHoldPaused = false;
         isInputPaused = false;
+        isDrawerPaused = false;
+        isAllCommentsOpen = false;
       });
       modalEl.addEventListener("focusin", (e) => {
         if (e.target.matches("input, textarea")) setInputPaused(true);
@@ -530,19 +713,27 @@ window.StudentHub.Modules.Stories = (() => {
     }
 
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
-    startStoryTimer(idx, s.mediaType === "video");
+    startStoryTimer(safeRawIdx, s?.mediaType === "video");
   }
 
-  function refreshCurrentStoryUI() {
-    const idx = store().activeStoryIndex;
-    renderStoryBodyOnly(idx);
+  function refreshCurrentStoryUI({ showLastComment = false } = {}) {
+    const rawIdx = store().activeStoryIndex;
+    if (showLastComment) {
+      const s = (store().data.stories || [])[rawIdx];
+      if (s?.comments?.length) forcedCommentIdx = s.comments.length - 1;
+    }
+    renderStoryBodyOnly(rawIdx);
   }
 
   return {
+    buildOrderedStoryGroups,
+    buildPlaybackQueue,
     renderStoriesStrip,
     openStoryViewer,
+    stepStory,
     refreshCurrentStoryUI,
     toggleManualPause,
+    toggleAllCommentsDrawer,
     toggleReplyBar,
     stopStoryTimer
   };
