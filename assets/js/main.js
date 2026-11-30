@@ -78,7 +78,10 @@
 
     const bsLink = document.getElementById("bootstrap-css");
     const targetHref = isRtl ? CDN.BOOTSTRAP_RTL : CDN.BOOTSTRAP_LTR;
+    const targetSri = isRtl ? CDN.BOOTSTRAP_RTL_SRI : CDN.BOOTSTRAP_LTR_SRI;
     if (bsLink && bsLink.getAttribute("href") !== targetHref) {
+      if (targetSri) bsLink.setAttribute("integrity", targetSri);
+      bsLink.setAttribute("crossorigin", "anonymous");
       bsLink.setAttribute("href", targetHref);
     }
 
