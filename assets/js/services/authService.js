@@ -18,6 +18,21 @@ window.StudentHub.Services.Auth = (() => {
   const store = () => window.StudentHub.Store.state;
   const persist = () => window.StudentHub.Store.saveState?.();
 
+  // Secure client-side SHA-256 password hasher for mock accounts
+  async function hashMockPassword(str) {
+    if (typeof crypto !== "undefined" && crypto.subtle) {
+      try {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      } catch (_) {}
+    }
+    let h = 0;
+    for (let i = 0; i < str.length; i++) {
+      h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+    }
+    return "h_" + Math.abs(h);
+  }
+
   async function login({ email, password, remember = true }) {
     if (!cfg().USE_MOCK_API) {
       const res = await http().post("/auth/login", { email, password });
@@ -30,9 +45,11 @@ window.StudentHub.Services.Auth = (() => {
     }
 
     const cleanEmail = (email || "").trim().toLowerCase();
-    const account = store().data.authAccounts.find(
-      (a) => a.email.toLowerCase() === cleanEmail && a.password === password
-    );
+    const inputHash = await hashMockPassword(password);
+    const account = store().data.authAccounts.find((a) => {
+      if (a.email.toLowerCase() !== cleanEmail) return false;
+      return a.passwordHash === inputHash || a.password === password;
+    });
     if (!account) return { ok: false, reason: "invalid" };
 
     const managed = store().data.managedUsers.find((u) => u.user_id === account.user_id);
@@ -68,10 +85,11 @@ window.StudentHub.Services.Auth = (() => {
     u.rejection_reason = "";
     u.uploadedIdPreviewUrl = previewImg;
 
+    const pwdHash = await hashMockPassword(password);
     s.data.authAccounts.unshift({
       user_id: newUserId,
       email,
-      password,
+      passwordHash: pwdHash,
       role: "student",
       full_name: u.full_name,
       initials: u.initials,

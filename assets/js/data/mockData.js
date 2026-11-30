@@ -54,7 +54,7 @@ window.StudentHub.MockData = function createInitialData() {
       {
         user_id: 101,
         email: "ahmed.alaa@eng.cu.edu.eg",
-        password: "123456",
+        passwordHash: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
         role: "student",
         verification_status: "approved",
         full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
@@ -73,7 +73,7 @@ window.StudentHub.MockData = function createInitialData() {
       {
         user_id: 102,
         email: "mariam.tarek@cis.asu.edu.eg",
-        password: "123456",
+        passwordHash: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
         role: "student",
         verification_status: "approved",
         full_name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
@@ -92,7 +92,7 @@ window.StudentHub.MockData = function createInitialData() {
       {
         user_id: 301,
         email: "ziad.tarek@cis.asu.edu.eg",
-        password: "123456",
+        passwordHash: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
         role: "student",
         verification_status: "pending",
         full_name: { ar: "زياد طارق المنصوري", en: "Ziad Tarek El-Mansoury" },
@@ -106,7 +106,7 @@ window.StudentHub.MockData = function createInitialData() {
       {
         user_id: 304,
         email: "layla.hassan@eng.cu.edu.eg",
-        password: "123456",
+        passwordHash: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
         role: "student",
         verification_status: "rejected",
         rejection_reason: "الصورة المرفوعة غير واضحة عند منطقة الرقم الأكاديمي والسنة الدراسية 2026/2027.",
@@ -121,7 +121,7 @@ window.StudentHub.MockData = function createInitialData() {
       {
         user_id: 1,
         email: "admin@cu.edu.eg",
-        password: "123456",
+        passwordHash: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
         role: "admin",
         verification_status: "approved",
         full_name: { ar: "إدارة شؤون الطلاب", en: "Student Affairs Admin" },

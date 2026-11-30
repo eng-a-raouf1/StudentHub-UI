@@ -49,7 +49,21 @@ window.StudentHub.Store = (() => {
 
   const createInitialData = () => {
     const savedDb = loadJsonStorage(STORAGE_KEYS.MOCK_DB, null);
-    const fresh = window.StudentHub.MockData();
+    const fresh = typeof window.StudentHub.MockData === "function"
+      ? window.StudentHub.MockData()
+      : {
+          currentUser: { user_id: 0, full_name: { ar: "", en: "" }, preferences: { privacyShowPostStats: true } },
+          posts: [],
+          friends: [],
+          conversations: {},
+          authAccounts: [],
+          verificationsQueue: [],
+          reportsQueue: [],
+          officialAnnouncements: [],
+          managedUsers: [],
+          studentDirectory: [],
+          friendshipsGraph: {}
+        };
     const data = savedDb && savedDb.currentUser && Array.isArray(savedDb.posts)
       ? savedDb
       : fresh;
