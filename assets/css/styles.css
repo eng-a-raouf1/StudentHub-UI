@@ -11,13 +11,13 @@ body {
 
 /* A10: Global Accessible Focus Visible Ring */
 *:focus-visible {
-  outline: 2px solid var(--sh-accent, #d49b2b) !important;
+  outline: 2px solid var(--sh-accent, #c99846) !important;
   outline-offset: 2px !important;
   border-radius: 4px;
 }
 
 html[data-bs-theme="dark"] *:focus-visible {
-  outline-color: var(--sh-accent-bright, #eab64d) !important;
+  outline-color: var(--sh-accent-bright, #e6bf73) !important;
 }
 
 html[dir="rtl"] body {
@@ -66,25 +66,27 @@ html[data-bs-theme="dark"] .text-sh-gold {
 
 .btn-primary {
   --bs-btn-bg: var(--sh-primary);
-  --bs-btn-border-color: var(--sh-primary);
+  --bs-btn-border-color: rgba(201, 152, 70, 0.45);
   --bs-btn-hover-bg: var(--sh-primary-hover);
-  --bs-btn-hover-border-color: var(--sh-primary-hover);
+  --bs-btn-hover-border-color: var(--sh-accent);
   --bs-btn-active-bg: var(--sh-primary-hover);
-  --bs-btn-active-border-color: var(--sh-primary-hover);
+  --bs-btn-active-border-color: var(--sh-accent);
   background: var(--sh-gradient);
-  border-color: var(--sh-primary);
+  border-color: rgba(201, 152, 70, 0.45);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(46, 78, 99, 0.32);
+  box-shadow:
+    0 4px 14px rgba(19, 38, 66, 0.34),
+    0 0 0 1px rgba(201, 152, 70, 0.35);
 }
 
 html[data-bs-theme="dark"] .btn-primary {
-  background: linear-gradient(135deg, #2a4b61 0%, #37627e 55%, #487d9f 100%);
-  border-color: rgba(133, 187, 217, 0.35);
+  background: linear-gradient(135deg, #1b365d 0%, #24477a 55%, #2f5b99 100%);
+  border-color: rgba(230, 191, 115, 0.45);
   color: #ffffff;
 }
 
@@ -99,8 +101,8 @@ html[data-bs-theme="dark"] .btn-primary {
 html[data-bs-theme="dark"] .btn-outline-primary {
   --bs-btn-color: var(--sh-primary-light-accent);
   --bs-btn-border-color: rgba(133, 187, 217, 0.55);
-  --bs-btn-hover-bg: #2e4e63;
-  --bs-btn-hover-border-color: #85bbd9;
+  --bs-btn-hover-bg: #132642;
+  --bs-btn-hover-border-color: #7eaee0;
   --bs-btn-hover-color: #ffffff;
 }
 
@@ -151,13 +153,13 @@ html[data-bs-theme="dark"] .btn-light {
 .form-control:focus,
 .form-select:focus {
   border-color: var(--sh-primary-bright);
-  box-shadow: 0 0 0 0.2rem rgba(46, 78, 99, 0.2);
+  box-shadow: 0 0 0 0.2rem rgba(19, 38, 66, 0.18);
 }
 
 html[data-bs-theme="dark"] .form-control:focus,
 html[data-bs-theme="dark"] .form-select:focus {
   border-color: var(--sh-accent-bright);
-  box-shadow: 0 0 0 0.2rem rgba(234, 182, 77, 0.22);
+  box-shadow: 0 0 0 0.2rem rgba(230, 191, 115, 0.24);
 }
 
 .nav-pills {
@@ -182,7 +184,7 @@ html[data-bs-theme="dark"] .btn-link {
 }
 
 .border-primary-subtle {
-  border-color: rgba(46, 78, 99, 0.25) !important;
+  border-color: rgba(19, 38, 66, 0.22) !important;
 }
 
 html[data-bs-theme="dark"] .border-primary-subtle {

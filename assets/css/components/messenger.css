@@ -579,6 +579,6 @@ html[data-bs-theme="dark"] .sh-mini-chat-win {
 
 /* Call Modal Surface */
 .sh-call-modal-surface {
-  background: linear-gradient(160deg, #162632 0%, #2e4e63 58%, #3c6580 100%);
+  background: linear-gradient(160deg, #0b1626 0%, #132642 58%, #1e3a61 100%);
   border: 2px solid var(--sh-accent);
 }

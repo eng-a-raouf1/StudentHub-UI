@@ -1,67 +1,67 @@
 /* =========================================================
    StudentHub Design Tokens
-   Brand Identity inspired by Academic Petrol Navy & Warm Gold:
-   - Light Mode: Warm Parchment Canvas + Crisp Cards + Slate Petrol (#2e4e63) + Mustard Gold (#d49b2b)
-   - Dark Mode: Deep Petrol Obsidian Canvas + Lifted Slate Cards + Light Petrol (#85bbd9) + Warm Gold (#eab64d)
+   Brand Identity inspired by Deep Royal Academic Navy & Metallic Gold:
+   - Light Mode: Warm Ivory Canvas (#f4f1ea) + Pearl Cards (#fdfbf7) + Royal Navy (#132642) + Metallic Gold (#c99846)
+   - Dark Mode: Deep Royal Obsidian (#09121f) + Navy Cards (#112036) + Sky Steel (#7eaee0) + Bright Gold (#e6bf73)
    Supports RTL (Cairo) / LTR (Inter) & Bootstrap 5.3.3 Theme Tokens
    ========================================================= */
 
 :root {
   /* Primary & Accent Brand Palette */
-  --sh-primary: #2e4e63;
-  --sh-primary-hover: #233c4d;
-  --sh-primary-bright: #4a7c9b;
-  --sh-primary-light-accent: #85bbd9;
-  --sh-primary-soft: rgba(46, 78, 99, 0.11);
+  --sh-primary: #132642;
+  --sh-primary-hover: #0d1b30;
+  --sh-primary-bright: #254878;
+  --sh-primary-light-accent: #7eaee0;
+  --sh-primary-soft: rgba(19, 38, 66, 0.1);
 
-  --sh-accent: #d49b2b;
-  --sh-accent-hover: #b8821b;
-  --sh-accent-bright: #eab64d;
-  --sh-accent-soft: rgba(212, 155, 43, 0.16);
+  --sh-accent: #c99846;
+  --sh-accent-hover: #ab7e33;
+  --sh-accent-bright: #e6bf73;
+  --sh-accent-soft: rgba(201, 152, 70, 0.16);
 
-  --sh-gradient: linear-gradient(135deg, #233c4d 0%, #2e4e63 55%, #3d6884 100%);
-  --sh-crest-gradient: linear-gradient(135deg, #1f3646 0%, #2e4e63 62%, #c98e1e 100%);
-  --sh-gold-gradient: linear-gradient(135deg, #b8821b 0%, #d49b2b 55%, #eab64d 100%);
+  --sh-gradient: linear-gradient(135deg, #0d1b30 0%, #132642 55%, #1e3a61 100%);
+  --sh-crest-gradient: linear-gradient(135deg, #0b1626 0%, #132642 62%, #c99846 100%);
+  --sh-gold-gradient: linear-gradient(135deg, #ab7e33 0%, #c99846 55%, #e6bf73 100%);
 
   /* Neutral Light Surfaces */
-  --sh-bg-light: #f4f5f2;
-  --sh-surface-light: #ffffff;
-  --sh-surface-elevated-light: #e8edf1;
-  --sh-border-light: rgba(35, 60, 77, 0.11);
-  --sh-ink-light: #172631;
+  --sh-bg-light: #f4f1ea;
+  --sh-surface-light: #fdfbf7;
+  --sh-surface-elevated-light: #eceef2;
+  --sh-border-light: rgba(19, 38, 66, 0.12);
+  --sh-ink-light: #111d2e;
 
-  /* Neutral Dark Surfaces (Distinct Step Between Canvas, Cards & Controls) */
-  --sh-bg-dark: #0c141b;
-  --sh-surface-dark: #15232e;
-  --sh-surface-elevated-dark: #1e3140;
-  --sh-border-dark: rgba(147, 197, 227, 0.28);
-  --sh-ink-dark: #eaf0f5;
+  /* Neutral Dark Surfaces */
+  --sh-bg-dark: #09121f;
+  --sh-surface-dark: #112036;
+  --sh-surface-elevated-dark: #182c49;
+  --sh-border-dark: rgba(126, 174, 224, 0.25);
+  --sh-ink-dark: #eef3f9;
 
   /* Motion Curves */
   --sh-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Bootstrap 5 Light Theme Bridge */
-  --bs-primary: #2e4e63;
-  --bs-primary-rgb: 46, 78, 99;
-  --bs-warning: #d49b2b;
-  --bs-warning-rgb: 212, 155, 43;
-  --bs-link-color: #2e4e63;
-  --bs-link-hover-color: #233c4d;
-  --bs-link-color-rgb: 46, 78, 99;
+  --bs-primary: #132642;
+  --bs-primary-rgb: 19, 38, 66;
+  --bs-warning: #c99846;
+  --bs-warning-rgb: 201, 152, 70;
+  --bs-link-color: #132642;
+  --bs-link-hover-color: #0d1b30;
+  --bs-link-color-rgb: 19, 38, 66;
 }
 
 html[data-bs-theme="dark"] {
   --bs-body-bg: var(--sh-bg-dark);
   --bs-body-color: var(--sh-ink-dark);
-  --bs-secondary-color: #9cb2c2;
+  --bs-secondary-color: #a3b8d1;
   --bs-tertiary-bg: var(--sh-surface-elevated-dark);
   --bs-border-color: var(--sh-border-dark);
-  --bs-primary: #6ca6c9;
-  --bs-primary-rgb: 108, 166, 201;
-  --bs-warning: #eab64d;
-  --bs-warning-rgb: 234, 182, 77;
-  --bs-link-color: #85bbd9;
-  --bs-link-hover-color: #abd3ea;
-  --bs-link-color-rgb: 133, 187, 217;
+  --bs-primary: #7eaee0;
+  --bs-primary-rgb: 126, 174, 224;
+  --bs-warning: #e6bf73;
+  --bs-warning-rgb: 230, 191, 115;
+  --bs-link-color: #7eaee0;
+  --bs-link-hover-color: #a9ccf0;
+  --bs-link-color-rgb: 126, 174, 224;
 }
