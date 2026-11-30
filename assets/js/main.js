@@ -260,7 +260,12 @@
     const u = s.data.currentUser;
 
     // Enforce route & role guard cleanly on multi-page entry
-    const isPreview = window.StudentHub.Guard?.isPreviewMode?.() || false;
+    const previewParams = window.StudentHub.Guard?.getPreviewParams?.() || {
+      isPreview: false,
+      theme: null,
+      state: null
+    };
+    const isPreview = previewParams.isPreview;
     const verdict = window.StudentHub.Guard?.evaluateRouteAccess(page, {
       isAuthenticated: s.isAuthenticated,
       role: u.role,
@@ -273,6 +278,7 @@
 
     if (isPreview) {
       s.isAuthenticated = true;
+      s.previewState = previewParams.state || null;
       if (page === "admin") u.role = "admin";
       else if (page === "student") u.verification_status = "approved";
     }
@@ -280,7 +286,7 @@
     document.documentElement.classList.remove("sh-guard-pending");
     Modules.Layout?.renderSharedChrome();
     bindGlobalEvents();
-    applyTheme(s.theme);
+    applyTheme(previewParams.theme || s.theme);
     applyLanguage(s.lang);
     Modules.AuthVerification.syncAuthUI();
 

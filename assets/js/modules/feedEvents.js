@@ -210,6 +210,12 @@ window.StudentHub.Modules.FeedEvents = (() => {
         return;
       }
 
+      if (e.target.closest("#preview-retry-feed-btn")) {
+        s.previewState = null;
+        Modules.Feed.renderNewsFeed();
+        return;
+      }
+
       const pdfBtn = e.target.closest("[data-download-pdf]");
       if (pdfBtn) {
         showToast(`${t("downloadPdfBtn")}: ${pdfBtn.dataset.downloadPdf}`, "info");

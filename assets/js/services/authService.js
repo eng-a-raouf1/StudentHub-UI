@@ -160,5 +160,28 @@ window.StudentHub.Services.Auth = (() => {
     return { ok: true };
   }
 
-  return { login, register, logout, resubmitIdCard };
+  async function changePassword({ currentPassword, newPassword }) {
+    if (!cfg().USE_MOCK_API) {
+      return http().post("/auth/change-password", { currentPassword, newPassword });
+    }
+    const d = store().data;
+    const u = d.currentUser;
+    const acc = (d.authAccounts || []).find(
+      (a) => a.user_id === u.user_id || a.email.toLowerCase() === String(u.email || "").toLowerCase()
+    );
+    if (!acc) return { ok: false, errorKey: "errWrongCurrentPassword" };
+
+    const curHash = await hashMockPassword(currentPassword);
+    const matches = acc.passwordHash ? acc.passwordHash === curHash : acc.password === currentPassword;
+    if (!matches) {
+      return { ok: false, errorKey: "errWrongCurrentPassword" };
+    }
+
+    acc.passwordHash = await hashMockPassword(newPassword);
+    delete acc.password;
+    persist();
+    return { ok: true };
+  }
+
+  return { login, register, logout, resubmitIdCard, changePassword };
 })();

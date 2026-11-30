@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-bs-theme="light" data-sh-page="design-system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#132642" />
+  <meta name="description" content="StudentHub Design System — الألوان، الخطوط، المكونات، والمسافات للوضعين الفاتح والداكن." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23132642'/%3E%3Cpath d='M32 14L8 26l24 12 24-12-24-12zm-14 18v12c0 4 6.3 8 14 8s14-4 14-8V32l-14 7-14-7z' fill='%23e6bf73'/%3E%3C/svg%3E" />
+  <title>StudentHub | Design System</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link
+    id="bootstrap-css"
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+    integrity="sha384-dpuaG1suU0eT09tx5plTaGMLBsfDLzUCCUXOY2j/LSvXYuG6Bqs43ALlhIqAJVRb"
+    crossorigin="anonymous"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
+    crossorigin="anonymous"
+  />
+
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/animations.css" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/components/navbar.css" />
+  <link rel="stylesheet" href="assets/css/components/post-card.css" />
+  <link rel="stylesheet" href="assets/css/components/stories.css" />
+  <style>
+    .ds-swatch { width: 100%; height: 56px; border-radius: 0.75rem; border: 1px solid rgba(128,128,128,0.22); }
+    .ds-surface-panel { border-radius: 1rem; padding: 1.5rem; border: 1px solid var(--bs-border-color); }
+    .ds-surface-panel[data-bs-theme="light"] { background-color: var(--sh-bg-light); color: var(--sh-ink-light); }
+    .ds-surface-panel[data-bs-theme="dark"] { background-color: var(--sh-bg-dark); color: var(--sh-ink-dark); }
+    .ds-token-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; opacity: 0.85; }
+    .ds-spacing-bar { height: 14px; border-radius: 6px; background: var(--sh-gold-gradient); }
+  </style>
+</head>
+<body class="py-4">
+  <main class="container-xxl">
+    <!-- Header -->
+    <div class="card sh-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="badge text-bg-warning mb-2">Design System v1.0</span>
+          <h1 class="h3 fw-bold mb-1">StudentHub Design System &amp; Token Reference</h1>
+          <p class="small text-body-secondary mb-0">
+            مرجع شامل للألوان، الخطوط، المكونات، والمسافات في الوضعين الفاتح (Light) والداكن (Dark) بأسماء متغيرات <code>tokens.css</code>.
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="index.html?preview=1" class="btn btn-primary btn-sm fw-semibold">معاينة التطبيق</a>
+          <a href="login.html" class="btn btn-outline-primary btn-sm fw-semibold">صفحة الدخول</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Colors -->
+    <section class="card sh-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-palette-fill text-primary me-2"></i>1. لوحة الألوان (Brand &amp; Surface Tokens)</h2>
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #132642;"></div>
+          <div class="small fw-bold mt-2">Royal Navy</div>
+          <div class="ds-token-code">--sh-primary: #132642</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #0d1b30;"></div>
+          <div class="small fw-bold mt-2">Royal Navy Hover</div>
+          <div class="ds-token-code">--sh-primary-hover: #0d1b30</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #254878;"></div>
+          <div class="small fw-bold mt-2">Royal Navy Bright</div>
+          <div class="ds-token-code">--sh-primary-bright: #254878</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #7eaee0;"></div>
+          <div class="small fw-bold mt-2">Dark Mode Accent</div>
+          <div class="ds-token-code">--sh-primary-light-accent: #7eaee0</div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #c99846;"></div>
+          <div class="small fw-bold mt-2">Metallic Gold</div>
+          <div class="ds-token-code">--sh-accent: #c99846</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #ab7e33;"></div>
+          <div class="small fw-bold mt-2">Gold Hover</div>
+          <div class="ds-token-code">--sh-accent-hover: #ab7e33</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #e6bf73;"></div>
+          <div class="small fw-bold mt-2">Gold Bright (Dark)</div>
+          <div class="ds-token-code">--sh-accent-bright: #e6bf73</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: var(--sh-gold-gradient);"></div>
+          <div class="small fw-bold mt-2">Gold Gradient</div>
+          <div class="ds-token-code">--sh-gold-gradient</div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #f4f1ea;"></div>
+          <div class="small fw-bold mt-2">Light Canvas</div>
+          <div class="ds-token-code">--sh-bg-light: #f4f1ea</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #fdfbf7;"></div>
+          <div class="small fw-bold mt-2">Light Card Surface</div>
+          <div class="ds-token-code">--sh-surface-light: #fdfbf7</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #09121f;"></div>
+          <div class="small fw-bold mt-2">Dark Canvas</div>
+          <div class="ds-token-code">--sh-bg-dark: #09121f</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="ds-swatch" style="background: #112036;"></div>
+          <div class="small fw-bold mt-2">Dark Card Surface</div>
+          <div class="ds-token-code">--sh-surface-dark: #112036</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Typography -->
+    <section class="card sh-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-type text-primary me-2"></i>2. الخطوط والتدرج النصي (Typography: Cairo &amp; Inter)</h2>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border bg-body-tertiary">
+            <div class="x-small fw-bold text-primary mb-2">RTL Arabic — Cairo (400 / 500 / 600 / 700 / 800)</div>
+            <div class="h3 fw-bold mb-1">عنوان رئيسي H3 — الشبكة الأكاديمية</div>
+            <div class="h5 fw-bold mb-1">عنوان فرعي H5 — تفاعل مع دفعتك</div>
+            <p class="mb-1">نص أساسي (16px / 1rem) — تبادل الملخصات والأسئلة الدراسية.</p>
+            <div class="small text-body-secondary mb-1">نص ثانوي Small (14px / 0.875rem)</div>
+            <div class="x-small text-body-secondary">تفاصيل دقيقة x-small (12px / 0.75rem)</div>
+          </div>
+        </div>
+        <div class="col-md-6" dir="ltr">
+          <div class="p-3 rounded-3 border bg-body-tertiary">
+            <div class="x-small fw-bold text-primary mb-2">LTR English — Inter (400 / 500 / 600 / 700 / 800)</div>
+            <div class="h3 fw-bold mb-1">Heading H3 — Academic Network</div>
+            <div class="h5 fw-bold mb-1">Subheading H5 — Connect with Classmates</div>
+            <p class="mb-1">Body Copy (16px / 1rem) — Share lecture summaries and Q&amp;A.</p>
+            <div class="small text-body-secondary mb-1">Secondary Small (14px / 0.875rem)</div>
+            <div class="x-small text-body-secondary">Micro Caption x-small (12px / 0.75rem)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Light vs Dark Components Showcase -->
+    <div class="row g-4 mb-4">
+      <!-- Light Mode Panel -->
+      <div class="col-lg-6">
+        <div class="ds-surface-panel" data-bs-theme="light">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-sun-fill text-warning me-2"></i>المكونات — الوضع الفاتح (Light)</h2>
+            <code class="ds-token-code">data-bs-theme="light"</code>
+          </div>
+
+          <!-- Buttons -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الأزرار (Buttons)</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm">أساسي (.btn-primary)</button>
+              <button type="button" class="btn btn-outline-primary btn-sm">محدد (.btn-outline-primary)</button>
+              <button type="button" class="btn btn-warning btn-sm">ذهبي (.btn-warning)</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm">ثانوي (.btn-outline-secondary)</button>
+              <button type="button" class="btn sh-icon-btn" aria-label="Icon"><i class="bi bi-bell-fill"></i></button>
+            </div>
+          </div>
+
+          <!-- Badges & Tabs -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الشارات والفلاتر (Badges &amp; .sh-pill)</div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge text-bg-primary">رسمي</span>
+              <span class="badge text-bg-warning">قيد المراجعة</span>
+              <span class="badge text-bg-success">موثق</span>
+              <span class="badge text-bg-danger">تنبيه</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm sh-pill active">الكل (.sh-pill.active)</button>
+              <button type="button" class="btn btn-sm sh-pill">ملخصات (.sh-pill)</button>
+              <button type="button" class="btn btn-sm sh-pill">أسئلة</button>
+            </div>
+          </div>
+
+          <!-- Avatars & Story Ring -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الأفاتار وحلقة القصة (.sh-avatar &amp; .sh-story-ring)</div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:#132642">أع</span>
+              <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:#1e3a61">مط</span>
+              <span class="sh-avatar sh-avatar-lg text-white fw-bold sh-avatar-ring mt-0" style="background:#c99846">SH</span>
+              <div class="sh-story-card sh-story-card-owner" style="width:auto;padding:4px">
+                <div class="sh-story-ring sh-story-ring-unseen">
+                  <div class="sh-story-inner text-white fw-bold" style="background:#132642">قصتي</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card & Inputs -->
+          <div class="card sh-card p-3">
+            <div class="small fw-bold mb-2">كارت وحقول الإدخال (.sh-card &amp; .form-control)</div>
+            <input type="text" class="form-control form-control-sm mb-2" placeholder="حقل إدخال عادي..." />
+            <input type="text" class="form-control form-control-sm is-invalid" value="قيمة غير صالحة (.is-invalid)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark Mode Panel -->
+      <div class="col-lg-6">
+        <div class="ds-surface-panel" data-bs-theme="dark">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-moon-stars-fill text-warning me-2"></i>المكونات — الوضع الداكن (Dark)</h2>
+            <code class="ds-token-code">data-bs-theme="dark"</code>
+          </div>
+
+          <!-- Buttons -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الأزرار (Buttons)</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm">أساسي (.btn-primary)</button>
+              <button type="button" class="btn btn-outline-primary btn-sm">محدد (.btn-outline-primary)</button>
+              <button type="button" class="btn btn-warning btn-sm">ذهبي (.btn-warning)</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm">ثانوي (.btn-outline-secondary)</button>
+              <button type="button" class="btn sh-icon-btn" aria-label="Icon"><i class="bi bi-bell-fill"></i></button>
+            </div>
+          </div>
+
+          <!-- Badges & Tabs -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الشارات والفلاتر (Badges &amp; .sh-pill)</div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge text-bg-primary">رسمي</span>
+              <span class="badge text-bg-warning">قيد المراجعة</span>
+              <span class="badge text-bg-success">موثق</span>
+              <span class="badge text-bg-danger">تنبيه</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm sh-pill active">الكل (.sh-pill.active)</button>
+              <button type="button" class="btn btn-sm sh-pill">ملخصات (.sh-pill)</button>
+              <button type="button" class="btn btn-sm sh-pill">أسئلة</button>
+            </div>
+          </div>
+
+          <!-- Avatars & Story Ring -->
+          <div class="mb-4">
+            <div class="x-small fw-bold mb-2">الأفاتار وحلقة القصة (.sh-avatar &amp; .sh-story-ring)</div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              <span class="sh-avatar sh-avatar-sm text-white fw-bold" style="background:#1b365d">أع</span>
+              <span class="sh-avatar sh-avatar-md text-white fw-bold" style="background:#24477a">مط</span>
+              <span class="sh-avatar sh-avatar-lg text-dark fw-bold sh-avatar-ring mt-0" style="background:#e6bf73">SH</span>
+              <div class="sh-story-card sh-story-card-owner" style="width:auto;padding:4px">
+                <div class="sh-story-ring sh-story-ring-unseen">
+                  <div class="sh-story-inner text-white fw-bold" style="background:#1b365d">قصتي</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card & Inputs -->
+          <div class="card sh-card p-3">
+            <div class="small fw-bold mb-2">كارت وحقول الإدخال (.sh-card &amp; .form-control)</div>
+            <input type="text" class="form-control form-control-sm mb-2" placeholder="حقل إدخال عادي..." />
+            <input type="text" class="form-control form-control-sm is-invalid" value="قيمة غير صالحة (.is-invalid)" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Spacing Scale -->
+    <section class="card sh-card p-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-rulers text-primary me-2"></i>4. سلم المسافات والأبعاد (Spacing &amp; Radius Scale)</h2>
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+          <div class="d-flex flex-column gap-2">
+            <div class="d-flex align-items-center gap-3"><code class="ds-token-code" style="width:95px">4px (p-1)</code><div class="ds-spacing-bar" style="width:16px"></div></div>
+            <div class="d-flex align-items-center gap-3"><code class="ds-token-code" style="width:95px">8px (p-2)</code><div class="ds-spacing-bar" style="width:32px"></div></div>
+            <div class="d-flex align-items-center gap-3"><code class="ds-token-code" style="width:95px">16px (p-3)</code><div class="ds-spacing-bar" style="width:64px"></div></div>
+            <div class="d-flex align-items-center gap-3"><code class="ds-token-code" style="width:95px">24px (p-4)</code><div class="ds-spacing-bar" style="width:96px"></div></div>
+            <div class="d-flex align-items-center gap-3"><code class="ds-token-code" style="width:95px">48px (p-5)</code><div class="ds-spacing-bar" style="width:160px"></div></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <ul class="small mb-0 d-flex flex-column gap-1">
+            <li><code>.sh-card</code> border-radius: <code>0.95rem (15.2px)</code></li>
+            <li><code>.sh-pill</code> / <code>.rounded-pill</code>: <code>9999px</code></li>
+            <li><code>.sh-avatar-sm / md / lg</code>: <code>32px / 40px / 68px</code></li>
+            <li><code>.sh-story-ring</code>: <code>64px</code> (outer), <code>58px</code> (inner)</li>
+            <li><code>.sh-icon-btn</code>: <code>40px × 40px</code> (touch target ≥ <code>44px</code> on composer tools)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

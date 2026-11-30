@@ -20,15 +20,45 @@
 
   window.StudentHub = window.StudentHub || {};
 
-  function isPreviewMode() {
+  function isDevOrGithubPages() {
     try {
+      if (typeof window === "undefined" || !window.location) return false;
+      var h = window.location.hostname || "";
       return (
-        typeof window !== "undefined" &&
-        window.location &&
-        new URLSearchParams(window.location.search).get("preview") === "1"
+        h === "localhost" ||
+        h === "127.0.0.1" ||
+        h.endsWith(".local") ||
+        h.endsWith(".github.io") ||
+        window.location.protocol === "file:"
       );
     } catch (e) {
       return false;
+    }
+  }
+
+  function isPreviewMode() {
+    try {
+      if (!isDevOrGithubPages()) return false;
+      return new URLSearchParams(window.location.search).get("preview") === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getPreviewParams() {
+    var active = isPreviewMode();
+    if (!active) return { isPreview: false, theme: null, state: null };
+    try {
+      var p = new URLSearchParams(window.location.search);
+      var th = p.get("theme");
+      var st = p.get("state");
+      return {
+        isPreview: true,
+        theme: th === "dark" || th === "light" ? th : null,
+        state: st === "loading" || st === "empty" || st === "error" ? st : null
+      };
+    } catch (e) {
+      return { isPreview: true, theme: null, state: null };
     }
   }
 
@@ -73,14 +103,16 @@
 
   window.StudentHub.Guard = {
     evaluateRouteAccess: evaluateRouteAccess,
-    isPreviewMode: isPreviewMode
+    isPreviewMode: isPreviewMode,
+    getPreviewParams: getPreviewParams
   };
 
   if (typeof document === "undefined" || typeof window === "undefined" || !window.location) return;
 
   // 1. Theme & Language Pre-Paint Sync
   try {
-    var th = localStorage.getItem("sh_theme");
+    var previewInfo = getPreviewParams();
+    var th = previewInfo.theme || localStorage.getItem("sh_theme");
     if (th === "dark" || th === "light") {
       document.documentElement.setAttribute("data-bs-theme", th);
     }

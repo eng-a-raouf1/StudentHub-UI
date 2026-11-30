@@ -208,6 +208,90 @@ window.StudentHub.Modules.Settings = (() => {
         </form>
       </div>
 
+      <div class="card sh-card p-4 mb-3">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-key-fill text-primary me-2"></i>${escapeHtml(t("changePasswordTitle"))}
+        </h6>
+        <form id="settings-password-form" novalidate>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="settings-current-password" class="form-label small fw-semibold">${escapeHtml(
+                t("currentPasswordLabel")
+              )}</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="settings-current-password"
+                  class="form-control"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  data-toggle-pwd-vis="settings-current-password"
+                  aria-label="${escapeHtml(t("togglePasswordVisibility"))}"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label for="settings-new-password" class="form-label small fw-semibold">${escapeHtml(
+                t("newPasswordLabel")
+              )}</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="settings-new-password"
+                  class="form-control"
+                  autocomplete="new-password"
+                  placeholder="${escapeHtml(t("newPasswordMin8Hint"))}"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  data-toggle-pwd-vis="settings-new-password"
+                  aria-label="${escapeHtml(t("togglePasswordVisibility"))}"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label for="settings-confirm-password" class="form-label small fw-semibold">${escapeHtml(
+                t("confirmPasswordLabel")
+              )}</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="settings-confirm-password"
+                  class="form-control"
+                  autocomplete="new-password"
+                  placeholder="••••••••"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  data-toggle-pwd-vis="settings-confirm-password"
+                  aria-label="${escapeHtml(t("togglePasswordVisibility"))}"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-12 text-end">
+              <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
+                <i class="bi bi-shield-lock-fill me-1"></i>${escapeHtml(t("saveBtn"))}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
       <div class="card sh-card p-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>

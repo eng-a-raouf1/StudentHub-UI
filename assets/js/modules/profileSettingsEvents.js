@@ -262,6 +262,18 @@ window.StudentHub.Modules.ProfileSettingsEvents = (() => {
         const inp = document.getElementById("settings-cover-input");
         if (inp) inp.value = "";
         Modules.Settings.setCoverDraft("");
+        return;
+      }
+
+      const pwdToggleBtn = e.target.closest("[data-toggle-pwd-vis]");
+      if (pwdToggleBtn) {
+        const input = document.getElementById(pwdToggleBtn.dataset.togglePwdVis);
+        const icon = pwdToggleBtn.querySelector("i");
+        if (input) {
+          const isHidden = input.type === "password";
+          input.type = isHidden ? "text" : "password";
+          if (icon) icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
+        }
       }
     });
 
@@ -436,6 +448,59 @@ window.StudentHub.Modules.ProfileSettingsEvents = (() => {
           Modules.Settings.resetDrafts();
           renderAll();
           showToast(t("toastProfileUpdated"), "success");
+        } finally {
+          setButtonLoading(submitBtn, false);
+        }
+        return;
+      }
+
+      if (e.target.id === "settings-password-form") {
+        e.preventDefault();
+        clearFormValidation(e.target);
+        const curEl = document.getElementById("settings-current-password");
+        const newEl = document.getElementById("settings-new-password");
+        const confEl = document.getElementById("settings-confirm-password");
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+
+        const currentPassword = curEl?.value || "";
+        const newPassword = newEl?.value || "";
+        const confirmPassword = confEl?.value || "";
+
+        let valid = true;
+        if (!currentPassword) {
+          setFieldInvalid(curEl, t("errRequiredField"));
+          valid = false;
+        }
+        if (newPassword.length < 8) {
+          setFieldInvalid(newEl, t("errPasswordMin8"));
+          valid = false;
+        } else if (newPassword === currentPassword) {
+          setFieldInvalid(newEl, t("errPasswordSameAsCurrent"));
+          valid = false;
+        }
+        if (confirmPassword !== newPassword || !confirmPassword) {
+          setFieldInvalid(confEl, t("errPasswordMismatch"));
+          valid = false;
+        }
+        if (!valid) {
+          showToast(t("errFormValidationToast"), "warning");
+          return;
+        }
+
+        setButtonLoading(submitBtn, true);
+        try {
+          const res = await Services.Auth.changePassword({ currentPassword, newPassword });
+          if (res && res.ok === false) {
+            setFieldInvalid(curEl, t(res.errorKey || "errWrongCurrentPassword"));
+            showToast(t(res.errorKey || "errWrongCurrentPassword"), "danger");
+            return;
+          }
+          e.target.reset();
+          showToast(t("toastPasswordChanged"), "success");
+        } catch (err) {
+          const msg = window.StudentHub.Http?.getFriendlyErrorMessage?.(err, s.lang) || t("errWrongCurrentPassword");
+          setFieldInvalid(curEl, msg);
+          showToast(msg, "danger");
         } finally {
           setButtonLoading(submitBtn, false);
         }

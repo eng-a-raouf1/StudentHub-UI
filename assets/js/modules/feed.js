@@ -455,6 +455,54 @@ window.StudentHub.Modules.Feed = (() => {
     if (!container) return;
 
     const s = store();
+    if (s.previewState === "loading") {
+      container.innerHTML = Array.from({ length: 3 })
+        .map(
+          () => `
+        <article class="card sh-card p-3 placeholder-glow" aria-busy="true">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="placeholder rounded-circle" style="width:40px;height:40px"></span>
+            <div class="flex-grow-1">
+              <span class="placeholder col-4 d-block mb-1 rounded"></span>
+              <span class="placeholder col-6 d-block rounded" style="height:10px"></span>
+            </div>
+          </div>
+          <span class="placeholder col-11 d-block mb-2 rounded"></span>
+          <span class="placeholder col-9 d-block mb-3 rounded"></span>
+          <span class="placeholder col-12 d-block rounded-3" style="height:110px"></span>
+        </article>`
+        )
+        .join("");
+      return;
+    }
+
+    if (s.previewState === "error") {
+      container.innerHTML = `
+        <div class="card sh-card p-4 text-center border-danger-subtle" role="alert">
+          <i class="bi bi-wifi-off fs-1 text-danger mb-2"></i>
+          <h6 class="fw-bold mb-1">${escapeHtml(t("previewErrorTitle"))}</h6>
+          <p class="small text-body-secondary mb-3">${escapeHtml(t("previewErrorDesc"))}</p>
+          <div>
+            <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" id="preview-retry-feed-btn">
+              <i class="bi bi-arrow-clockwise me-1"></i>${escapeHtml(t("retryBtn"))}
+            </button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (s.previewState === "empty") {
+      container.innerHTML = renderEmptyState({
+        icon: "bi-journal-x",
+        title: t("noPostsFound"),
+        subtitle: t("noPostsFoundSub"),
+        actionHtml: `<button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="preview-retry-feed-btn">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>${escapeHtml(t("resetFiltersBtn"))}
+        </button>`
+      });
+      return;
+    }
+
     const allPosts = s.data.posts;
     const allCount = document.getElementById("nav-all-count");
     if (allCount) allCount.textContent = allPosts.length;

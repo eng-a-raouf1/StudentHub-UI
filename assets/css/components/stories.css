@@ -311,8 +311,12 @@ html[data-bs-theme="dark"] .sh-story-viewer-footer {
 }
 
 .sh-story-card-owner {
-  border-color: rgba(212, 155, 43, 0.82) !important;
-  box-shadow: 0 3px 12px rgba(212, 155, 43, 0.18);
+  border-color: transparent !important;
+  box-shadow: none;
+  background: transparent;
+}
+.sh-story-card-owner .sh-story-ring {
+  box-shadow: 0 4px 12px rgba(212, 155, 43, 0.28);
 }
 
 .sh-story-all-comments-panel {
