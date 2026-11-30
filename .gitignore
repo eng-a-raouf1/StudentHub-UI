@@ -7,3 +7,5 @@ desktop.ini
 
 node_modules/
 scratch/
+test-results/
+playwright-report/
