@@ -18,11 +18,12 @@
   // Environment detection
   const isLocalhost = Boolean(
     typeof window !== "undefined" &&
-    window.location &&
-    (window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname.endsWith(".local") ||
-      window.location.protocol === "file:")
+      window.location &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname.endsWith(".local") ||
+        window.location.hostname.endsWith(".github.io") ||
+        window.location.protocol === "file:")
   );
 
   const urlParams =

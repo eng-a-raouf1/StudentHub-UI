@@ -20,6 +20,9 @@
   }
 
   function canAccessRoleView(viewName) {
+    if (window.StudentHub.Guard?.isPreviewMode?.()) {
+      return true;
+    }
     const s = Store.state;
     const u = s.data.currentUser;
     const verdict = window.StudentHub.Guard?.evaluateRouteAccess(viewName, {
@@ -257,14 +260,21 @@
     const u = s.data.currentUser;
 
     // Enforce route & role guard cleanly on multi-page entry
+    const isPreview = window.StudentHub.Guard?.isPreviewMode?.() || false;
     const verdict = window.StudentHub.Guard?.evaluateRouteAccess(page, {
       isAuthenticated: s.isAuthenticated,
       role: u.role,
       verification_status: u.verification_status
     });
-    if (verdict && !verdict.allow && verdict.redirect) {
+    if (!isPreview && verdict && !verdict.allow && verdict.redirect) {
       window.location.replace(verdict.redirect);
       return;
+    }
+
+    if (isPreview) {
+      s.isAuthenticated = true;
+      if (page === "admin") u.role = "admin";
+      else if (page === "student") u.verification_status = "approved";
     }
 
     document.documentElement.classList.remove("sh-guard-pending");

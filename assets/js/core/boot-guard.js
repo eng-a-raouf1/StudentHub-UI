@@ -20,12 +20,27 @@
 
   window.StudentHub = window.StudentHub || {};
 
+  function isPreviewMode() {
+    try {
+      return (
+        typeof window !== "undefined" &&
+        window.location &&
+        new URLSearchParams(window.location.search).get("preview") === "1"
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
   /**
    * Evaluates route access for UX navigation guidance.
    * Note: This is NOT an access control security boundary.
    * All actual access control is strictly enforced by the backend API.
    */
   function evaluateRouteAccess(pageName, session) {
+    if (isPreviewMode()) {
+      return { allow: true };
+    }
     var loggedIn = Boolean(session && session.isAuthenticated);
     if (!loggedIn) {
       if (pageName === "login" || pageName === "register" || pageName === "forgot-password") {
@@ -57,7 +72,8 @@
   }
 
   window.StudentHub.Guard = {
-    evaluateRouteAccess: evaluateRouteAccess
+    evaluateRouteAccess: evaluateRouteAccess,
+    isPreviewMode: isPreviewMode
   };
 
   if (typeof document === "undefined" || typeof window === "undefined" || !window.location) return;
@@ -85,7 +101,7 @@
 
   // 2. Synchronous Route & Role Guard
   var pageName = document.documentElement.getAttribute("data-sh-page") || "student";
-  if (pageName === "student" || pageName === "verification" || pageName === "admin") {
+  if (!isPreviewMode() && (pageName === "student" || pageName === "verification" || pageName === "admin")) {
     try {
       var rawSess = localStorage.getItem("sh_session");
       var sess = rawSess ? JSON.parse(rawSess) : null;

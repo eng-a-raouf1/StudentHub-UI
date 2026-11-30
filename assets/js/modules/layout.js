@@ -96,7 +96,9 @@ window.StudentHub.Modules.Layout = (() => {
                 </div>
               </div>
 
-              <!-- Messages Dropdown (Hidden on <576px since it is in bottom bar) -->
+              ${
+                page === "student" || page === "admin" || page === "verification"
+                  ? `<!-- Messages Dropdown (Hidden on <576px since it is in bottom bar) -->
               <div id="nav-msg-wrap" class="dropdown sh-auth-only sh-verified-only d-none d-sm-block">
                 <button
                   class="btn sh-icon-btn position-relative"
@@ -122,7 +124,9 @@ window.StudentHub.Modules.Layout = (() => {
                   </div>
                   <div id="messages-dropdown-list" class="sh-dropdown-scroll"></div>
                 </div>
-              </div>
+              </div>`
+                  : ""
+              }
             </div>
 
             <span class="sh-nav-divider d-lg-none sh-auth-only sh-verified-only" aria-hidden="true"></span>
