@@ -12,6 +12,34 @@ window.StudentHub.Modules.Feed = (() => {
   const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, getPostAvatarHtml, renderEmptyState } = window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
+  const FEED_PAGE_SIZE = 6;
+  let feedVisibleLimit = FEED_PAGE_SIZE;
+  let lastFilterSignature = "";
+  let infiniteObserver = null;
+
+  function setupInfiniteScrollObserver(totalFiltered) {
+    if (infiniteObserver) {
+      infiniteObserver.disconnect();
+      infiniteObserver = null;
+    }
+    const sentinel = document.getElementById("feed-infinite-sentinel");
+    if (!sentinel || feedVisibleLimit >= totalFiltered) return;
+
+    if (typeof IntersectionObserver !== "undefined") {
+      infiniteObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            infiniteObserver.disconnect();
+            feedVisibleLimit += FEED_PAGE_SIZE;
+            renderNewsFeed();
+          }
+        },
+        { rootMargin: "200px" }
+      );
+      infiniteObserver.observe(sentinel);
+    }
+  }
+
   function getPostBadge(type) {
     const map = {
       summary: { cls: "text-bg-success", label: t("typeSummary"), icon: "bi-file-earmark-text-fill" },
@@ -454,6 +482,12 @@ window.StudentHub.Modules.Feed = (() => {
       }
     }
 
+    const filterSig = `${s.feedScope}|${s.postTypeFilter}|${s.selectedGroupId}|${q}`;
+    if (filterSig !== lastFilterSignature) {
+      feedVisibleLimit = FEED_PAGE_SIZE;
+      lastFilterSignature = filterSig;
+    }
+
     if (!filtered.length) {
       const hasActiveFilters =
         s.selectedGroupId !== null || Boolean(q) || s.feedScope !== "all" || s.postTypeFilter !== "all";
@@ -468,7 +502,8 @@ window.StudentHub.Modules.Feed = (() => {
           : ""
       });
     } else {
-      const postCards = filtered.map((post) => renderPostCard(post));
+      const visibleSlice = filtered.slice(0, feedVisibleLimit);
+      const postCards = visibleSlice.map((post) => renderPostCard(post));
       const pymkHtml = renderPeopleYouMayKnowInline();
       if (pymkHtml) {
         if (postCards.length >= 3) {
@@ -477,7 +512,15 @@ window.StudentHub.Modules.Feed = (() => {
           postCards.push(pymkHtml);
         }
       }
+      if (filtered.length > feedVisibleLimit) {
+        postCards.push(`
+          <div id="feed-infinite-sentinel" class="text-center py-3 text-body-secondary small">
+            <span class="spinner-border spinner-border-sm text-primary me-2" role="status" aria-hidden="true"></span>
+            <span>${escapeHtml(s.lang === "en" ? "Loading more posts..." : "جاري تحميل المزيد من المنشورات...")}</span>
+          </div>`);
+      }
       container.innerHTML = postCards.join("");
+      setupInfiniteScrollObserver(filtered.length);
     }
 
     window.StudentHub.Modules.Stories.renderStoriesStrip();

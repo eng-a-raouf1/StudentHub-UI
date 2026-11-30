@@ -20,6 +20,26 @@ window.StudentHub.Services.Chat = (() => {
   const persist = () => window.StudentHub.Store.saveState?.();
   let socket = null;
 
+  async function fetchMessages(peerId, { cursor = null, limit = 20 } = {}) {
+    if (!cfg().USE_MOCK_API) {
+      const params = new URLSearchParams();
+      if (cursor !== null && cursor !== undefined) params.set("cursor", String(cursor));
+      params.set("limit", String(limit));
+      return http().get(`/conversations/${peerId}/messages?${params.toString()}`);
+    }
+    const msgs = store().data.conversations[peerId] || [];
+    let endIdx = msgs.length;
+    if (cursor !== null && cursor !== undefined) {
+      const idx = msgs.findIndex((m, i) => String(m.id || i) === String(cursor));
+      if (idx !== -1) endIdx = idx;
+    }
+    const startIdx = Math.max(0, endIdx - limit);
+    const items = msgs.slice(startIdx, endIdx);
+    const hasMore = startIdx > 0;
+    const nextCursor = hasMore && items.length ? String(items[0].id || startIdx) : null;
+    return { items, nextCursor, hasMore };
+  }
+
   function markConversationRead(peerId) {
     if (!cfg().USE_MOCK_API) {
       http().post(`/conversations/${peerId}/read`).catch(() => {});
@@ -69,5 +89,5 @@ window.StudentHub.Services.Chat = (() => {
     }
   }
 
-  return { markConversationRead, dispatchMessage, connectRealtime };
+  return { fetchMessages, markConversationRead, dispatchMessage, connectRealtime };
 })();

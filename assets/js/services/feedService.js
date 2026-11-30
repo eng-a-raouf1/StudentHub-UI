@@ -28,6 +28,59 @@ window.StudentHub.Services.Feed = (() => {
   const store = () => window.StudentHub.Store.state;
   const persist = () => window.StudentHub.Store.saveState?.();
 
+  async function fetchPosts({ scope = "all", type = "all", groupId = null, q = "", cursor = null, limit = 10 } = {}) {
+    if (!cfg().USE_MOCK_API) {
+      const params = new URLSearchParams();
+      if (scope) params.set("scope", scope);
+      if (type) params.set("type", type);
+      if (groupId !== null && groupId !== undefined) params.set("group_id", String(groupId));
+      if (q) params.set("q", q);
+      if (cursor !== null && cursor !== undefined) params.set("cursor", String(cursor));
+      params.set("limit", String(limit));
+      return http().get(`/posts?${params.toString()}`);
+    }
+
+    const s = store();
+    let list = s.data.posts || [];
+    if (scope === "saved") list = list.filter((p) => p.savedByMe);
+    else if (scope === "mine") list = list.filter((p) => p.user_id === s.data.currentUser.user_id);
+    if (groupId !== null) list = list.filter((p) => p.group_id === groupId);
+    if (type !== "all") list = list.filter((p) => p.post_type === type);
+
+    let startIdx = 0;
+    if (cursor !== null && cursor !== undefined) {
+      const idx = list.findIndex((p) => String(p.post_id) === String(cursor));
+      startIdx = idx !== -1 ? idx + 1 : 0;
+    }
+
+    const items = list.slice(startIdx, startIdx + limit);
+    const hasMore = startIdx + limit < list.length;
+    const nextCursor = hasMore && items.length ? String(items[items.length - 1].post_id) : null;
+    return { items, nextCursor, hasMore };
+  }
+
+  async function fetchComments(postId, { cursor = null, limit = 10 } = {}) {
+    if (!cfg().USE_MOCK_API) {
+      const params = new URLSearchParams();
+      if (cursor !== null && cursor !== undefined) params.set("cursor", String(cursor));
+      params.set("limit", String(limit));
+      return http().get(`/posts/${postId}/comments?${params.toString()}`);
+    }
+
+    const post = store().data.posts.find((p) => p.post_id === postId);
+    const comments = post ? post.comments || [] : [];
+    let startIdx = 0;
+    if (cursor !== null && cursor !== undefined) {
+      const idx = comments.findIndex((c) => String(c.comment_id) === String(cursor));
+      startIdx = idx !== -1 ? idx + 1 : 0;
+    }
+
+    const items = comments.slice(startIdx, startIdx + limit);
+    const hasMore = startIdx + limit < comments.length;
+    const nextCursor = hasMore && items.length ? String(items[items.length - 1].comment_id) : null;
+    return { items, nextCursor, hasMore };
+  }
+
   async function createPost(postObj, rawAttachment) {
     if (!cfg().USE_MOCK_API) {
       const fd = new FormData();
@@ -57,9 +110,16 @@ window.StudentHub.Services.Feed = (() => {
   }
 
   async function reactToPost(postId, reactionKey) {
-    if (!cfg().USE_MOCK_API) return http().post(`/posts/${postId}/react`, { reaction: reactionKey });
     const post = store().data.posts.find((p) => p.post_id === postId);
     if (!post) return null;
+
+    // Optimistic snapshot for rollback if network fails
+    const prevSnapshot = {
+      myReaction: post.myReaction,
+      likedByMe: post.likedByMe,
+      likesCount: post.likesCount,
+      reactionCounts: post.reactionCounts ? { ...post.reactionCounts } : null
+    };
 
     if (!post.reactionCounts || typeof post.reactionCounts !== "object") {
       post.reactionCounts = {};
@@ -85,6 +145,21 @@ window.StudentHub.Services.Feed = (() => {
 
     post.likesCount = Object.values(post.reactionCounts).reduce((sum, n) => sum + Number(n || 0), 0);
     persist();
+
+    if (!cfg().USE_MOCK_API) {
+      try {
+        await http().post(`/posts/${postId}/react`, { reaction: reactionKey });
+      } catch (err) {
+        // Rollback optimistic update on failure
+        post.myReaction = prevSnapshot.myReaction;
+        post.likedByMe = prevSnapshot.likedByMe;
+        post.likesCount = prevSnapshot.likesCount;
+        post.reactionCounts = prevSnapshot.reactionCounts;
+        persist();
+        throw err;
+      }
+    }
+
     return post;
   }
 
@@ -111,25 +186,54 @@ window.StudentHub.Services.Feed = (() => {
   }
 
   async function addComment(postId, commentObj) {
-    if (!cfg().USE_MOCK_API) {
-      return http().post(`/posts/${postId}/comments`, { content: commentObj.content.ar });
-    }
     const post = store().data.posts.find((p) => p.post_id === postId);
+    // Optimistic insertion
     if (post) {
       post.comments.push(commentObj);
       persist();
+    }
+
+    if (!cfg().USE_MOCK_API) {
+      try {
+        const res = await http().post(`/posts/${postId}/comments`, {
+          content: commentObj.content?.ar || commentObj.content?.en || ""
+        });
+        if (res?.comment && post) {
+          const idx = post.comments.indexOf(commentObj);
+          if (idx !== -1) post.comments[idx] = res.comment;
+          persist();
+        }
+      } catch (err) {
+        // Rollback optimistic comment on failure
+        if (post) {
+          post.comments = post.comments.filter((c) => c !== commentObj);
+          persist();
+        }
+        throw err;
+      }
     }
     return post;
   }
 
   async function toggleCommentLike(postId, commentId) {
-    if (!cfg().USE_MOCK_API) return http().post(`/posts/${postId}/comments/${commentId}/like`);
     const post = store().data.posts.find((p) => p.post_id === postId);
     const cmt = post?.comments.find((c) => c.comment_id === commentId);
     if (cmt) {
       cmt.likedByMe = !cmt.likedByMe;
       cmt.likesCount = Math.max(0, (cmt.likesCount || 0) + (cmt.likedByMe ? 1 : -1));
       persist();
+    }
+    if (!cfg().USE_MOCK_API) {
+      try {
+        await http().post(`/posts/${postId}/comments/${commentId}/like`);
+      } catch (err) {
+        if (cmt) {
+          cmt.likedByMe = !cmt.likedByMe;
+          cmt.likesCount = Math.max(0, (cmt.likesCount || 0) + (cmt.likedByMe ? 1 : -1));
+          persist();
+        }
+        throw err;
+      }
     }
     return cmt;
   }
@@ -261,6 +365,8 @@ window.StudentHub.Services.Feed = (() => {
   }
 
   return {
+    fetchPosts,
+    fetchComments,
     createPost,
     deletePost,
     reactToPost,

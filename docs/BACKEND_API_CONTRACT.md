@@ -19,10 +19,27 @@ window.StudentHub.Config = {
 ### Standard Request Headers (Sent automatically by `assets/js/core/http.js`)
 - `Accept: application/json`
 - `Accept-Language: ar | en`
-- `Authorization: Bearer <jwt_token>` (stored in `sh_access_token`)
+- `Authorization: Bearer <jwt_token>` (if `AUTH_MODE === "bearer"`)
+- `credentials: "include"` (if `AUTH_MODE === "cookie"` — recommended for production `httpOnly` JWT cookies)
 - `Content-Type: application/json` (omitted automatically when uploading `FormData`)
 
-If the backend responds with HTTP `401 Unauthorized`, the frontend clears the token and redirects automatically to the Login screen.
+If the backend responds with HTTP `401 Unauthorized`, the frontend clears the token/session and redirects automatically to the Login screen.
+If the backend responds with HTTP `403 Forbidden`, access is denied (all role checks must be strictly enforced server-side).
+
+---
+
+### Standard Cursor Pagination Contract
+Endpoints supporting infinite scroll and history loading use cursor-based pagination:
+- **Query Params:** `?cursor=<opaque_cursor_or_id>&limit=<integer>`
+- **Response Format:**
+```json
+{
+  "items": [...],
+  "nextCursor": "post_1045",
+  "hasMore": true
+}
+```
+When `hasMore` is `false` or `nextCursor` is `null`, the frontend stops requesting further pages.
 
 ---
 
@@ -59,12 +76,13 @@ If the backend responds with HTTP `401 Unauthorized`, the frontend clears the to
 
 | Method | Endpoint | Payload | Notes |
 |---|---|---|---|
-| `GET` | `/posts?scope=&type=&group_id=&q=` | Query params | Returns `[PostObject]` |
+| `GET` | `/posts?scope=&type=&group_id=&q=&cursor=&limit=` | Query params | Returns `{ "items": [PostObject], "nextCursor": string \| null, "hasMore": boolean }` |
 | `POST` | `/posts` | `FormData`: `content`, `post_type`, `visibility`, `group_id?`, `attachment?` (Image/Video/PDF) | Returns `{ "post": PostObject }` |
 | `DELETE` | `/posts/:postId` | — | Allowed for post author, group mod, or admin |
-| `POST` | `/posts/:postId/react` | `{ "reaction": "like \| love \| insightful \| clap \| fire" }` | Toggles/switches reaction |
+| `POST` | `/posts/:postId/react` | `{ "reaction": "like \| love \| insightful \| clap \| fire" }` | Toggles/switches reaction (Optimistic UI) |
 | `POST` | `/posts/:postId/save` | — | Toggles bookmark |
-| `POST` | `/posts/:postId/comments` | `{ "content": string }` | Returns `{ "comment": CommentObject }` |
+| `GET` | `/posts/:postId/comments?cursor=&limit=` | Query params | Returns `{ "items": [CommentObject], "nextCursor": string \| null, "hasMore": boolean }` |
+| `POST` | `/posts/:postId/comments` | `{ "content": string }` | Returns `{ "comment": CommentObject }` (Optimistic UI) |
 | `POST` | `/posts/:postId/comments/:commentId/like` | — | Toggles comment like |
 | `POST` | `/posts/:postId/report` | `{ "reason": "spam \| misleading \| harassment \| inappropriate", "details": string }` | Queues report for Admin Console |
 | `POST` | `/stories` | `FormData`: `caption`, `bg`, `media?` (Image/Video) | Returns `{ "story": StoryObject }` |
@@ -100,6 +118,7 @@ If the backend responds with HTTP `401 Unauthorized`, the frontend clears the to
 | Method | Endpoint | Payload | Notes |
 |---|---|---|---|
 | `GET` | `/conversations` | — | Returns peer conversations map |
+| `GET` | `/conversations/:peerId/messages?cursor=&limit=` | Query params | Returns `{ "items": [MessageObject], "nextCursor": string \| null, "hasMore": boolean }` |
 | `POST` | `/conversations/:peerId/read` | — | Marks incoming peer messages as read |
 | `POST` | `/conversations/:peerId/messages` | `FormData`: `text?`, `file?`, `voice?` (`voice.webm`), `shared_post?` (JSON) | Supports text, PDF/file, photo, video & voice note |
 
