@@ -235,6 +235,26 @@ window.StudentHub.Modules.Groups = (() => {
     if (!dirEl || !detailEl) return;
 
     const s = store();
+    if (s.groupsHubMode === "exams" && s.activeGroupId === null) {
+      detailEl.classList.add("d-none");
+      dirEl.classList.remove("d-none");
+      dirEl.innerHTML = `
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="groups">
+            <i class="bi bi-collection-fill me-1"></i>${escapeHtml(t("groupsTabLabel"))}
+          </button>
+          <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="courses">
+            <i class="bi bi-journal-bookmark-fill me-1"></i>${escapeHtml(t("coursesTabLabel"))}
+          </button>
+          <button type="button" class="btn btn-sm sh-pill active" data-groups-hub-mode="exams">
+            <i class="bi bi-calendar-event-fill me-1"></i>${escapeHtml(t("examsTabLabel"))}
+          </button>
+        </div>
+        <div id="exams-section-container"></div>`;
+      window.StudentHub.Modules.ExamCalendar?.renderExamCalendar();
+      return;
+    }
+
     if (s.groupsHubMode === "courses" && s.activeGroupId === null) {
       detailEl.classList.add("d-none");
       dirEl.classList.remove("d-none");
@@ -245,6 +265,9 @@ window.StudentHub.Modules.Groups = (() => {
           </button>
           <button type="button" class="btn btn-sm sh-pill active" data-groups-hub-mode="courses">
             <i class="bi bi-journal-bookmark-fill me-1"></i>${escapeHtml(t("coursesTabLabel"))}
+          </button>
+          <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="exams">
+            <i class="bi bi-calendar-event-fill me-1"></i>${escapeHtml(t("examsTabLabel"))}
           </button>
         </div>
         <div id="courses-section-container"></div>`;
@@ -278,6 +301,9 @@ window.StudentHub.Modules.Groups = (() => {
         </button>
         <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="courses">
           <i class="bi bi-journal-bookmark-fill me-1"></i>${escapeHtml(t("coursesTabLabel"))}
+        </button>
+        <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="exams">
+          <i class="bi bi-calendar-event-fill me-1"></i>${escapeHtml(t("examsTabLabel"))}
         </button>
       </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

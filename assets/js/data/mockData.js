@@ -216,6 +216,42 @@ window.StudentHub.MockData = function createInitialData() {
       }
     ],
 
+    exams: [
+      {
+        exam_id: 1,
+        courseCode: "CS301",
+        courseName: { ar: "هياكل البيانات والخوارزميات", en: "Data Structures & Algorithms" },
+        faculty: { ar: "هندسة الحاسبات • الفرقة الثالثة", en: "Computer Engineering • Junior" },
+        date: "2026-12-12",
+        time: "09:30 AM",
+        hall: { ar: "مدرج 4 - مبنى الحاسبات", en: "Hall 4 - CS Building" },
+        type: "midterm",
+        user_id: 102
+      },
+      {
+        exam_id: 2,
+        courseCode: "CS310",
+        courseName: { ar: "نظم إدارة قواعد البيانات", en: "Database Management Systems" },
+        faculty: { ar: "حاسبات ومعلومات • الفرقة الثالثة", en: "Computer Science • Junior" },
+        date: "2026-12-16",
+        time: "11:00 AM",
+        hall: { ar: "قاعة 201 - المبنى الرئيسي", en: "Room 201 - Main Hall" },
+        type: "quiz",
+        user_id: 103
+      },
+      {
+        exam_id: 3,
+        courseCode: "EE204",
+        courseName: { ar: "الدوائر الإلكترونية والمنطق الرقمي", en: "Electronic Circuits & Digital Logic" },
+        faculty: { ar: "كلية الهندسة • الفرقة الثانية", en: "Engineering • Sophomore" },
+        date: "2027-01-05",
+        time: "10:00 AM",
+        hall: { ar: "المدرج الكبير - كلية الهندسة", en: "Grand Auditorium - Engineering" },
+        type: "final",
+        user_id: 101
+      }
+    ],
+
     groups: [
       {
         group_id: 1,

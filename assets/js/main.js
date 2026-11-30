@@ -247,6 +247,7 @@
     Modules.AdminEvents?.bind(ctx);
     Modules.Search?.bind(ctx);
     Modules.Courses?.bindEvents(ctx);
+    Modules.ExamCalendar?.bindEvents();
   }
 
   // Application Boot
