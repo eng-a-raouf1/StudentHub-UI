@@ -42,6 +42,7 @@ window.StudentHub.Modules.FeedEvents = (() => {
       .forEach((b) => b.classList.toggle("active", b.dataset.postFilter === "all"));
     Modules.Feed.renderGroupsSidebar();
     Modules.Feed.renderNewsFeed();
+    Modules.Search?.renderUI("");
     if (typeof renderAll === "function") renderAll();
   }
 
@@ -62,6 +63,7 @@ window.StudentHub.Modules.FeedEvents = (() => {
       mobileClearSearchBtn?.classList.toggle("d-none", !hasText);
       if (searchInput && searchInput.value !== val) searchInput.value = val;
       if (mobileSearchInput && mobileSearchInput.value !== val) mobileSearchInput.value = val;
+      Modules.Search?.renderUI(val);
       renderAll();
     };
 

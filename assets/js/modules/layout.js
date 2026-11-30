@@ -26,7 +26,13 @@ window.StudentHub.Modules.Layout = (() => {
       const isAuth = s.isAuthenticated;
       const isAdmin = isAuth && u.role === "admin";
       const isApproved = isAuth && (isAdmin || u.verification_status === "approved");
-      const homeHref = isAdmin ? ROUTES.ADMIN : isApproved ? ROUTES.STUDENT : isAuth ? ROUTES.VERIFICATION : ROUTES.LOGIN;
+      const homeHref = isAdmin
+        ? ROUTES.ADMIN
+        : isApproved
+          ? ROUTES.STUDENT
+          : isAuth
+            ? ROUTES.VERIFICATION
+            : ROUTES.LOGIN;
 
       mount.innerHTML = `
       <nav id="main-navbar" class="navbar navbar-expand-lg sticky-top border-bottom sh-navbar py-2">
@@ -142,7 +148,7 @@ window.StudentHub.Modules.Layout = (() => {
           <div class="collapse navbar-collapse order-3 order-lg-2 flex-lg-grow-1 justify-content-lg-between gap-2 gap-lg-3" id="navbarContent">
             ${
               page === "student"
-                ? `<form id="sh-global-search-form" class="flex-grow-1 mx-lg-auto my-2 my-lg-0 sh-search-form sh-verified-only" role="search" onsubmit="return false;">
+                ? `<form id="sh-global-search-form" class="position-relative flex-grow-1 mx-lg-auto my-2 my-lg-0 sh-search-form sh-verified-only" role="search" onsubmit="return false;">
                     <div class="input-group">
                       <span class="input-group-text bg-body-tertiary border-end-0">
                         <i class="bi bi-search text-body-secondary"></i>
@@ -154,6 +160,7 @@ window.StudentHub.Modules.Layout = (() => {
                         data-i18n-placeholder="searchPlaceholder"
                         placeholder="${escapeHtml(t("searchPlaceholder"))}"
                         aria-label="Search"
+                        autocomplete="off"
                       />
                       <button
                         type="button"
@@ -164,6 +171,9 @@ window.StudentHub.Modules.Layout = (() => {
                         <i class="bi bi-x-lg"></i>
                       </button>
                     </div>
+                    <div id="desktop-search-results" class="sh-search-dropdown card shadow-lg border d-none" role="region" aria-label="${escapeHtml(
+                      t("searchLabel")
+                    )}"></div>
                   </form>`
                 : `<div class="d-none d-lg-block"></div>`
             }

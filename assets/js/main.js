@@ -245,6 +245,7 @@
     Modules.ChatEvents?.bind(ctx);
     Modules.ProfileSettingsEvents?.bind(ctx);
     Modules.AdminEvents?.bind(ctx);
+    Modules.Search?.bind(ctx);
   }
 
   // Application Boot
