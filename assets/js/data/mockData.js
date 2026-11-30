@@ -134,6 +134,88 @@ window.StudentHub.MockData = function createInitialData() {
       }
     ],
 
+    courses: [
+      {
+        course_id: 1,
+        code: "CS301",
+        name: { ar: "هياكل البيانات والخوارزميات", en: "Data Structures & Algorithms" },
+        faculty: { ar: "هندسة الحاسبات • الفرقة الثالثة", en: "Computer Engineering • Junior" },
+        instructor: { ar: "د. شريف عبد المنعم", en: "Dr. Sherif Abdelmoneim" },
+        credits: 3,
+        semester: { ar: "الفصل الأول 2026", en: "Fall 2026" },
+        group_id: 1,
+        enrolled: true,
+        syllabus: [
+          {
+            week: 1,
+            topic: { ar: "التعقيد الزمني والفضائي (Big-O)", en: "Time & Space Complexity (Big-O)" }
+          },
+          {
+            week: 2,
+            topic: { ar: "القوائم المترابطة والمكدسات والطوابير", en: "Linked Lists, Stacks & Queues" }
+          },
+          {
+            week: 3,
+            topic: { ar: "الأشجار الثنائية وأشجار البحث (BST/AVL)", en: "Binary Trees & Balanced BST/AVL" }
+          },
+          {
+            week: 4,
+            topic: {
+              ar: "خوارزميات الرسوم البيانية (BFS / DFS / Dijkstra)",
+              en: "Graph Algorithms (BFS / DFS / Dijkstra)"
+            }
+          }
+        ],
+        resources: [
+          { id: 11, title: "CS301_Trees_Graphs_Summary.pdf", size: "2.1 MB" },
+          { id: 12, title: "Midterm_Practice_Sheet_2026.pdf", size: "1.4 MB" }
+        ]
+      },
+      {
+        course_id: 2,
+        code: "CS310",
+        name: { ar: "نظم إدارة قواعد البيانات", en: "Database Management Systems" },
+        faculty: { ar: "حاسبات ومعلومات • الفرقة الثالثة", en: "Computer Science • Junior" },
+        instructor: { ar: "د. نادية كمال", en: "Dr. Nadia Kamal" },
+        credits: 3,
+        semester: { ar: "الفصل الأول 2026", en: "Fall 2026" },
+        group_id: 2,
+        enrolled: true,
+        syllabus: [
+          { week: 1, topic: { ar: "تصميم ER والمخططات العلائقية", en: "ER Modeling & Relational Schemas" } },
+          { week: 2, topic: { ar: "لغة SQL المتقدمة والفهارس (Indexing)", en: "Advanced SQL & Indexing" } },
+          {
+            week: 3,
+            topic: { ar: "التطبيع (1NF - BCNF) والمعاملات", en: "Normalization (1NF–BCNF) & Transactions" }
+          }
+        ],
+        resources: [
+          { id: 21, title: "SQL_Joins_Cheatsheet_AR.pdf", size: "980 KB" },
+          { id: 22, title: "Normalization_Solved_Examples.pdf", size: "1.7 MB" }
+        ]
+      },
+      {
+        course_id: 3,
+        code: "EE204",
+        name: { ar: "الدوائر الإلكترونية والمنطق الرقمي", en: "Electronic Circuits & Digital Logic" },
+        faculty: { ar: "كلية الهندسة • الفرقة الثانية", en: "Engineering • Sophomore" },
+        instructor: { ar: "د. طارق محمود", en: "Dr. Tarek Mahmoud" },
+        credits: 4,
+        semester: { ar: "الفصل الأول 2026", en: "Fall 2026" },
+        group_id: 3,
+        enrolled: false,
+        syllabus: [
+          { week: 1, topic: { ar: "بوابات المنطق وخرائط كارنوف", en: "Logic Gates & Karnaugh Maps" } },
+          {
+            week: 2,
+            topic: { ar: "الدوائر التتابعية والـ Flip-Flops", en: "Sequential Circuits & Flip-Flops" }
+          },
+          { week: 3, topic: { ar: "مكبرات العمليات (Op-Amps)", en: "Operational Amplifiers (Op-Amps)" } }
+        ],
+        resources: [{ id: 31, title: "KMap_Simplification_Guide.pdf", size: "1.1 MB" }]
+      }
+    ],
+
     groups: [
       {
         group_id: 1,
@@ -242,7 +324,10 @@ window.StudentHub.MockData = function createInitialData() {
       {
         group_id: 3,
         category: "faculty",
-        name: { ar: "كلية الهندسة - نادي الذكاء الاصطناعي ومشاريع التخرج", en: "Faculty of Engineering - AI & Grad Projects" },
+        name: {
+          ar: "كلية الهندسة - نادي الذكاء الاصطناعي ومشاريع التخرج",
+          en: "Faculty of Engineering - AI & Grad Projects"
+        },
         description: {
           ar: "مجتمع طلاب الكلية لتكوين فرق مشاريع التخرج وورش الذكاء الاصطناعي.",
           en: "Faculty-wide community for forming graduation project teams and AI workshops."
@@ -283,7 +368,10 @@ window.StudentHub.MockData = function createInitialData() {
       {
         group_id: 4,
         category: "faculty",
-        name: { ar: "كلية الهندسة - تبادل الكتب والمراجع الدراسية", en: "Faculty of Engineering - Textbook Exchange" },
+        name: {
+          ar: "كلية الهندسة - تبادل الكتب والمراجع الدراسية",
+          en: "Faculty of Engineering - Textbook Exchange"
+        },
         description: {
           ar: "مبادرة طلابية لتبادل الكتب والمذكرات والأدوات الهندسية مجاناً داخل الكلية.",
           en: "Student initiative for exchanging engineering textbooks, notes, and drafting tools."
@@ -314,7 +402,10 @@ window.StudentHub.MockData = function createInitialData() {
         author: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
         initials: { ar: "مط", en: "MT" },
         avatarColor: "#2e4e63",
-        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة", en: "FCIS - Ain Shams University • Senior" },
+        faculty: {
+          ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة",
+          en: "FCIS - Ain Shams University • Senior"
+        },
         verified: true,
         post_type: "summary",
         visibility: "group",
@@ -434,7 +525,10 @@ window.StudentHub.MockData = function createInitialData() {
         author: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
         initials: { ar: "أع", en: "AA" },
         avatarColor: "#0d9488",
-        faculty: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة", en: "Faculty of Engineering - Cairo University • Junior Year" },
+        faculty: {
+          ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
+          en: "Faculty of Engineering - Cairo University • Junior Year"
+        },
         verified: true,
         post_type: "academic",
         visibility: "public",
@@ -460,7 +554,10 @@ window.StudentHub.MockData = function createInitialData() {
         author: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
         initials: { ar: "سم", en: "SM" },
         avatarColor: "#db2777",
-        faculty: { ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية", en: "Faculty of Commerce - Alexandria Univ • Sophomore" },
+        faculty: {
+          ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية",
+          en: "Faculty of Commerce - Alexandria Univ • Sophomore"
+        },
         verified: true,
         post_type: "social",
         visibility: "public",
@@ -486,7 +583,10 @@ window.StudentHub.MockData = function createInitialData() {
         author: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
         initials: { ar: "يخ", en: "YK" },
         avatarColor: "#4338ca",
-        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة", en: "FCIS - Ain Shams University • Junior" },
+        faculty: {
+          ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة",
+          en: "FCIS - Ain Shams University • Junior"
+        },
         verified: true,
         post_type: "summary",
         visibility: "public",
@@ -593,8 +693,14 @@ window.StudentHub.MockData = function createInitialData() {
         full_name: { ar: "أحمد علاء الدين", en: "Ahmed Alaa El-Din" },
         initials: { ar: "أع", en: "AA" },
         avatarColor: "#2e4e63",
-        faculty: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة", en: "Faculty of Engineering - Cairo University • Junior Year" },
-        bio: { ar: "طالب هندسة حاسبات، مهتم بتطوير الويب والذكاء الاصطناعي وتبادل الملخصات.", en: "Computer Engineering student passionate about web engineering, AI, and open study notes." },
+        faculty: {
+          ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثالثة",
+          en: "Faculty of Engineering - Cairo University • Junior Year"
+        },
+        bio: {
+          ar: "طالب هندسة حاسبات، مهتم بتطوير الويب والذكاء الاصطناعي وتبادل الملخصات.",
+          en: "Computer Engineering student passionate about web engineering, AI, and open study notes."
+        },
         birth_date: "2004-05-14",
         online: true
       },
@@ -603,8 +709,14 @@ window.StudentHub.MockData = function createInitialData() {
         full_name: { ar: "مريم طارق حسن", en: "Mariam Tarek Hassan" },
         initials: { ar: "مط", en: "MT" },
         avatarColor: "#2e4e63",
-        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة", en: "FCIS - Ain Shams University • Senior" },
-        bio: { ar: "مهتمة بهياكل البيانات والخوارزميات ومساعدة طلاب الكلية في ملخصات الميدتيرم.", en: "Passionate about Data Structures, Algorithms, and helping classmates ace midterms." },
+        faculty: {
+          ar: "حاسبات ومعلومات - عين شمس • الفرقة الرابعة",
+          en: "FCIS - Ain Shams University • Senior"
+        },
+        bio: {
+          ar: "مهتمة بهياكل البيانات والخوارزميات ومساعدة طلاب الكلية في ملخصات الميدتيرم.",
+          en: "Passionate about Data Structures, Algorithms, and helping classmates ace midterms."
+        },
         birth_date: "2003-09-21",
         online: true
       },
@@ -614,7 +726,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "عه", en: "OH" },
         avatarColor: "#7c3aed",
         faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Engineering • Junior" },
-        bio: { ar: "مهندس نظم مدمجة وروبوتات، عضو فريق التخرج للأنظمة الذكية وـ FreeRTOS.", en: "Embedded Systems & Robotics enthusiast working on ESP32 and FreeRTOS telemetry." },
+        bio: {
+          ar: "مهندس نظم مدمجة وروبوتات، عضو فريق التخرج للأنظمة الذكية وـ FreeRTOS.",
+          en: "Embedded Systems & Robotics enthusiast working on ESP32 and FreeRTOS telemetry."
+        },
         birth_date: "2004-02-11",
         online: true
       },
@@ -623,8 +738,14 @@ window.StudentHub.MockData = function createInitialData() {
         full_name: { ar: "سارة محمود إبراهيم", en: "Sara Mahmoud Ibrahim" },
         initials: { ar: "سم", en: "SM" },
         avatarColor: "#db2777",
-        faculty: { ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية", en: "Faculty of Commerce - Alexandria Univ • Sophomore" },
-        bio: { ar: "منسقة أنشطة طلابية وورش كتابة السيرة الذاتية وتأهيل سوق العمل.", en: "Campus career workshops coordinator & Finance student at Alexandria University." },
+        faculty: {
+          ar: "كلية التجارة - جامعة الإسكندرية • الفرقة الثانية",
+          en: "Faculty of Commerce - Alexandria Univ • Sophomore"
+        },
+        bio: {
+          ar: "منسقة أنشطة طلابية وورش كتابة السيرة الذاتية وتأهيل سوق العمل.",
+          en: "Campus career workshops coordinator & Finance student at Alexandria University."
+        },
         birth_date: "2005-07-19",
         online: true
       },
@@ -634,7 +755,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "نم", en: "NM" },
         avatarColor: "#0369a1",
         faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Engineering • Junior" },
-        bio: { ar: "مطور برمجيات نظم وـ Linux & C++، مهتم ببناء أدوات المصادر المفتوحة للطلاب.", en: "Systems & C++ developer building open-source academic tooling for engineering students." },
+        bio: {
+          ar: "مطور برمجيات نظم وـ Linux & C++، مهتم ببناء أدوات المصادر المفتوحة للطلاب.",
+          en: "Systems & C++ developer building open-source academic tooling for engineering students."
+        },
         birth_date: "2004-11-03",
         online: false
       },
@@ -644,7 +768,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "كأ", en: "KA" },
         avatarColor: "#0284c7",
         faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
-        bio: { ar: "شغوف بتطوير تطبيقات الموبايل وهندسة الشبكات.", en: "Focused on mobile engineering & computer networks at Cairo University." },
+        bio: {
+          ar: "شغوف بتطوير تطبيقات الموبايل وهندسة الشبكات.",
+          en: "Focused on mobile engineering & computer networks at Cairo University."
+        },
         birth_date: "2004-08-25",
         online: true
       },
@@ -654,7 +781,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "نف", en: "NF" },
         avatarColor: "#9333ea",
         faculty: { ar: "حاسبات حلوان • الفرقة الثالثة", en: "CS Helwan • Junior" },
-        bio: { ar: "مصممة UI/UX ومهتمة بتحليل البيانات وتجربة المستخدم.", en: "UI/UX designer & data analytics student at Helwan CS." },
+        bio: {
+          ar: "مصممة UI/UX ومهتمة بتحليل البيانات وتجربة المستخدم.",
+          en: "UI/UX designer & data analytics student at Helwan CS."
+        },
         birth_date: "2004-01-30",
         online: false
       },
@@ -663,8 +793,14 @@ window.StudentHub.MockData = function createInitialData() {
         full_name: { ar: "يوسف خالد الشريف", en: "Youssef Khaled El-Sherif" },
         initials: { ar: "يخ", en: "YK" },
         avatarColor: "#4338ca",
-        faculty: { ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة", en: "FCIS - Ain Shams University • Junior" },
-        bio: { ar: "باحث في هندسة البرمجيات وقواعد البيانات، أشارك ملخصات الـ DBMS والخوارزميات.", en: "Software Engineering & Database Systems student sharing DBMS & Algorithms prep banks." },
+        faculty: {
+          ar: "حاسبات ومعلومات - عين شمس • الفرقة الثالثة",
+          en: "FCIS - Ain Shams University • Junior"
+        },
+        bio: {
+          ar: "باحث في هندسة البرمجيات وقواعد البيانات، أشارك ملخصات الـ DBMS والخوارزميات.",
+          en: "Software Engineering & Database Systems student sharing DBMS & Algorithms prep banks."
+        },
         birth_date: "2004-03-18",
         online: true
       },
@@ -674,7 +810,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "هط", en: "HN" },
         avatarColor: "#0f766e",
         faculty: { ar: "هندسة القاهرة • الفرقة الثالثة", en: "Cairo Eng • Junior" },
-        bio: { ar: "مهتمة بتعلم الآلة ومعالجة اللغات الطبيعية العربية.", en: "Interested in Machine Learning and Arabic NLP research." },
+        bio: {
+          ar: "مهتمة بتعلم الآلة ومعالجة اللغات الطبيعية العربية.",
+          en: "Interested in Machine Learning and Arabic NLP research."
+        },
         birth_date: "2004-06-09",
         online: true
       },
@@ -684,7 +823,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "زع", en: "ZD" },
         avatarColor: "#b45309",
         faculty: { ar: "حاسبات القاهرة • الفرقة الرابعة", en: "FCAI - Cairo Univ • Senior" },
-        bio: { ar: "مطور Backend وـ Distributed Systems، مشارك في مسابقات البرمجة ICPC.", en: "Backend & Distributed Systems engineer and ICPC competitive programmer." },
+        bio: {
+          ar: "مطور Backend وـ Distributed Systems، مشارك في مسابقات البرمجة ICPC.",
+          en: "Backend & Distributed Systems engineer and ICPC competitive programmer."
+        },
         birth_date: "2003-12-04",
         online: false
       },
@@ -694,7 +836,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "رم", en: "RA" },
         avatarColor: "#be185d",
         faculty: { ar: "تجارة الإسكندرية • الفرقة الثانية", en: "Alexandria Commerce • Sophomore" },
-        bio: { ar: "طالبة نظم معلومات الأعمال وعضو في فريق تنظيم مؤتمرات الطلاب.", en: "BIS student and campus conference organizer at Alexandria University." },
+        bio: {
+          ar: "طالبة نظم معلومات الأعمال وعضو في فريق تنظيم مؤتمرات الطلاب.",
+          en: "BIS student and campus conference organizer at Alexandria University."
+        },
         birth_date: "2005-04-22",
         online: true
       },
@@ -704,7 +849,10 @@ window.StudentHub.MockData = function createInitialData() {
         initials: { ar: "مس", en: "MS" },
         avatarColor: "#1d4ed8",
         faculty: { ar: "هندسة عين شمس • الفرقة الثالثة", en: "Ain Shams Eng • Junior" },
-        bio: { ar: "مهتم بالتحكم الآلي والأنظمة الذكية والطاقة المتجددة.", en: "Control systems, smart automation & renewable energy engineering student." },
+        bio: {
+          ar: "مهتم بالتحكم الآلي والأنظمة الذكية والطاقة المتجددة.",
+          en: "Control systems, smart automation & renewable energy engineering student."
+        },
         birth_date: "2004-10-12",
         online: false
       }
@@ -892,7 +1040,10 @@ window.StudentHub.MockData = function createInitialData() {
           {
             id: 102,
             author: { ar: "سارة محمود", en: "Sara Mahmoud" },
-            text: { ar: "فعلاً شرح الـ Red-Black Trees سهل جداً هنا! ✨", en: "Red-Black Trees explanation here is super clear! ✨" },
+            text: {
+              ar: "فعلاً شرح الـ Red-Black Trees سهل جداً هنا! ✨",
+              en: "Red-Black Trees explanation here is super clear! ✨"
+            },
             time: { ar: "منذ 6 دقائق", en: "6m ago" }
           },
           {
@@ -947,7 +1098,10 @@ window.StudentHub.MockData = function createInitialData() {
           {
             id: 104,
             author: { ar: "نور الدين", en: "Nour El-Din" },
-            text: { ar: "أهم نقطة هي الفرق بين BFS و DFS 🔥", en: "Key takeaway is BFS vs DFS complexity 🔥" },
+            text: {
+              ar: "أهم نقطة هي الفرق بين BFS و DFS 🔥",
+              en: "Key takeaway is BFS vs DFS complexity 🔥"
+            },
             time: { ar: "منذ 5 دقائق", en: "5m ago" }
           }
         ],
@@ -1171,7 +1325,10 @@ window.StudentHub.MockData = function createInitialData() {
         user_id: 304,
         studentName: { ar: "ليلى حسن عبد الرحمن", en: "Layla Hassan Abdelrahman" },
         email: "layla.hassan@eng.cu.edu.eg",
-        university: { ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثانية", en: "Cairo Engineering • Sophomore" },
+        university: {
+          ar: "كلية الهندسة - جامعة القاهرة • الفرقة الثانية",
+          en: "Cairo Engineering • Sophomore"
+        },
         academic_id: "202409812",
         submittedAt: "2026-11-26 16:20",
         status: "rejected",

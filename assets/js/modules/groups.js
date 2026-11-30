@@ -59,8 +59,8 @@ window.StudentHub.Modules.Groups = (() => {
             </div>
             <div class="d-flex align-items-center gap-2">
               <span class="badge bg-dark bg-opacity-50 fs-6">${group.membersCount} ${escapeHtml(
-      t("membersWord")
-    )}</span>
+                t("membersWord")
+              )}</span>
               <button type="button" class="btn btn-sm ${
                 group.joined ? "btn-light" : "btn-warning fw-semibold"
               }" data-toggle-join-group="${group.group_id}">
@@ -126,7 +126,7 @@ window.StudentHub.Modules.Groups = (() => {
           </div>
           `
           : subTab === "files"
-          ? `
+            ? `
           <div class="card sh-card">
             <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
               <h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>${escapeHtml(
@@ -155,8 +155,8 @@ window.StudentHub.Modules.Groups = (() => {
                               <div class="fw-bold small sh-break-filename">${escapeHtml(pdf.title)}</div>
                               <div class="x-small text-body-secondary">
                                 ${escapeHtml(pdf.size)} • ${escapeHtml(t("pdfUploadedBy"))} ${escapeHtml(
-                            loc(pdf.uploader)
-                          )} • ${escapeHtml(pdf.date)}
+                                  loc(pdf.uploader)
+                                )} • ${escapeHtml(pdf.date)}
                               </div>
                             </div>
                           </div>
@@ -176,7 +176,7 @@ window.StudentHub.Modules.Groups = (() => {
             </div>
           </div>
           `
-          : `
+            : `
           <div class="card sh-card">
             <div class="card-body p-0">
               ${
@@ -235,6 +235,23 @@ window.StudentHub.Modules.Groups = (() => {
     if (!dirEl || !detailEl) return;
 
     const s = store();
+    if (s.groupsHubMode === "courses" && s.activeGroupId === null) {
+      detailEl.classList.add("d-none");
+      dirEl.classList.remove("d-none");
+      dirEl.innerHTML = `
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="groups">
+            <i class="bi bi-collection-fill me-1"></i>${escapeHtml(t("groupsTabLabel"))}
+          </button>
+          <button type="button" class="btn btn-sm sh-pill active" data-groups-hub-mode="courses">
+            <i class="bi bi-journal-bookmark-fill me-1"></i>${escapeHtml(t("coursesTabLabel"))}
+          </button>
+        </div>
+        <div id="courses-section-container"></div>`;
+      window.StudentHub.Modules.Courses?.renderCoursesDirectory();
+      return;
+    }
+
     if (s.activeGroupId !== null) {
       dirEl.classList.add("d-none");
       detailEl.classList.remove("d-none");
@@ -255,6 +272,14 @@ window.StudentHub.Modules.Groups = (() => {
     }
 
     dirEl.innerHTML = `
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-sm sh-pill active" data-groups-hub-mode="groups">
+          <i class="bi bi-collection-fill me-1"></i>${escapeHtml(t("groupsTabLabel"))}
+        </button>
+        <button type="button" class="btn btn-sm sh-pill" data-groups-hub-mode="courses">
+          <i class="bi bi-journal-bookmark-fill me-1"></i>${escapeHtml(t("coursesTabLabel"))}
+        </button>
+      </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
           <h4 class="fw-bold mb-1">
@@ -296,8 +321,8 @@ window.StudentHub.Modules.Groups = (() => {
                   <div>
                     <span class="badge text-bg-primary mb-1">${escapeHtml(loc(g.type))}</span>
                     <div class="x-small text-body-secondary">${g.membersCount} ${escapeHtml(
-                    t("membersWord")
-                  )} • ${g.pdfs.length} PDF</div>
+                      t("membersWord")
+                    )} • ${g.pdfs.length} PDF</div>
                   </div>
                 </div>
                 ${

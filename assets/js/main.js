@@ -246,6 +246,7 @@
     Modules.ProfileSettingsEvents?.bind(ctx);
     Modules.AdminEvents?.bind(ctx);
     Modules.Search?.bind(ctx);
+    Modules.Courses?.bindEvents(ctx);
   }
 
   // Application Boot

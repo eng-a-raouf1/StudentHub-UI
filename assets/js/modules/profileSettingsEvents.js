@@ -45,6 +45,7 @@ window.StudentHub.Modules.ProfileSettingsEvents = (() => {
 
       const openGrpBtn = e.target.closest("[data-open-group-detail]");
       if (openGrpBtn) {
+        s.groupsHubMode = "groups";
         s.activeGroupId = Number(openGrpBtn.dataset.openGroupDetail);
         s.activeGroupSubTab = "posts";
         const grp = s.data.groups.find((g) => g.group_id === s.activeGroupId);
