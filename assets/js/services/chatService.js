@@ -19,6 +19,12 @@ window.StudentHub.Services.Chat = (() => {
   const store = () => window.StudentHub.Store.state;
   const persist = () => window.StudentHub.Store.saveState?.();
   let socket = null;
+  let reconnectTimer = null;
+  let reconnectAttempts = 0;
+  let intentionalClose = false;
+  let realtimeStatus = "disconnected"; // "connected" | "connecting" | "reconnecting" | "disconnected"
+  const MAX_RECONNECT_DELAY_MS = 30000;
+  const BASE_RECONNECT_DELAY_MS = 1000;
 
   async function fetchMessages(peerId, { cursor = null, limit = 20 } = {}) {
     if (!cfg().USE_MOCK_API) {
@@ -72,22 +78,96 @@ window.StudentHub.Services.Chat = (() => {
     return messageObj;
   }
 
-  function connectRealtime(onEvent) {
+  function getRealtimeStatus() {
+    return realtimeStatus;
+  }
+
+  function disconnectRealtime() {
+    intentionalClose = true;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (socket) {
+      try {
+        socket.close();
+      } catch (_) {}
+      socket = null;
+    }
+    realtimeStatus = "disconnected";
+  }
+
+  function connectRealtime(onEvent, onStatusChange) {
     if (cfg().USE_MOCK_API || !window.WebSocket) return null;
+    intentionalClose = false;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+
+    const setStatus = (st) => {
+      realtimeStatus = st;
+      onStatusChange?.(st);
+    };
+
     try {
+      setStatus(reconnectAttempts > 0 ? "reconnecting" : "connecting");
       const token = http().getToken();
-      const wsUrl = token ? `${cfg().WS_URL}?token=${encodeURIComponent(token)}` : cfg().WS_URL;
+      const wsUrl = token && cfg().AUTH_MODE === "bearer"
+        ? `${cfg().WS_URL}?token=${encodeURIComponent(token)}`
+        : cfg().WS_URL;
+
       socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        reconnectAttempts = 0;
+        setStatus("connected");
+      };
+
       socket.onmessage = (ev) => {
         try {
           onEvent?.(JSON.parse(ev.data));
         } catch (_) {}
       };
+
+      socket.onerror = () => {
+        // Error will trigger onclose which handles backoff reconnection
+      };
+
+      socket.onclose = () => {
+        socket = null;
+        if (intentionalClose) {
+          setStatus("disconnected");
+          return;
+        }
+        // Exponential backoff with jitter: min(30s, 1s * 2^attempt) + random jitter
+        const expDelay = Math.min(
+          MAX_RECONNECT_DELAY_MS,
+          BASE_RECONNECT_DELAY_MS * Math.pow(2, reconnectAttempts)
+        );
+        const jitter = Math.floor(Math.random() * 500);
+        const delayMs = expDelay + jitter;
+        reconnectAttempts += 1;
+        setStatus("reconnecting");
+
+        reconnectTimer = setTimeout(() => {
+          if (!intentionalClose) connectRealtime(onEvent, onStatusChange);
+        }, delayMs);
+      };
+
       return socket;
     } catch (_) {
+      setStatus("disconnected");
       return null;
     }
   }
 
-  return { fetchMessages, markConversationRead, dispatchMessage, connectRealtime };
+  return {
+    fetchMessages,
+    markConversationRead,
+    dispatchMessage,
+    connectRealtime,
+    disconnectRealtime,
+    getRealtimeStatus
+  };
 })();
