@@ -1,0 +1,361 @@
+/* =========================================================
+   Composer, Filter Pills, Post Cards & Comments Component
+   ========================================================= */
+
+/* Composer & Filter Pills */
+.sh-composer-input {
+  resize: none;
+  border-radius: 1.15rem;
+  padding: 0.65rem 1rem;
+  border-color: transparent;
+}
+
+.sh-fb-composer-input {
+  border-radius: 1.35rem;
+  min-height: 42px;
+  max-height: 112px;
+  padding: 0.52rem 0.95rem;
+  line-height: 1.45;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.sh-fb-composer-input:focus {
+  border-color: var(--sh-accent);
+  box-shadow: 0 0 0 3px rgba(212, 155, 43, 0.16);
+}
+
+.sh-composer-send-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.98rem;
+  background: var(--sh-gradient);
+  border: 1px solid rgba(212, 155, 43, 0.7);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(46, 78, 99, 0.22);
+}
+
+.sh-composer-send-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+html[data-bs-theme="dark"] .sh-composer-send-btn {
+  background: var(--sh-gold-gradient);
+  border-color: var(--sh-accent-bright);
+  color: #132029;
+}
+
+.sh-composer-select {
+  width: auto;
+  max-width: 148px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  padding-inline-end: 1.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .sh-composer-select {
+    max-width: 116px;
+    font-size: 0.74rem;
+  }
+  .sh-composer-footer {
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+  }
+  .sh-composer-footer .sh-composer-tool {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.4rem 0.5rem;
+  }
+}
+
+html[data-bs-theme="light"] .sh-composer-input {
+  background-color: var(--sh-surface-elevated-light);
+}
+
+html[data-bs-theme="dark"] .sh-composer-input {
+  background-color: var(--sh-surface-elevated-dark);
+}
+
+.sh-composer-tool {
+  border-radius: 0.6rem;
+  color: var(--bs-body-color);
+  background: transparent;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+}
+
+.sh-composer-tool:hover {
+  background-color: var(--sh-primary-soft);
+}
+
+html[data-bs-theme="dark"] .sh-composer-tool:hover {
+  background-color: rgba(108, 166, 201, 0.16);
+}
+
+.sh-filter-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 0.25rem;
+  padding-inline-end: 1.5rem;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 0.25rem;
+  scroll-padding-inline-end: 1.5rem;
+}
+
+html[dir="rtl"] .sh-filter-pills {
+  mask-image: linear-gradient(to right, transparent 0%, black 1.8rem);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 1.8rem);
+}
+
+html[dir="ltr"] .sh-filter-pills {
+  mask-image: linear-gradient(to left, transparent 0%, black 1.8rem);
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, black 1.8rem);
+}
+
+.sh-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.sh-pill {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  scroll-snap-align: start;
+}
+
+@media (max-width: 575.98px) {
+  .sh-pill {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+  }
+}
+
+html[data-bs-theme="dark"] .sh-pill {
+  background-color: var(--sh-surface-elevated-dark);
+  border-color: var(--sh-border-dark);
+}
+
+.sh-pill.active {
+  background: var(--sh-gradient);
+  border-color: var(--sh-accent);
+  color: #ffffff;
+}
+
+html[data-bs-theme="dark"] .sh-pill.active {
+  background: var(--sh-gold-gradient);
+  border-color: var(--sh-accent-bright);
+  color: #132029;
+}
+
+/* Post Cards & Multi-Reactions */
+.sh-post-media {
+  max-height: 440px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+}
+
+.sh-post-action-btn {
+  border-radius: 0.6rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding-inline: 0.35rem;
+  white-space: nowrap;
+  color: var(--bs-secondary-color);
+}
+
+.sh-post-action-btn:hover {
+  background-color: var(--sh-primary-soft);
+  color: var(--sh-primary);
+}
+
+html[data-bs-theme="dark"] .sh-post-action-btn:hover {
+  background-color: rgba(108, 166, 201, 0.18);
+  color: var(--sh-primary-light-accent);
+}
+
+.sh-post-action-btn.liked {
+  color: var(--sh-primary);
+  background-color: var(--sh-primary-soft);
+}
+
+html[data-bs-theme="dark"] .sh-post-action-btn.liked {
+  color: var(--sh-primary-light-accent);
+  background-color: rgba(108, 166, 201, 0.22);
+}
+
+.sh-post-action-btn.reaction-love {
+  color: #e11d48;
+  background-color: rgba(225, 29, 72, 0.1);
+}
+
+.sh-post-action-btn.reaction-haha {
+  color: #d97706;
+  background-color: rgba(217, 119, 6, 0.12);
+}
+
+html[data-bs-theme="dark"] .sh-post-action-btn.reaction-haha {
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.18);
+}
+
+.sh-reaction-emoji-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sh-reaction-emoji-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  background: var(--bs-tertiary-bg);
+  border: 1.5px solid var(--bs-body-bg);
+  margin-inline-start: -4px;
+}
+
+.sh-reaction-emoji-chip:first-child {
+  margin-inline-start: 0;
+}
+
+.sh-post-action-btn.reaction-insightful {
+  color: var(--sh-accent-hover);
+  background-color: var(--sh-accent-soft);
+}
+
+html[data-bs-theme="dark"] .sh-post-action-btn.reaction-insightful,
+html[data-bs-theme="dark"] .sh-post-action-btn.saved {
+  color: var(--sh-accent-bright);
+  background-color: rgba(234, 182, 77, 0.18);
+}
+
+.sh-post-action-btn.reaction-fire {
+  color: #ea580c;
+  background-color: rgba(234, 88, 12, 0.12);
+}
+
+.sh-post-action-btn.saved {
+  color: var(--sh-accent-hover);
+  background-color: var(--sh-accent-soft);
+}
+
+.sh-reaction-wrap {
+  position: relative;
+}
+
+.sh-reaction-tray {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.92);
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s var(--sh-ease-spring),
+    visibility 0.16s;
+  box-shadow: 0 10px 26px rgba(18, 34, 46, 0.26);
+}
+
+html[data-bs-theme="light"] .sh-reaction-tray {
+  background-color: #ffffff;
+  border: 1px solid var(--sh-border-light);
+}
+
+html[data-bs-theme="dark"] .sh-reaction-tray {
+  background-color: var(--sh-surface-elevated-dark);
+  border: 1px solid rgba(234, 182, 77, 0.3);
+}
+
+.sh-reaction-wrap:hover .sh-reaction-tray,
+.sh-reaction-wrap.tray-open .sh-reaction-tray {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.sh-reaction-emoji-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  font-size: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s var(--sh-ease-spring);
+}
+
+.sh-reaction-emoji-btn:hover {
+  transform: scale(1.36) translateY(-4px);
+}
+
+.sh-reaction-stack-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+/* Comments */
+.sh-comment-bubble {
+  border-radius: 1.05rem;
+  padding: 0.55rem 0.9rem;
+}
+
+html[data-bs-theme="light"] .sh-comment-bubble {
+  background-color: var(--sh-surface-elevated-light);
+}
+
+html[data-bs-theme="dark"] .sh-comment-bubble {
+  background-color: var(--sh-surface-elevated-dark);
+}
+
+.sh-clickable-author {
+  cursor: pointer;
+}
+
+.sh-clickable-author:hover {
+  text-decoration: underline !important;
+  color: var(--sh-primary) !important;
+}

@@ -9,112 +9,12 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Messenger = (() => {
   "use strict";
 
-  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, showToast, getUnreadCountForPeer, getLastMsgPreview } =
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, getUnreadCountForPeer, getLastMsgPreview } =
     window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
   const persist = () => window.StudentHub.Store.saveState?.();
   const chatService = () => window.StudentHub.Services.Chat;
-
-  function formatMmSs(totalSeconds) {
-    const clean = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-    const mm = Math.floor(clean / 60);
-    const ss = String(clean % 60).padStart(2, "0");
-    return `${mm}:${ss}`;
-  }
-
-  function parseDurationSeconds(sizeLabel, fallback = 4) {
-    const m = String(sizeLabel || "").match(/(\d+):(\d+)/);
-    if (!m) return fallback;
-    return Math.max(1, Number(m[1]) * 60 + Number(m[2]));
-  }
-
-  function pickSupportedAudioMime() {
-    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
-      return "";
-    }
-    const candidates = [
-      "audio/webm;codecs=opus",
-      "audio/webm",
-      "audio/mp4",
-      "audio/ogg;codecs=opus",
-      "audio/ogg"
-    ];
-    return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-  }
-
-  function createPlayableToneWavDataUrl(durationSec = 2) {
-    try {
-      const sampleRate = 4000;
-      const clampedSec = Math.max(1, Math.min(12, Math.round(durationSec)));
-      const numSamples = sampleRate * clampedSec;
-      const buffer = new ArrayBuffer(44 + numSamples);
-      const view = new DataView(buffer);
-
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i += 1) view.setUint8(offset + i, str.charCodeAt(i));
-      };
-
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + numSamples, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true); // PCM
-      view.setUint16(20, 1, true); // Linear PCM
-      view.setUint16(22, 1, true); // Mono
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate, true);
-      view.setUint16(32, 1, true);
-      view.setUint16(34, 8, true); // 8-bit unsigned
-      writeStr(36, "data");
-      view.setUint32(40, numSamples, true);
-
-      // Gentle soft notification chime at start followed by quiet waveform frame
-      const toneSamples = Math.min(numSamples, Math.floor(sampleRate * 0.25));
-      for (let i = 0; i < numSamples; i += 1) {
-        let sample = 128;
-        if (i < toneSamples) {
-          const env = 1 - i / toneSamples;
-          sample = Math.round(128 + Math.sin((2 * Math.PI * 520 * i) / sampleRate) * 18 * env);
-        }
-        view.setUint8(44 + i, sample);
-      }
-
-      const bytes = new Uint8Array(buffer);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-      if (typeof btoa === "function") {
-        return `data:audio/wav;base64,${btoa(bin)}`;
-      }
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function blobToAudioDataUrl(blob, callback) {
-    if (!blob) {
-      callback(null);
-      return;
-    }
-    if (blob.size <= 1200 * 1024 && typeof FileReader !== "undefined") {
-      const reader = new FileReader();
-      reader.onload = () => callback(typeof reader.result === "string" ? reader.result : null);
-      reader.onerror = () => {
-        try {
-          callback(URL.createObjectURL(blob));
-        } catch (_) {
-          callback(null);
-        }
-      };
-      reader.readAsDataURL(blob);
-    } else {
-      try {
-        callback(URL.createObjectURL(blob));
-      } catch (_) {
-        callback(null);
-      }
-    }
-  }
+  const voice = () => window.StudentHub.Modules.VoiceRecorder;
 
   function renderSharedMediaHtml(peerId) {
     const msgs = store().data.conversations[peerId] || [];
@@ -133,10 +33,10 @@ window.StudentHub.Modules.Messenger = (() => {
               att.type === "voice"
                 ? "bi-mic-fill text-primary"
                 : att.type === "video"
-                ? "bi-camera-video-fill text-info"
-                : att.type === "image"
-                ? "bi-image-fill text-success"
-                : "bi-file-earmark-text-fill text-danger";
+                  ? "bi-camera-video-fill text-info"
+                  : att.type === "image"
+                    ? "bi-image-fill text-success"
+                    : "bi-file-earmark-text-fill text-danger";
             return `
             <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-body-tertiary border sh-attach-card">
               <i class="bi ${icon} flex-shrink-0"></i>
@@ -176,14 +76,14 @@ window.StudentHub.Modules.Messenger = (() => {
             bodyHtml += `
               <div class="sh-voice-player ${isPlayingVoice ? "playing" : ""}" data-voice-wrap="${voiceKey}">
                 <button type="button" class="sh-voice-play-btn" data-toggle-voice="${voiceKey}" aria-label="${escapeHtml(
-              t("voiceNoteLabel")
-            )}">
+                  t("voiceNoteLabel")
+                )}">
                   <i class="bi ${isPlayingVoice ? "bi-pause-fill" : "bi-play-fill"}"></i>
                 </button>
                 <div class="sh-voice-wave-bars">${bars}</div>
                 <span class="sh-voice-timer x-small font-monospace fw-semibold opacity-90" dir="ltr" data-voice-timer="${voiceKey}" data-orig-duration="${escapeHtml(
-              durText
-            )}">${escapeHtml(durText)}</span>
+                  durText
+                )}">${escapeHtml(durText)}</span>
               </div>`;
           } else if (att.type === "video") {
             const safeAttUrl = sanitizeUrl(att.url);
@@ -221,8 +121,8 @@ window.StudentHub.Modules.Messenger = (() => {
           bodyHtml += `
             <div class="p-2 rounded bg-dark bg-opacity-10 border border-white border-opacity-25 mb-1 x-small">
               <div class="fw-bold mb-1"><i class="bi bi-reply-fill me-1"></i>${escapeHtml(t("storyReplyTag"))} ${escapeHtml(
-            loc(m.storyReply.author)
-          )}</div>
+                loc(m.storyReply.author)
+              )}</div>
               <div class="opacity-90 text-truncate">${escapeHtml(loc(m.storyReply.caption) || "")}</div>
             </div>`;
         }
@@ -231,7 +131,9 @@ window.StudentHub.Modules.Messenger = (() => {
           bodyHtml += `<div>${escapeHtml(loc(m.text))}</div>`;
         }
 
-        const reactPill = m.reaction ? `<span class="sh-msg-react-chip">${escapeHtml(m.reaction)}</span>` : "";
+        const reactPill = m.reaction
+          ? `<span class="sh-msg-react-chip">${escapeHtml(m.reaction)}</span>`
+          : "";
 
         const hoverReacts = `
           <div class="sh-msg-hover-actions">
@@ -308,7 +210,11 @@ window.StudentHub.Modules.Messenger = (() => {
     return `
       <div class="d-inline-flex align-items-center gap-2 badge text-bg-primary-soft mb-2 px-2 py-1 sh-attach-card">
         <i class="bi ${
-          att.type === "video" ? "bi-camera-video-fill" : att.type === "image" ? "bi-image-fill" : "bi-paperclip"
+          att.type === "video"
+            ? "bi-camera-video-fill"
+            : att.type === "image"
+              ? "bi-image-fill"
+              : "bi-paperclip"
         } flex-shrink-0"></i>
         <span class="text-truncate" style="max-width:185px">${escapeHtml(att.name)}</span>
         <button type="button" class="btn-close btn-close-sm flex-shrink-0" data-clear-chat-att="${escapeHtml(
@@ -324,50 +230,8 @@ window.StudentHub.Modules.Messenger = (() => {
     if (el) el.innerHTML = renderAttachmentPreviewChip(att, targetKey);
   }
 
-  function syncVoiceRecElapsedDOM(targetKey, seconds) {
-    const timeEl = document.querySelector(`[data-voice-elapsed="${targetKey}"]`);
-    if (timeEl) timeEl.textContent = formatMmSs(seconds);
-  }
-
   function updateVoiceBarDOM(targetKey) {
-    const el = document.querySelector(`[data-chat-voice-bar="${targetKey}"]`);
-    if (!el) return;
-    const rec = store().voiceRecState;
-    if (!rec || String(rec.targetKey) !== String(targetKey)) {
-      el.classList.add("d-none");
-      el.innerHTML = "";
-      return;
-    }
-
-    const durStr = formatMmSs(rec.seconds);
-    el.classList.remove("d-none");
-    // Only build bar markup once per recording session; tick seconds via syncVoiceRecElapsedDOM to prevent flicker
-    if (!el.querySelector(`[data-voice-elapsed="${targetKey}"]`)) {
-      el.innerHTML = `
-        <div class="sh-voice-rec-banner d-flex align-items-center justify-content-between gap-2 px-3 py-2 mb-2 rounded-3 border">
-          <div class="d-flex align-items-center gap-2 min-w-0">
-            <span class="spinner-grow spinner-grow-sm text-danger flex-shrink-0" role="status"></span>
-            <span class="small fw-semibold text-truncate">${escapeHtml(t("recordingLabel"))}</span>
-            <span class="badge text-bg-danger font-monospace flex-shrink-0" dir="ltr" data-voice-elapsed="${escapeHtml(
-              targetKey
-            )}">${durStr}</span>
-          </div>
-          <div class="d-flex align-items-center gap-1 flex-shrink-0">
-            <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 rounded-pill x-small fw-semibold" data-cancel-voice-rec="1" title="${escapeHtml(
-              t("cancelRecTitle")
-            )}">
-              <i class="bi bi-trash-fill me-1"></i><span>${escapeHtml(t("voiceCancelLabel"))}</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-danger py-1 px-2 rounded-pill x-small fw-semibold" data-send-voice-rec="1" title="${escapeHtml(
-              t("sendRecTitle")
-            )}">
-              <i class="bi bi-send-fill me-1"></i><span>${escapeHtml(t("voiceSendLabel"))}</span>
-            </button>
-          </div>
-        </div>`;
-    } else {
-      syncVoiceRecElapsedDOM(targetKey, rec.seconds);
-    }
+    voice()?.updateVoiceBarDOM(targetKey);
   }
 
   function updateChatPanesForPeer(peerId) {
@@ -431,8 +295,14 @@ window.StudentHub.Modules.Messenger = (() => {
       return { ar: "بالتوفيق يا بطل! 💪🎓", en: "Best of luck! 💪🎓" };
     }
     const pool = [
-      { ar: "تمام جداً، خلينا متابعين على جروب القسم 👍", en: "Sounds good! Let's stay synced on the dept group 👍" },
-      { ar: "ممتاز، هخلص اللي في إيدي وأكلمك فوراً 📚", en: "Awesome, wrapping up my notes and I'll ping you 📚" },
+      {
+        ar: "تمام جداً، خلينا متابعين على جروب القسم 👍",
+        en: "Sounds good! Let's stay synced on the dept group 👍"
+      },
+      {
+        ar: "ممتاز، هخلص اللي في إيدي وأكلمك فوراً 📚",
+        en: "Awesome, wrapping up my notes and I'll ping you 📚"
+      },
       { ar: "اتفقنا! بالتوفيق في المذاكرة ✨", en: "Deal! Good luck studying ✨" }
     ];
     return pool[Math.floor(Math.random() * pool.length)];
@@ -525,7 +395,11 @@ window.StudentHub.Modules.Messenger = (() => {
     if (!dock) return;
     const s = store();
 
-    if (!s.isAuthenticated || (s.pageName !== "student" && s.roleView !== "student") || s.studentTab === "chat") {
+    if (
+      !s.isAuthenticated ||
+      (s.pageName !== "student" && s.roleView !== "student") ||
+      s.studentTab === "chat"
+    ) {
       dock.innerHTML = "";
       return;
     }
@@ -589,23 +463,23 @@ window.StudentHub.Modules.Messenger = (() => {
             </div>
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
               <button type="button" class="btn btn-sm text-white p-1" data-start-call="${pid}:audio" title="${escapeHtml(
-          t("audioCallTitle")
-        )}">
+                t("audioCallTitle")
+              )}">
                 <i class="bi bi-telephone-fill"></i>
               </button>
               <button type="button" class="btn btn-sm text-white p-1" data-expand-mini="${pid}" title="${escapeHtml(
-          t("expandChatTitle")
-        )}">
+                t("expandChatTitle")
+              )}">
                 <i class="bi bi-arrows-angle-expand"></i>
               </button>
               <button type="button" class="btn btn-sm text-white p-1" data-minimize-mini="${pid}" title="${escapeHtml(
-          t("minimizeChatTitle")
-        )}">
+                t("minimizeChatTitle")
+              )}">
                 <i class="bi bi-dash-lg"></i>
               </button>
               <button type="button" class="btn btn-sm text-white p-1" data-close-mini="${pid}" title="${escapeHtml(
-          t("closeChatTitle")
-        )}">
+                t("closeChatTitle")
+              )}">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
@@ -620,8 +494,8 @@ window.StudentHub.Modules.Messenger = (() => {
             <div data-chat-voice-bar="${pid}" class="${isRecThis ? "" : "d-none"}"></div>
             <form class="sh-chat-composer-bar d-flex align-items-center gap-1" data-mini-chat-form="${pid}">
               <label class="btn btn-sm text-body-secondary p-1 mb-0 flex-shrink-0" for="mini-attach-${pid}" title="${escapeHtml(
-          t("attachFileTitle")
-        )}">
+                t("attachFileTitle")
+              )}">
                 <i class="bi bi-paperclip"></i>
               </label>
               <input type="file" id="mini-attach-${pid}" data-mini-attach-input="${pid}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,video/*,application/pdf,.doc,.docx" />
@@ -632,8 +506,8 @@ window.StudentHub.Modules.Messenger = (() => {
                 <i class="bi bi-mic-fill"></i>
               </button>
               <button type="button" class="btn btn-sm text-body-secondary p-1 flex-shrink-0" data-emoji-trigger="mini:${pid}" title="${escapeHtml(
-          t("emojiPickerTitle")
-        )}">
+                t("emojiPickerTitle")
+              )}">
                 <i class="bi bi-emoji-smile"></i>
               </button>
               <input
@@ -712,14 +586,14 @@ window.StudentHub.Modules.Messenger = (() => {
           <div class="min-w-0">
             <div class="fw-bold d-flex align-items-center gap-1 text-truncate">
               <span class="sh-clickable-author text-truncate" data-view-peer-profile="${activePeer.user_id}">${escapeHtml(
-          loc(activePeer.name)
-        )}</span>
+                loc(activePeer.name)
+              )}</span>
               ${isMuted ? `<span class="badge text-bg-secondary x-small">${escapeHtml(t("mutedBadge"))}</span>` : ""}
             </div>
             <div class="x-small text-truncate ${activePeer.online ? "text-success" : "text-body-secondary"}">
               ${escapeHtml(activePeer.online ? t("onlineNow") : t("offlineNow"))} • ${escapeHtml(
-          loc(activePeer.faculty)
-        )}
+                loc(activePeer.faculty)
+              )}
             </div>
           </div>
         </div>
@@ -772,8 +646,8 @@ window.StudentHub.Modules.Messenger = (() => {
             <button id="split-chat-voice-btn" type="button" class="btn ${
               isRecSplit ? "btn-danger text-white" : "btn-outline-secondary"
             } btn-sm rounded-circle sh-chat-tool-btn" data-start-voice-rec="split:${
-        activePeer.user_id
-      }" title="${escapeHtml(t("recordVoiceTitle"))}">
+              activePeer.user_id
+            }" title="${escapeHtml(t("recordVoiceTitle"))}">
               <i class="bi bi-mic-fill"></i>
             </button>
 
@@ -1032,207 +906,19 @@ window.StudentHub.Modules.Messenger = (() => {
   }
 
   function stopVoicePlaybackUI() {
-    const s = store();
-    if (s.playingVoiceAudio) {
-      try {
-        s.playingVoiceAudio.pause();
-        s.playingVoiceAudio.currentTime = 0;
-      } catch (_) {}
-      s.playingVoiceAudio = null;
-    }
-    if (s.playingVoiceTimeout) {
-      clearTimeout(s.playingVoiceTimeout);
-      s.playingVoiceTimeout = null;
-    }
-    if (s.playingVoiceInterval) {
-      clearInterval(s.playingVoiceInterval);
-      s.playingVoiceInterval = null;
-    }
-    s.playingVoiceKey = null;
-    document.querySelectorAll(".sh-voice-player.playing").forEach((el) => {
-      el.classList.remove("playing");
-      const icon = el.querySelector("[data-toggle-voice] i");
-      if (icon) icon.className = "bi bi-play-fill";
-      const timerEl = el.querySelector(".sh-voice-timer");
-      if (timerEl && timerEl.dataset.origDuration) {
-        timerEl.textContent = timerEl.dataset.origDuration;
-      }
-    });
-  }
-
-  function updateVoiceTimerDisplay(voiceKey, elapsedSec) {
-    const formatted = formatMmSs(elapsedSec);
-    document.querySelectorAll(`[data-voice-timer="${voiceKey}"]`).forEach((el) => {
-      el.textContent = formatted;
-    });
+    voice()?.stopVoicePlaybackUI();
   }
 
   function toggleVoicePlayback(voiceKey) {
-    const s = store();
-    const [pidStr, idxStr] = voiceKey.split(":");
-    const peerId = Number(pidStr);
-    const idx = Number(idxStr);
-    const msg = (s.data.conversations[peerId] || [])[idx];
-    if (!msg?.attachment) return;
-
-    const wasSame = s.playingVoiceKey === voiceKey;
-    stopVoicePlaybackUI();
-    if (wasSame) return;
-
-    s.playingVoiceKey = voiceKey;
-    document.querySelectorAll(`[data-voice-wrap="${voiceKey}"]`).forEach((el) => {
-      el.classList.add("playing");
-      const icon = el.querySelector("[data-toggle-voice] i");
-      if (icon) icon.className = "bi bi-pause-fill";
-    });
-
-    const totalSec = parseDurationSeconds(msg.attachment.size, 4);
-    const safeAudioUrl = sanitizeUrl(msg.attachment.audioUrl);
-    let elapsed = 0;
-
-    if (safeAudioUrl && typeof Audio !== "undefined") {
-      try {
-        const audio = new Audio(safeAudioUrl);
-        s.playingVoiceAudio = audio;
-        audio.ontimeupdate = () => {
-          if (s.playingVoiceKey !== voiceKey) return;
-          updateVoiceTimerDisplay(voiceKey, Math.min(totalSec, Math.floor(audio.currentTime)));
-        };
-        audio.onended = () => stopVoicePlaybackUI();
-        audio.onerror = () => stopVoicePlaybackUI();
-        audio.play().catch(() => {
-          // Graceful fallback timer when audio autoplay/decode isn't allowed
-          updateVoiceTimerDisplay(voiceKey, 0);
-          s.playingVoiceInterval = setInterval(() => {
-            if (s.playingVoiceKey !== voiceKey) return;
-            elapsed += 1;
-            updateVoiceTimerDisplay(voiceKey, elapsed);
-            if (elapsed >= totalSec) stopVoicePlaybackUI();
-          }, 1000);
-        });
-        return;
-      } catch (_) {}
-    }
-
-    updateVoiceTimerDisplay(voiceKey, 0);
-    s.playingVoiceInterval = setInterval(() => {
-      if (s.playingVoiceKey !== voiceKey) return;
-      elapsed += 1;
-      updateVoiceTimerDisplay(voiceKey, elapsed);
-      if (elapsed >= totalSec) stopVoicePlaybackUI();
-    }, 1000);
+    voice()?.toggleVoicePlayback(voiceKey);
   }
 
   function stopVoiceRecording(commit) {
-    const s = store();
-    const rec = s.voiceRecState;
-    if (!rec) return;
-    if (rec.timerId) clearInterval(rec.timerId);
-    const durationSec = Math.max(1, rec.seconds);
-    const sizeLabel = formatMmSs(durationSec);
-    const targetKey = rec.targetKey;
-    const peerId = rec.peerId;
-
-    const finalizeRec = (audioUrl = null, blob = null) => {
-      s.voiceRecState = null;
-      updateVoiceBarDOM(targetKey);
-      const voiceBtn =
-        targetKey === "split"
-          ? document.getElementById("split-chat-voice-btn")
-          : document.querySelector(`[data-mini-win="${peerId}"] [data-start-voice-rec]`);
-      if (voiceBtn) voiceBtn.classList.remove("btn-danger", "text-white");
-
-      if (commit && peerId) {
-        const usableAudioUrl = audioUrl || createPlayableToneWavDataUrl(durationSec);
-        sendChatMessage(peerId, null, {
-          name: t("voiceNoteLabel"),
-          size: sizeLabel,
-          type: "voice",
-          audioUrl: usableAudioUrl,
-          blob
-        });
-      }
-    };
-
-    if (rec.mediaRecorder && rec.mediaRecorder.state !== "inactive") {
-      rec.mediaRecorder.onstop = () => {
-        if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
-        if (commit && rec.chunks?.length) {
-          const mimeType = rec.mediaRecorder.mimeType || "audio/webm";
-          const blob = new Blob(rec.chunks, { type: mimeType });
-          blobToAudioDataUrl(blob, (encodedUrl) => finalizeRec(encodedUrl, blob));
-        } else {
-          finalizeRec(null, null);
-        }
-      };
-      try {
-        rec.mediaRecorder.stop();
-      } catch (_) {
-        if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
-        finalizeRec(null, null);
-      }
-    } else {
-      if (rec.stream) rec.stream.getTracks().forEach((tr) => tr.stop());
-      finalizeRec(null, null);
-    }
+    voice()?.stopVoiceRecording(commit, sendChatMessage);
   }
 
   function startVoiceRecording(mode, peerId) {
-    const s = store();
-    const targetKey = mode === "split" ? "split" : String(peerId);
-    if (s.voiceRecState) {
-      const sameTarget = String(s.voiceRecState.targetKey) === targetKey;
-      stopVoiceRecording(sameTarget);
-      if (sameTarget) return;
-    }
-
-    const rec = {
-      targetKey,
-      peerId,
-      seconds: 0,
-      timerId: null,
-      mediaRecorder: null,
-      stream: null,
-      chunks: []
-    };
-    s.voiceRecState = rec;
-
-    const voiceBtn =
-      targetKey === "split"
-        ? document.getElementById("split-chat-voice-btn")
-        : document.querySelector(`[data-mini-win="${peerId}"] [data-start-voice-rec]`);
-    if (voiceBtn) voiceBtn.classList.add("btn-danger", "text-white");
-
-    updateVoiceBarDOM(targetKey);
-    rec.timerId = setInterval(() => {
-      if (s.voiceRecState !== rec) return;
-      rec.seconds += 1;
-      syncVoiceRecElapsedDOM(targetKey, rec.seconds);
-    }, 1000);
-
-    if (typeof navigator !== "undefined" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") {
-      navigator.mediaDevices
-        .getUserMedia({ audio: true })
-        .then((stream) => {
-          if (s.voiceRecState !== rec) {
-            stream.getTracks().forEach((tr) => tr.stop());
-            return;
-          }
-          rec.stream = stream;
-          const preferredMime = pickSupportedAudioMime();
-          const recorder = preferredMime
-            ? new MediaRecorder(stream, { mimeType: preferredMime })
-            : new MediaRecorder(stream);
-          rec.mediaRecorder = recorder;
-          recorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) rec.chunks.push(ev.data);
-          };
-          recorder.start(250);
-        })
-        .catch(() => showToast(t("voiceRecFallbackHint"), "info"));
-    } else {
-      showToast(t("voiceRecFallbackHint"), "info");
-    }
+    voice()?.startVoiceRecording(mode, peerId, sendChatMessage);
   }
 
   return {

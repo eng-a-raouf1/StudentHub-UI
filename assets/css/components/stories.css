@@ -1,0 +1,410 @@
+/* =========================================================
+   Stories Strip & People You May Know Component
+   ========================================================= */
+
+/* Instagram-Style Circular Stories Strip & People You May Know */
+.sh-stories-scroll {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.15rem 0.35rem;
+  scrollbar-width: thin;
+}
+
+.sh-story-circle-item {
+  width: 74px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s ease;
+}
+
+.sh-story-circle-item:hover {
+  transform: translateY(-2px);
+}
+
+.sh-story-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  padding: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sh-story-ring.unviewed {
+  background: linear-gradient(135deg, #d49b2b 0%, #e5b342 42%, #2e4e63 100%);
+  box-shadow: 0 4px 12px rgba(212, 155, 43, 0.28);
+}
+
+.sh-story-ring.viewed {
+  background: var(--bs-border-color);
+}
+
+.sh-story-ring.sh-story-ring-add {
+  background: transparent;
+  border: 2px dashed rgba(212, 155, 43, 0.72);
+  padding: 3px;
+}
+
+.sh-story-circle-item:hover .sh-story-ring {
+  transform: scale(1.04);
+}
+
+.sh-story-circle-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2.5px solid var(--bs-body-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.05rem;
+  overflow: hidden;
+  background-color: var(--sh-primary);
+}
+
+.sh-story-circle-plus {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sh-gradient);
+  color: #ffffff;
+  border: 2px solid var(--bs-body-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.sh-story-circle-name {
+  width: 100%;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .sh-story-circle-item {
+    width: 68px;
+    gap: 0.35rem;
+  }
+  .sh-story-ring {
+    width: 62px;
+    height: 62px;
+  }
+  .sh-story-circle-avatar {
+    font-size: 0.95rem;
+  }
+}
+
+.sh-pymk-scroll {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.sh-pymk-mini-card {
+  width: 146px;
+  flex: 0 0 auto;
+}
+
+.sh-story-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.sh-story-swatch.active {
+  border-color: var(--bs-body-color);
+  transform: scale(1.12);
+}
+
+.sh-story-viewer-modal {
+  border: 1px solid var(--bs-border-color);
+  overflow: hidden;
+}
+
+html[data-bs-theme="light"] .sh-story-viewer-modal {
+  background-color: var(--sh-surface-light) !important;
+  color: var(--sh-ink-light) !important;
+}
+
+html[data-bs-theme="dark"] .sh-story-viewer-modal {
+  background-color: var(--sh-surface-dark) !important;
+  color: var(--sh-ink-dark) !important;
+}
+
+.sh-story-viewer-header,
+.sh-story-viewer-footer {
+  position: relative;
+  z-index: 3;
+}
+
+html[data-bs-theme="light"] .sh-story-viewer-header,
+html[data-bs-theme="light"] .sh-story-viewer-footer {
+  background-color: var(--sh-surface-light);
+  color: var(--sh-ink-light);
+}
+
+html[data-bs-theme="dark"] .sh-story-viewer-header,
+html[data-bs-theme="dark"] .sh-story-viewer-footer {
+  background-color: var(--sh-surface-dark);
+  color: var(--sh-ink-dark);
+}
+
+.sh-story-stage-wrap {
+  position: relative;
+  background-color: #0b141b;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sh-story-viewer-stage {
+  min-height: 360px;
+  max-height: 62vh;
+  object-fit: cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+.sh-story-tap-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 4;
+  cursor: pointer;
+}
+
+.sh-story-tap-zone.sh-story-tap-video {
+  bottom: 54px;
+}
+
+.sh-story-tap-prev {
+  inset-inline-start: 0;
+}
+
+.sh-story-tap-next {
+  inset-inline-end: 0;
+}
+
+.sh-story-nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 7;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 28, 36, 0.78);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.sh-story-nav-arrow:hover:not(:disabled) {
+  background: var(--sh-primary);
+  border-color: var(--sh-accent-bright);
+  color: #ffffff;
+  transform: translateY(-50%) scale(1.08);
+}
+
+.sh-story-nav-arrow:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.sh-story-nav-arrow.prev {
+  inset-inline-start: 10px;
+}
+
+.sh-story-nav-arrow.next {
+  inset-inline-end: 10px;
+}
+
+@media (max-width: 767.98px), (hover: none) and (pointer: coarse) {
+  .sh-story-nav-arrow {
+    display: none !important;
+  }
+}
+
+.sh-story-ig-comments-overlay {
+  position: absolute;
+  bottom: 0.6rem;
+  inset-inline-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  z-index: 8;
+  max-height: 132px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+
+.sh-story-stage-wrap.has-video-caption .sh-story-ig-comments-overlay {
+  bottom: 2.85rem;
+}
+
+.sh-story-ig-comment-pill {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 0.32rem 0.65rem;
+  border-radius: 0.85rem;
+  background: rgba(12, 20, 28, 0.78);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+@keyframes shCommentStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sh-comment-step-in {
+  animation: shCommentStepIn 0.26s ease both;
+}
+
+.sh-story-card-owner {
+  border-color: rgba(212, 155, 43, 0.82) !important;
+  box-shadow: 0 3px 12px rgba(212, 155, 43, 0.18);
+}
+
+.sh-story-all-comments-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  backdrop-filter: blur(14px);
+}
+
+html[data-bs-theme="light"] .sh-story-all-comments-panel {
+  background: rgba(248, 250, 252, 0.96);
+  color: #16232e;
+}
+
+html[data-bs-theme="dark"] .sh-story-all-comments-panel {
+  background: rgba(15, 25, 34, 0.96);
+  color: #eef3f7;
+}
+
+.sh-story-video-caption-bar {
+  position: relative;
+  z-index: 8;
+  background: rgba(12, 20, 27, 0.9);
+  color: #f8fafc;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.86rem;
+  text-align: center;
+  border-top: 1px solid rgba(212, 155, 43, 0.4);
+}
+
+.sh-story-owner-insights {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--bs-border-color);
+  font-size: 0.78rem;
+}
+
+html[data-bs-theme="light"] .sh-story-owner-insights {
+  background-color: rgba(46, 78, 99, 0.08);
+  color: var(--sh-ink-light);
+}
+
+html[data-bs-theme="dark"] .sh-story-owner-insights {
+  background-color: rgba(133, 187, 217, 0.14);
+  color: var(--sh-ink-dark);
+}
+
+.sh-story-progress-row {
+  display: flex;
+  gap: 5px;
+  padding: 0.65rem 0.9rem 0.35rem;
+}
+
+.sh-story-progress-seg {
+  height: 4px;
+  flex: 1;
+  border-radius: 999px;
+  background: rgba(46, 78, 99, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+
+html[data-bs-theme="dark"] .sh-story-progress-seg {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.sh-story-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--sh-primary);
+  transition: width 0.06s linear;
+}
+
+html[data-bs-theme="dark"] .sh-story-progress-fill {
+  background: var(--sh-accent-bright);
+}
+
+.sh-story-progress-seg.done .sh-story-progress-fill {
+  width: 100%;
+}
+
+.sh-story-comments-scroll {
+  max-height: 112px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
