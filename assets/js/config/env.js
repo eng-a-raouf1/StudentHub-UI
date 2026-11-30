@@ -18,11 +18,11 @@
   // Environment detection
   const isLocalhost = Boolean(
     typeof window !== "undefined" &&
-      window.location &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1" ||
-        window.location.hostname.endsWith(".local") ||
-        window.location.protocol === "file:")
+    window.location &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname.endsWith(".local") ||
+      window.location.protocol === "file:")
   );
 
   const urlParams =
@@ -33,13 +33,14 @@
   const urlEnv = urlParams ? urlParams.get("env") : null;
   const storedEnv = typeof localStorage !== "undefined" ? localStorage.getItem("sh_env") : null;
   const forcedEnv = window.__SH_ENV__ || urlEnv || storedEnv;
-  const currentEnv = forcedEnv === "prod" || forcedEnv === "production"
-    ? "production"
-    : forcedEnv === "dev" || forcedEnv === "development"
-    ? "development"
-    : isLocalhost
-    ? "development"
-    : "production";
+  const currentEnv =
+    forcedEnv === "prod" || forcedEnv === "production"
+      ? "production"
+      : forcedEnv === "dev" || forcedEnv === "development"
+        ? "development"
+        : isLocalhost
+          ? "development"
+          : "production";
 
   const host = typeof window !== "undefined" && window.location ? window.location.host : "localhost:8000";
   const isHttps = typeof window !== "undefined" && window.location && window.location.protocol === "https:";
@@ -86,6 +87,7 @@
     ROUTES: {
       LOGIN: "login.html",
       REGISTER: "register.html",
+      FORGOT_PASSWORD: "forgot-password.html",
       VERIFICATION: "verification-status.html",
       STUDENT: "index.html",
       ADMIN: "admin.html"

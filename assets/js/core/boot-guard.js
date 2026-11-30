@@ -28,7 +28,7 @@
   function evaluateRouteAccess(pageName, session) {
     var loggedIn = Boolean(session && session.isAuthenticated);
     if (!loggedIn) {
-      if (pageName === "login" || pageName === "register") {
+      if (pageName === "login" || pageName === "register" || pageName === "forgot-password") {
         return { allow: true };
       }
       return { allow: false, redirect: "login.html" };

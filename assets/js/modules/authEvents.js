@@ -242,6 +242,75 @@ window.StudentHub.Modules.AuthEvents = (() => {
         }
       });
     });
+
+    // C5: Forgot & Reset Password Forms
+    document.getElementById("forgot-request-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormValidation(e.target);
+      const emailEl = document.getElementById("forgot-email");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const email = emailEl?.value.trim() || "";
+      if (!isValidEmail(email)) {
+        setFieldInvalid(emailEl, t("errInvalidEmail"));
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        const res = await Services.Reset.requestPasswordReset(email);
+        document.getElementById("reset-target-email").value = email;
+        document.getElementById("reset-token-input").value = res?.resetToken || "";
+        e.target.classList.add("d-none");
+        document.getElementById("forgot-sent-card")?.classList.remove("d-none");
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
+    });
+
+    document.getElementById("open-mock-reset-btn")?.addEventListener("click", () => {
+      document.getElementById("forgot-sent-card")?.classList.add("d-none");
+      document.getElementById("reset-password-form")?.classList.remove("d-none");
+    });
+
+    document.getElementById("reset-password-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormValidation(e.target);
+      const passEl = document.getElementById("reset-new-password");
+      const confirmEl = document.getElementById("reset-confirm-password");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const newPassword = passEl?.value || "";
+      const confirmPassword = confirmEl?.value || "";
+
+      let valid = true;
+      if (!newPassword || newPassword.length < 6) {
+        setFieldInvalid(passEl, t("errShortPassword"));
+        valid = false;
+      }
+      if (newPassword !== confirmPassword) {
+        setFieldInvalid(confirmEl, t("errPasswordMismatch"));
+        valid = false;
+      }
+      if (!valid) {
+        showToast(t("errFormValidationToast"), "warning");
+        return;
+      }
+
+      setButtonLoading(submitBtn, true);
+      try {
+        await Services.Reset.confirmPasswordReset({
+          email: document.getElementById("reset-target-email")?.value || "",
+          token: document.getElementById("reset-token-input")?.value || "",
+          newPassword
+        });
+        showToast(t("toastPasswordResetSuccess"), "success");
+        setTimeout(() => {
+          window.location.href = ROUTES.LOGIN;
+        }, 700);
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
+    });
   }
 
   return { bind };
