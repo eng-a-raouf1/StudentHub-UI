@@ -40,10 +40,31 @@ window.StudentHub.Modules.Profile = (() => {
     const base = dir || auth || {};
     return {
       user_id: userId,
-      full_name: base.full_name || (friend && friend.name) || (req && req.name) || (postMatch && postMatch.author) || (storyMatch && storyMatch.author) || { ar: "طالب جامعي", en: "University Student" },
-      initials: base.initials || (friend && friend.initials) || (req && req.initials) || (postMatch && postMatch.initials) || (storyMatch && storyMatch.initials) || "S",
-      avatarColor: base.avatarColor || (friend && friend.avatarColor) || (req && req.avatarColor) || (postMatch && postMatch.avatarColor) || "#2e4e63",
-      faculty: base.faculty || (friend && friend.faculty) || (req && req.faculty) || (postMatch && postMatch.faculty) || { ar: "طالب جامعي • StudentHub", en: "University Student • StudentHub" },
+      full_name: base.full_name ||
+        (friend && friend.name) ||
+        (req && req.name) ||
+        (postMatch && postMatch.author) ||
+        (storyMatch && storyMatch.author) || { ar: "طالب جامعي", en: "University Student" },
+      initials:
+        base.initials ||
+        (friend && friend.initials) ||
+        (req && req.initials) ||
+        (postMatch && postMatch.initials) ||
+        (storyMatch && storyMatch.initials) ||
+        "S",
+      avatarColor:
+        base.avatarColor ||
+        (friend && friend.avatarColor) ||
+        (req && req.avatarColor) ||
+        (postMatch && postMatch.avatarColor) ||
+        "#2e4e63",
+      faculty: base.faculty ||
+        (friend && friend.faculty) ||
+        (req && req.faculty) ||
+        (postMatch && postMatch.faculty) || {
+          ar: "طالب جامعي • StudentHub",
+          en: "University Student • StudentHub"
+        },
       bio: base.bio || {
         ar: "طالب موثق في شبكة StudentHub الأكاديمية.",
         en: "Verified university student on StudentHub."
@@ -116,6 +137,7 @@ window.StudentHub.Modules.Profile = (() => {
     return dir
       .filter((person) => {
         if (person.user_id === meId) return false;
+        if (window.StudentHub.Services.Profile?.isUserBlocked(person.user_id)) return false;
         const st = getFriendshipStatus(person.user_id);
         return st === "none" || st === "sent";
       })
@@ -142,18 +164,43 @@ window.StudentHub.Modules.Profile = (() => {
     if (status === "self") {
       return `<span class="badge text-bg-primary-soft px-3 py-2">${escapeHtml(t("verifiedStudent"))}</span>`;
     }
+    const profSvc = window.StudentHub.Services.Profile;
+    const isBlocked = profSvc?.isUserBlocked(userId);
+    const isMuted = profSvc?.isUserMuted(userId);
+    const safetyBtns = !compact
+      ? `
+        <button type="button" class="btn btn-outline-warning btn-sm fw-semibold" data-${
+          isMuted ? "unmute" : "mute"
+        }-user="${userId}">
+          <i class="bi ${isMuted ? "bi-volume-up-fill" : "bi-volume-mute-fill"} me-1"></i>${escapeHtml(
+            isMuted ? t("unmuteUserBtn") : t("muteUserBtn")
+          )}
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" data-${
+          isBlocked ? "unblock" : "block"
+        }-user="${userId}">
+          <i class="bi ${isBlocked ? "bi-check-circle" : "bi-slash-circle"} me-1"></i>${escapeHtml(
+            isBlocked ? t("unblockUserBtn") : t("blockUserBtn")
+          )}
+        </button>`
+      : "";
+
     if (status === "friend") {
       return `
         <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-primary btn-sm fw-semibold" data-open-chat="${userId}">
-            <i class="bi bi-chat-dots-fill me-1"></i>${escapeHtml(t("messageFriendBtn"))}
-          </button>
+          ${
+            isBlocked
+              ? ""
+              : `<button type="button" class="btn btn-primary btn-sm fw-semibold" data-open-chat="${userId}">
+                   <i class="bi bi-chat-dots-fill me-1"></i>${escapeHtml(t("messageFriendBtn"))}
+                 </button>`
+          }
           ${
             compact
               ? viewBtn
               : `<button type="button" class="btn btn-outline-danger btn-sm fw-semibold" data-unfriend="${userId}">
                    <i class="bi bi-person-dash me-1"></i>${escapeHtml(t("unfriendBtn"))}
-                 </button>`
+                 </button>${safetyBtns}`
           }
         </div>`;
     }
@@ -166,6 +213,7 @@ window.StudentHub.Modules.Profile = (() => {
           <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" data-decline-friend="${userId}">
             ${escapeHtml(t("declineBtn"))}
           </button>
+          ${safetyBtns}
         </div>`;
     }
     if (status === "sent") {
@@ -174,7 +222,7 @@ window.StudentHub.Modules.Profile = (() => {
           <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" data-cancel-friend-req="${userId}">
             <i class="bi bi-x-circle me-1"></i>${escapeHtml(t("cancelRequestBtn"))}
           </button>
-          ${viewBtn}
+          ${viewBtn}${safetyBtns}
         </div>`;
     }
     return `
@@ -182,7 +230,7 @@ window.StudentHub.Modules.Profile = (() => {
         <button type="button" class="btn btn-primary btn-sm fw-semibold" data-send-friend-req="${userId}">
           <i class="bi bi-person-plus-fill me-1"></i>${escapeHtml(t("addFriendBtn"))}
         </button>
-        ${viewBtn}
+        ${viewBtn}${safetyBtns}
       </div>`;
   }
 
@@ -341,8 +389,8 @@ window.StudentHub.Modules.Profile = (() => {
               </div>
               <div>
                 <span class="badge ${peer.online ? "text-bg-success" : "text-bg-secondary"} mt-2">${escapeHtml(
-      peer.online ? t("onlineNow") : t("verifiedStudent")
-    )}</span>
+                  peer.online ? t("onlineNow") : t("verifiedStudent")
+                )}</span>
               </div>
             </div>
           </div>
@@ -547,8 +595,8 @@ window.StudentHub.Modules.Profile = (() => {
                     <div><i class="bi bi-mortarboard-fill text-primary me-2"></i>${escapeHtml(loc(u.faculty))}</div>
                     <div><i class="bi bi-envelope-fill text-primary me-2"></i>${escapeHtml(u.email)}</div>
                     <div><i class="bi bi-cake2-fill text-primary me-2"></i>${escapeHtml(t("profileBirthLabel"))} ${escapeHtml(
-              u.birth_date
-            )}</div>
+                      u.birth_date
+                    )}</div>
                     <div><i class="bi bi-patch-check-fill text-success me-2"></i>${escapeHtml(
                       t("profileJoinedLabel")
                     )}</div>
@@ -590,7 +638,7 @@ window.StudentHub.Modules.Profile = (() => {
               </div>
             </div>`
           : tab === "friends"
-          ? `<div class="row g-3 mb-4">${renderFriendsGridCards(friends, { allowUnfriend: true })}</div>
+            ? `<div class="row g-3 mb-4">${renderFriendsGridCards(friends, { allowUnfriend: true })}</div>
              <div class="card sh-card p-3">
                <div class="d-flex justify-content-between align-items-center mb-3">
                  <h6 class="fw-bold mb-0"><i class="bi bi-person-plus-fill text-primary me-2"></i>${escapeHtml(
@@ -602,9 +650,9 @@ window.StudentHub.Modules.Profile = (() => {
                </div>
                <div class="row g-3">${renderDiscoverPeopleGrid()}</div>
              </div>`
-          : tab === "discover"
-          ? `<div class="row g-3">${renderDiscoverPeopleGrid()}</div>`
-          : `<div class="row g-3">
+            : tab === "discover"
+              ? `<div class="row g-3">${renderDiscoverPeopleGrid()}</div>`
+              : `<div class="row g-3">
               ${
                 reqs.length
                   ? reqs
@@ -645,8 +693,8 @@ window.StudentHub.Modules.Profile = (() => {
                 sentReqIds.length
                   ? `<div class="col-12 mt-3">
                        <h6 class="fw-bold small text-body-secondary mb-2">${escapeHtml(t("requestSentBadge"))} (${
-                      sentReqIds.length
-                    })</h6>
+                         sentReqIds.length
+                       })</h6>
                        <div class="row g-3">
                          ${sentReqIds
                            .map((sid) => {

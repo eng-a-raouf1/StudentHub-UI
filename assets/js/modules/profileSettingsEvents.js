@@ -176,6 +176,38 @@ window.StudentHub.Modules.ProfileSettingsEvents = (() => {
         return;
       }
 
+      const blockUserBtn = e.target.closest("[data-block-user]");
+      if (blockUserBtn) {
+        await Services.Profile.blockUser(Number(blockUserBtn.dataset.blockUser));
+        renderAll();
+        showToast(t("toastUserBlocked"), "warning");
+        return;
+      }
+
+      const unblockUserBtn = e.target.closest("[data-unblock-user]");
+      if (unblockUserBtn) {
+        await Services.Profile.unblockUser(Number(unblockUserBtn.dataset.unblockUser));
+        renderAll();
+        showToast(t("toastUserUnblocked"), "success");
+        return;
+      }
+
+      const muteUserBtn = e.target.closest("[data-mute-user]");
+      if (muteUserBtn) {
+        await Services.Profile.muteUser(Number(muteUserBtn.dataset.muteUser));
+        renderAll();
+        showToast(t("toastUserMuted"), "info");
+        return;
+      }
+
+      const unmuteUserBtn = e.target.closest("[data-unmute-user]");
+      if (unmuteUserBtn) {
+        await Services.Profile.unmuteUser(Number(unmuteUserBtn.dataset.unmuteUser));
+        renderAll();
+        showToast(t("toastUserUnmuted"), "success");
+        return;
+      }
+
       const acceptBtn = e.target.closest("[data-accept-friend]");
       if (acceptBtn) {
         await Services.Profile.acceptFriendRequest(Number(acceptBtn.dataset.acceptFriend));

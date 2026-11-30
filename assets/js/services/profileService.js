@@ -18,7 +18,16 @@ window.StudentHub.Services.Profile = (() => {
   const store = () => window.StudentHub.Store.state;
   const persist = () => window.StudentHub.Store.saveState?.();
 
-  async function updateProfile({ full_name, faculty, bio, birth_date, avatarData, coverData, avatarFile, coverFile }) {
+  async function updateProfile({
+    full_name,
+    faculty,
+    bio,
+    birth_date,
+    avatarData,
+    coverData,
+    avatarFile,
+    coverFile
+  }) {
     const s = store();
     const u = s.data.currentUser;
 
@@ -132,5 +141,120 @@ window.StudentHub.Services.Profile = (() => {
     return { ok: true };
   }
 
-  return { updateProfile, acceptFriendRequest, declineFriendRequest, sendFriendRequest, cancelFriendRequest, unfriend };
+  function resolveUserMeta(s, userId) {
+    const uid = Number(userId);
+    const fromFriends = (s.data.friends || []).find((f) => f.user_id === uid);
+    if (fromFriends) {
+      return {
+        user_id: uid,
+        name: fromFriends.name,
+        initials: fromFriends.initials,
+        avatarColor: fromFriends.avatarColor,
+        faculty: fromFriends.faculty
+      };
+    }
+    const fromDir = (s.data.studentDirectory || []).find((p) => p.user_id === uid);
+    if (fromDir) {
+      return {
+        user_id: uid,
+        name: fromDir.name || fromDir.full_name,
+        initials: fromDir.initials,
+        avatarColor: fromDir.avatarColor,
+        faculty: fromDir.faculty
+      };
+    }
+    const fromPost = (s.data.posts || []).find((p) => p.user_id === uid);
+    if (fromPost) {
+      return {
+        user_id: uid,
+        name: fromPost.author,
+        initials: fromPost.initials,
+        avatarColor: fromPost.avatarColor,
+        faculty: fromPost.faculty
+      };
+    }
+    return {
+      user_id: uid,
+      name: { ar: `طالب #${uid}`, en: `Student #${uid}` },
+      initials: { ar: "ط", en: "S" },
+      avatarColor: "#2e4e63",
+      faculty: { ar: "", en: "" }
+    };
+  }
+
+  function isUserBlocked(userId) {
+    const uid = Number(userId);
+    return (store().data.blockedUsers || []).some((u) => (typeof u === "object" ? u.user_id : u) === uid);
+  }
+
+  function isUserMuted(userId) {
+    const uid = Number(userId);
+    return (store().data.mutedUsers || []).some((u) => (typeof u === "object" ? u.user_id : u) === uid);
+  }
+
+  async function blockUser(userId) {
+    const uid = Number(userId);
+    if (!cfg().USE_MOCK_API) await http().post(`/users/${uid}/block`);
+    const s = store();
+    if (!uid || uid === s.data.currentUser.user_id) return { ok: false };
+    s.data.blockedUsers = s.data.blockedUsers || [];
+    if (!isUserBlocked(uid)) {
+      s.data.blockedUsers.push(resolveUserMeta(s, uid));
+    }
+    s.openFloatingChats = (s.openFloatingChats || []).filter((id) => id !== uid);
+    s.minimizedChatHeads = (s.minimizedChatHeads || []).filter((id) => id !== uid);
+    if (s.activeChatPeerId === uid) s.activeChatPeerId = null;
+    persist();
+    return { ok: true };
+  }
+
+  async function unblockUser(userId) {
+    const uid = Number(userId);
+    if (!cfg().USE_MOCK_API) await http().delete(`/users/${uid}/block`);
+    const s = store();
+    s.data.blockedUsers = (s.data.blockedUsers || []).filter(
+      (u) => (typeof u === "object" ? u.user_id : u) !== uid
+    );
+    persist();
+    return { ok: true };
+  }
+
+  async function muteUser(userId) {
+    const uid = Number(userId);
+    if (!cfg().USE_MOCK_API) await http().post(`/users/${uid}/mute`);
+    const s = store();
+    if (!uid || uid === s.data.currentUser.user_id) return { ok: false };
+    s.data.mutedUsers = s.data.mutedUsers || [];
+    if (!isUserMuted(uid)) {
+      s.data.mutedUsers.push(resolveUserMeta(s, uid));
+    }
+    persist();
+    return { ok: true };
+  }
+
+  async function unmuteUser(userId) {
+    const uid = Number(userId);
+    if (!cfg().USE_MOCK_API) await http().delete(`/users/${uid}/mute`);
+    const s = store();
+    s.data.mutedUsers = (s.data.mutedUsers || []).filter(
+      (u) => (typeof u === "object" ? u.user_id : u) !== uid
+    );
+    persist();
+    return { ok: true };
+  }
+
+  return {
+    updateProfile,
+    acceptFriendRequest,
+    declineFriendRequest,
+    sendFriendRequest,
+    cancelFriendRequest,
+    unfriend,
+    isUserBlocked,
+    isUserMuted,
+    blockUser,
+    unblockUser,
+    muteUser,
+    unmuteUser
+  };
 })();

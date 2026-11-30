@@ -41,8 +41,10 @@ window.StudentHub.Modules.Search = (() => {
     }
 
     const d = Store.state.data;
+    const profSvc = window.StudentHub.Services.Profile;
 
     const people = collectAllPeople().filter((u) => {
+      if (profSvc?.isUserBlocked(u.user_id)) return false;
       const name = loc(u.name || u.full_name || "").toLowerCase();
       const faculty = loc(u.faculty || "").toLowerCase();
       return name.includes(q) || faculty.includes(q);

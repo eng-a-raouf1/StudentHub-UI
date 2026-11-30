@@ -12,15 +12,8 @@ window.StudentHub.Modules = window.StudentHub.Modules || {};
 window.StudentHub.Modules.Settings = (() => {
   "use strict";
 
-  const {
-    t,
-    loc,
-    escapeHtml,
-    sanitizeUrl,
-    sanitizeColor,
-    applyAvatarElement,
-    applyCoverElement
-  } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, applyAvatarElement, applyCoverElement } =
+    window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   let settingsAvatarDraft = null;
@@ -45,12 +38,12 @@ window.StudentHub.Modules.Settings = (() => {
             t("verifStateApproved")
           )}</span>`
         : status === "rejected"
-        ? `<span class="badge text-bg-danger"><i class="bi bi-x-circle-fill me-1"></i>${escapeHtml(
-            t("verifStateRejected")
-          )}</span>`
-        : `<span class="badge text-bg-warning"><i class="bi bi-clock-history me-1"></i>${escapeHtml(
-            t("verifStatePending")
-          )}</span>`;
+          ? `<span class="badge text-bg-danger"><i class="bi bi-x-circle-fill me-1"></i>${escapeHtml(
+              t("verifStateRejected")
+            )}</span>`
+          : `<span class="badge text-bg-warning"><i class="bi bi-clock-history me-1"></i>${escapeHtml(
+              t("verifStatePending")
+            )}</span>`;
 
     const safeAvatarColor = sanitizeColor(u.avatarColor);
     const safeCoverUrl = sanitizeUrl(settingsCoverDraft);
@@ -232,8 +225,8 @@ window.StudentHub.Modules.Settings = (() => {
           status === "rejected"
             ? `<div class="alert alert-danger py-2 px-3 small mb-3">
                  <strong>${escapeHtml(t("verifRejectionReasonLabel"))}</strong> ${escapeHtml(
-                u.rejection_reason || t("verifRejectionSample")
-              )}
+                   u.rejection_reason || t("verifRejectionSample")
+                 )}
                </div>`
             : ""
         }
@@ -321,11 +314,11 @@ window.StudentHub.Modules.Settings = (() => {
             )}</label>
             <select id="pref-profile-scope" class="form-select form-select-sm" style="max-width:300px">
               <option value="campus" ${prefs.privacyProfileScope === "campus" ? "selected" : ""}>${escapeHtml(
-      t("scopeCampusOption")
-    )}</option>
+                t("scopeCampusOption")
+              )}</option>
               <option value="friends" ${prefs.privacyProfileScope === "friends" ? "selected" : ""}>${escapeHtml(
-      t("scopeFriendsOption")
-    )}</option>
+                t("scopeFriendsOption")
+              )}</option>
             </select>
           </div>
           <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0 border-bottom pb-2 mb-3">
@@ -362,6 +355,50 @@ window.StudentHub.Modules.Settings = (() => {
           </div>
         </div>
       </form>
+
+      <div class="card sh-card p-4 mb-3">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-person-slash text-danger me-2"></i>${escapeHtml(t("blockedUsersTitle"))}
+        </h6>
+        ${(() => {
+          const blocked = store().data.blockedUsers || [];
+          const muted = store().data.mutedUsers || [];
+          if (!blocked.length && !muted.length) {
+            return `<div class="small text-body-secondary">${escapeHtml(t("noBlockedMutedUsers"))}</div>`;
+          }
+          const rows = [
+            ...blocked.map((u) => {
+              const uid = typeof u === "object" ? u.user_id : u;
+              const name = typeof u === "object" ? loc(u.name) : `#${uid}`;
+              return `
+                <div class="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="badge text-bg-danger x-small">${escapeHtml(t("blockedBadge"))}</span>
+                    <span class="small fw-semibold text-truncate">${escapeHtml(name)}</span>
+                  </div>
+                  <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 rounded-pill" data-unblock-user="${uid}">
+                    ${escapeHtml(t("unblockUserBtn"))}
+                  </button>
+                </div>`;
+            }),
+            ...muted.map((u) => {
+              const uid = typeof u === "object" ? u.user_id : u;
+              const name = typeof u === "object" ? loc(u.name) : `#${uid}`;
+              return `
+                <div class="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="badge text-bg-warning x-small">${escapeHtml(t("mutedUserBadge"))}</span>
+                    <span class="small fw-semibold text-truncate">${escapeHtml(name)}</span>
+                  </div>
+                  <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 rounded-pill" data-unmute-user="${uid}">
+                    ${escapeHtml(t("unmuteUserBtn"))}
+                  </button>
+                </div>`;
+            })
+          ];
+          return `<div class="d-flex flex-column">${rows.join("")}</div>`;
+        })()}
+      </div>
 
       <div class="card sh-card p-4 border-danger-subtle">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">

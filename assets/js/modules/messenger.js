@@ -310,6 +310,10 @@ window.StudentHub.Modules.Messenger = (() => {
 
   function sendChatMessage(peerId, text, attachment, { extraProps = {} } = {}) {
     if (!peerId) return;
+    if (window.StudentHub.Services.Profile?.isUserBlocked(peerId)) {
+      window.StudentHub.UI.showToast(t("blockedChatNotice"), "warning");
+      return;
+    }
     const s = store();
     const cleanText = (text || "").trim();
     if (!cleanText && !attachment && !extraProps.sharedPost && !extraProps.storyReply) return;
@@ -362,6 +366,10 @@ window.StudentHub.Modules.Messenger = (() => {
 
   function openFloatingChat(peerId, switchTabFn) {
     if (!peerId) return;
+    if (window.StudentHub.Services.Profile?.isUserBlocked(peerId)) {
+      window.StudentHub.UI.showToast(t("blockedChatNotice"), "warning");
+      return;
+    }
     chatService().markConversationRead(peerId);
     const s = store();
 
@@ -542,7 +550,8 @@ window.StudentHub.Modules.Messenger = (() => {
     if (!container) return;
 
     const s = store();
-    const friends = s.data.friends;
+    const profSvc = window.StudentHub.Services.Profile;
+    const friends = (s.data.friends || []).filter((f) => !profSvc?.isUserBlocked(f.user_id));
     const q = s.chatSearchQuery.trim().toLowerCase();
     let filteredFriends = q ? friends.filter((f) => loc(f.name).toLowerCase().includes(q)) : friends;
 

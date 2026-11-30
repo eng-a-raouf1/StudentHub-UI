@@ -9,7 +9,8 @@ window.StudentHub.Modules.Feed = (() => {
   "use strict";
 
   const { REACTION_MAP } = window.StudentHub.Config;
-  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, getPostAvatarHtml, renderEmptyState } = window.StudentHub.UI;
+  const { t, loc, escapeHtml, sanitizeUrl, sanitizeColor, getPostAvatarHtml, renderEmptyState } =
+    window.StudentHub.UI;
   const store = () => window.StudentHub.Store.state;
 
   const FEED_PAGE_SIZE = 6;
@@ -105,8 +106,8 @@ window.StudentHub.Modules.Feed = (() => {
       ? `<div class="p-3 rounded-3 border bg-body-tertiary mb-3">
            <div class="x-small fw-bold text-primary mb-1">
              <i class="bi bi-repeat me-1"></i>${escapeHtml(t("sharedPostTag"))} • ${escapeHtml(
-          loc(post.repostedFrom.author)
-        )}
+               loc(post.repostedFrom.author)
+             )}
            </div>
            <div class="small text-body-secondary">${escapeHtml(loc(post.repostedFrom.content))}</div>
          </div>`
@@ -129,8 +130,8 @@ window.StudentHub.Modules.Feed = (() => {
 
     return `
       <article class="card sh-card sh-post-card ${post.isOfficial ? "border-danger-subtle" : ""}" data-post-id="${
-      post.post_id
-    }">
+        post.post_id
+      }">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
             <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
@@ -142,8 +143,8 @@ window.StudentHub.Modules.Feed = (() => {
               <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                   <span class="fw-bold ${post.user_id !== 1 ? "sh-clickable-author" : ""}" ${authorAttr}>${escapeHtml(
-        loc(post.author)
-      )}</span>
+                    loc(post.author)
+                  )}</span>
                   ${
                     post.verified
                       ? `<i class="bi bi-patch-check-fill text-primary small" title="${escapeHtml(
@@ -188,6 +189,26 @@ window.StudentHub.Modules.Feed = (() => {
                       <span>${escapeHtml(t("shareBtn"))}</span>
                     </button>
                   </li>
+                  ${
+                    post.user_id !== s.data.currentUser.user_id
+                      ? `<li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-mute-user="${
+                            post.user_id
+                          }">
+                            <i class="bi bi-volume-mute-fill text-warning"></i>
+                            <span>${escapeHtml(t("muteUserBtn"))}</span>
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger" data-block-user="${
+                            post.user_id
+                          }">
+                            <i class="bi bi-slash-circle-fill"></i>
+                            <span>${escapeHtml(t("blockUserBtn"))}</span>
+                          </button>
+                        </li>`
+                      : ""
+                  }
                   <li>
                     <button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger" data-open-report="${
                       post.post_id
@@ -233,7 +254,8 @@ window.StudentHub.Modules.Feed = (() => {
                        <span class="fw-semibold">${Number(post.likesCount || 0)}</span>
                      </span>
                      ${
-                       post.user_id === s.data.currentUser.user_id && s.data.currentUser.preferences?.privacyShowPostStats === false
+                       post.user_id === s.data.currentUser.user_id &&
+                       s.data.currentUser.preferences?.privacyShowPostStats === false
                          ? `<span class="badge text-bg-secondary bg-opacity-25 text-body-secondary border ms-1 x-small">
                               <i class="bi bi-lock-fill me-1"></i>${escapeHtml(t("statsOnlyYouBadge"))}
                             </span>`
@@ -329,8 +351,8 @@ window.StudentHub.Modules.Feed = (() => {
                         <span class="fw-bold x-small ${
                           c.user_id && c.user_id !== 1 ? "sh-clickable-author" : ""
                         }" ${c.user_id && c.user_id !== 1 ? `data-view-peer-profile="${c.user_id}"` : ""}>${escapeHtml(
-                    loc(c.author)
-                  )}</span>
+                          loc(c.author)
+                        )}</span>
                         <span class="x-small text-body-secondary">${escapeHtml(loc(c.createdAt))}</span>
                       </div>
                       <div class="small mt-1">${escapeHtml(loc(c.content))}</div>
@@ -439,7 +461,10 @@ window.StudentHub.Modules.Feed = (() => {
     const savedCount = document.getElementById("nav-saved-count");
     if (savedCount) savedCount.textContent = allPosts.filter((p) => p.savedByMe).length;
 
-    let filtered = [...allPosts];
+    const profSvc = window.StudentHub.Services.Profile;
+    let filtered = [...allPosts].filter(
+      (p) => !profSvc?.isUserBlocked(p.user_id) && !profSvc?.isUserMuted(p.user_id)
+    );
     if (s.feedScope === "saved") {
       filtered = filtered.filter((p) => p.savedByMe);
     } else if (s.feedScope === "mine") {
@@ -723,8 +748,8 @@ window.StudentHub.Modules.Feed = (() => {
             </span>
             <div class="flex-grow-1 min-w-0">
               <div class="small fw-bold text-truncate sh-clickable-author" data-view-peer-profile="${r.user_id}">${escapeHtml(
-              loc(r.name)
-            )}</div>
+                loc(r.name)
+              )}</div>
               <div class="x-small text-body-secondary mb-2 text-truncate">${escapeHtml(loc(r.faculty))}</div>
               <div class="d-flex gap-2">
                 <button type="button" class="btn btn-primary btn-sm py-0 px-2 flex-grow-1 x-small fw-semibold" data-accept-friend="${
@@ -796,8 +821,8 @@ window.StudentHub.Modules.Feed = (() => {
       att.type === "image" && safeUrl
         ? `<img src="${escapeHtml(safeUrl)}" class="rounded-2" style="max-height:110px;max-width:160px;object-fit:cover" loading="lazy" alt="preview" />`
         : att.type === "video" && safeUrl
-        ? `<video src="${escapeHtml(safeUrl)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
-        : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3 flex-shrink-0"></i>`;
+          ? `<video src="${escapeHtml(safeUrl)}" class="rounded-2 bg-dark" style="max-height:110px;max-width:180px" muted controls></video>`
+          : `<i class="bi bi-file-earmark-pdf-fill text-danger fs-3 flex-shrink-0"></i>`;
 
     box.innerHTML = `
       <div class="d-flex align-items-center justify-content-between gap-2 sh-attach-card">
@@ -824,8 +849,8 @@ window.StudentHub.Modules.Feed = (() => {
       <div class="p-3 rounded-3 bg-body-tertiary border mb-3 small">
         <div class="fw-bold mb-1">${escapeHtml(loc(post.author))}</div>
         <div class="text-body-secondary">${escapeHtml(loc(post.content).slice(0, 140))}${
-      loc(post.content).length > 140 ? "…" : ""
-    }</div>
+          loc(post.content).length > 140 ? "…" : ""
+        }</div>
       </div>
 
       <div class="d-grid gap-2 mb-3">
@@ -839,8 +864,8 @@ window.StudentHub.Modules.Feed = (() => {
 
       <div class="small fw-bold mb-2">${escapeHtml(t("shareToChatTitle"))}</div>
       <div class="d-flex flex-column gap-2">
-        ${store().data.friends
-          .map(
+        ${store()
+          .data.friends.map(
             (f) => `
           <div class="d-flex align-items-center justify-content-between p-2 rounded-3 border">
             <div class="d-flex align-items-center gap-2">
