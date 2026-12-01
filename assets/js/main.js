@@ -263,6 +263,7 @@
     const previewParams = window.StudentHub.Guard?.getPreviewParams?.() || {
       isPreview: false,
       theme: null,
+      lang: null,
       state: null
     };
     const isPreview = previewParams.isPreview;
@@ -287,7 +288,7 @@
     Modules.Layout?.renderSharedChrome();
     bindGlobalEvents();
     applyTheme(previewParams.theme || s.theme);
-    applyLanguage(s.lang);
+    applyLanguage(previewParams.lang || s.lang);
     Modules.AuthVerification.syncAuthUI();
 
     const params = new URLSearchParams(window.location.search);

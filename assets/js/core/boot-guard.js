@@ -46,19 +46,21 @@
   }
 
   function getPreviewParams() {
-    var active = isPreviewMode();
-    if (!active) return { isPreview: false, theme: null, state: null };
+    if (!isDevOrGithubPages()) return { isPreview: false, theme: null, lang: null, state: null };
     try {
       var p = new URLSearchParams(window.location.search);
+      var active = p.get("preview") === "1";
       var th = p.get("theme");
+      var lg = p.get("lang");
       var st = p.get("state");
       return {
-        isPreview: true,
+        isPreview: active,
         theme: th === "dark" || th === "light" ? th : null,
-        state: st === "loading" || st === "empty" || st === "error" ? st : null
+        lang: lg === "en" || lg === "ar" ? lg : null,
+        state: active && (st === "loading" || st === "empty" || st === "error") ? st : null
       };
     } catch (e) {
-      return { isPreview: true, theme: null, state: null };
+      return { isPreview: false, theme: null, lang: null, state: null };
     }
   }
 
@@ -116,12 +118,12 @@
     if (th === "dark" || th === "light") {
       document.documentElement.setAttribute("data-bs-theme", th);
     }
-    var lg = localStorage.getItem("sh_lang");
+    var lg = previewInfo.lang || localStorage.getItem("sh_lang");
     if (lg === "en" || lg === "ar") {
       document.documentElement.lang = lg;
       document.documentElement.dir = lg === "ar" ? "rtl" : "ltr";
     }
-    if (localStorage.getItem("sh_lang") === "en") {
+    if (lg === "en") {
       var bsCss = document.getElementById("bootstrap-css");
       if (bsCss) {
         bsCss.integrity = "sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH";
